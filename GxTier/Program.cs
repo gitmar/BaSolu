@@ -8,6 +8,8 @@ using GxFormula;
 using GxFormula.ForaBizz;
 using GxFormula.Forasource;
 
+using GxTie.Components.GxTools;
+
 using GxShared.GxGuards;
 using GxShared.Helpers;
 using GxShared.Interfaces;
@@ -15,8 +17,8 @@ using GxShared.Mapping;
 using GxShared.Sess;
 
 using GxTie;
-using GxTie.Services;
 using GxTie.Components.Cols;
+using GxTie.Services;
 using GxTie.Services.Calculation;
 
 using Microsoft.AspNetCore.Components.Authorization;
@@ -140,6 +142,7 @@ builder.Services.AddScoped<SessionContextService>();
 builder.Services.AddScoped<SessionContextClient>();
 builder.Services.AddScoped<HttpClientService>();
 builder.Services.AddScoped<TokenAwareClientManager>();
+builder.Services.AddScoped<AppVersionService>();
 builder.Services.AddScoped<TblJsonRender>();
 builder.Services.AddScoped<LinkSerialiser>();
 builder.Services.AddScoped<OrgDocService>();

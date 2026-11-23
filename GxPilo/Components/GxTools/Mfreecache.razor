@@ -1,0 +1,47 @@
+﻿@page "/mfreecache"
+
+@inject IJSRuntime JS
+@inject NavigationManager _navManager
+
+<button class="btn btn-outline-danger"
+        disabled="@isCleared"
+        @onclick="ClearApplicationData">
+    Synchroniser la version
+</button>
+
+@code {
+    private bool isCleared = false;
+
+    private async Task ClearApplicationData()
+    {
+        isCleared = false;
+        Console.WriteLine("In Clearing");
+        var result = await JS.InvokeAsync<CacheResult>(
+            "checkAndClearGxPiloCache");
+        Console.WriteLine("Finished Clearing");
+        if (result.Success)
+        {
+            isCleared = true;
+            _navManager.NavigateTo("/", forceLoad: true);
+        }
+        else
+        {
+            // Display the error using your notification system.
+            Console.WriteLine(result.Message);
+        }
+    }
+
+    public class CacheResult
+    {
+        public bool Success { get; set; }
+        public bool Changed { get; set; }
+        public bool AppChanged { get; set; }
+        public bool SchemaChanged { get; set; }
+        public bool ForceLogout { get; set; }
+        public bool ClearApplicationData { get; set; }
+
+        public string? AppVersion { get; set; }
+        public string? SchemaVersion { get; set; }
+        public string? Message { get; set; }
+    }
+}

@@ -4,7 +4,10 @@ using BlazorDownloadFile;
 
 using Blazored.LocalStorage;
 
+using GxDicto.Services;
+
 using GxPilo;
+using GxPilo.Components.GxTools;
 //using GxPilo.Dicos;
 using GxPilo.Services;
 using GxPilo.Services.Adspec;
@@ -15,8 +18,6 @@ using GxShared.Helpers;
 using GxShared.Interfaces;
 using GxShared.Mapping;
 using GxShared.Sess;
-
-using GxDicto.Services;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -127,7 +128,7 @@ builder.Services.AddScoped<IPuzzleSyncService, PuzzleSyncService>();
 // ----------------------------
 builder.Services.AddScoped<HttpClientService>();          // auto-refresh before requests
 builder.Services.AddScoped<TokenAwareClientManager>();    // raw client with token attached
-
+builder.Services.AddScoped<AppVersionService>();
 
 //builder.Services.AddScoped<Userbag>();
 //builder.Services.AddScoped<IPuzzleSyncService, PuzzleSyncService>();

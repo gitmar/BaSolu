@@ -85,8 +85,8 @@
                 }
             </div>
             <div class="container">
-                <Tabs>
-                    <Tab Title="Candidature" Name="TiwTab" onClick="() => OnTabChanged(1)">
+                <Tabs @ref="tiwTbRef">
+                    <Tab Title="Candidature" Name="CandTab" onClick="() => OnTabChanged(1)">
                         <Content>
                                 <EditForm Context="invform" Model="curTiw">
                                     <DataAnnotationsValidator />
@@ -133,7 +133,7 @@
                                 </EditForm>
                         </Content>
                     </Tab>
-                    <Tab Title="Adresses" Name="TiwTab" onClick="() => OnTabChanged(2)">
+                    <Tab Title="Adresses" Name="AdrTab" onClick="() => OnTabChanged(2)">
                         <Content>
                                 @if (curOrga != null && canOpenAdres && !string.IsNullOrEmpty(curTiw?.Zmatri))
                                 { 
@@ -143,7 +143,7 @@
                             @* </div> *@
                         </Content>
                     </Tab>
-                    <Tab Title="Vérification" Name="TiwTab" onClick="() => OnTabChanged(3)">
+                    <Tab Title="Vérification" Name="VerfTab" onClick="() => OnTabChanged(3)">
                         <Content>
                             @if (canbeVerified)
                             {
@@ -176,12 +176,27 @@
                                                     </InputSelect>
                                                 </ChildContent>
                                             </GridColumn>
-                                            <GridColumn TItem="TiewelDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                            <GridColumn TItem="TiewelDto" HeaderText="Edit" Filterable="false" Class="xcol2 actions-col">
                                                 <ChildContent Context="item">
-                                                    <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                            @onclick="() => VueDetails(EntityLevel.Tiw, item)">
-                                                        Details
+                                                    <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
+                                                            @onclick="() => AllEdits(EntityLevel.Tiw, item)">
+                                                        Edit
                                                     </Button>
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="TiewelDto"
+                                                        HeaderText="Vue"
+                                                        Filterable="false"
+                                                        Class="xcol2 actions-col">
+                                                <ChildContent Context="item">
+                                                    @if (item.Id > 0)
+                                                    {
+                                                        <Button Color="ButtonColor.Secondary"
+                                                                Size="ButtonSize.Small"
+                                                                @onclick="() => VueDetails(EntityLevel.Tiw, item)">
+                                                            Vue
+                                                        </Button>
+                                                    }
                                                 </ChildContent>
                                             </GridColumn>
                                         </GridColumns>
@@ -190,12 +205,12 @@
                             }
                         </Content>
                     </Tab>
-                    <Tab Title="EnAttente" Name="Tietab" onClick="() => OnTabChanged(4)">
+                    <Tab Title="EnAttente" Name="Atttab" onClick="() => OnTabChanged(4)">
                         <Content>
                             Tiewel Onlne en attente verification
                         </Content>
                     </Tab>
-                    <Tab Title="Récépissé" Name="TiwTab" onClick="() => OnTabChanged(5)">
+                    <Tab Title="Récépissé" Name="RecpTab" onClick="() => OnTabChanged(5)">
                         <Content>
                             <span>Recepisse</span>
                             <RtW11Fic curOrga="@curOrga"
@@ -273,6 +288,7 @@
 
     private int IMyGAfl = 0;
     private int refTab = 1;
+    private Tabs tiwTbRef = default!;
 
     private bool IsProvisional = true;
     private string Sorga = "";
@@ -581,13 +597,13 @@
         Datc = DateTime.Now, 
         Eta = 1
     };
-    curWfl = newWfl;
-    GaflMode = GridMode.AflsAdding;
-    //curTiw.Tiwafls.Add(newWfl); // Add the new child to the parent collection
-    await StartRowAdd(EntityLevel.Wfl, newWfl, WflItems, d => SetDraft(EntityLevel.Wfl, d));
-    // no curTiw.Tiwafls.Add here: the hook adds it when the affiliate is confirmed
-    Console.WriteLine($"[AddChild] WflItems={WflItems.Count}, add-state={GetEditState(EntityLevel.Wfl).IsAdd}");
-}
+        curWfl = newWfl;
+        GaflMode = GridMode.AflsAdding;
+        //curTiw.Tiwafls.Add(newWfl); // Add the new child to the parent collection
+        await StartRowAdd(EntityLevel.Wfl, newWfl, WflItems, d => SetDraft(EntityLevel.Wfl, d));
+        // no curTiw.Tiwafls.Add here: the hook adds it when the affiliate is confirmed
+        Console.WriteLine($"[AddChild] WflItems={WflItems.Count}, add-state={GetEditState(EntityLevel.Wfl).IsAdd}");
+    }
     public async Task<List<string>> ValidateForSaveAsync()
     {
         static string Who(string? nom, string? pnom, string fallback)
@@ -604,8 +620,8 @@
 
         foreach (var tiw in TiwItems.Where(t => Include(EntityLevel.Tiw, t, t.Rowguid)))
             items.Add((EntityLevel.Tiw, ColumnContexts.Person(Ugpe), EditTarget(EntityLevel.Tiw, tiw), Who(tiw.Nom, tiw.Pnom, "Personne")));
-        
-       foreach (var wfl in WflItems.Where(w => Include(EntityLevel.Wfl, w, w.Rowguid)))
+
+        foreach (var wfl in WflItems.Where(w => Include(EntityLevel.Wfl, w, w.Rowguid)))
             items.Add((EntityLevel.Wfl, ColumnContexts.Affiliate(wfl.Tyafl), EditTarget(EntityLevel.Wfl, wfl), "Affilié " + Who(wfl.Nom, wfl.Pnom, "")));
         foreach (var tiw in TiwItems.Where(t => NeedsCheck(EntityLevel.Tiw, t.Rowguid)))
             items.Add((EntityLevel.Tiw, ColumnContexts.Person(Ugpe), tiw,
@@ -646,28 +662,57 @@
         await ConfirmDelete(EntityLevel.Wfl, a, true);
     }
 
+    private async Task AllEdits(EntityLevel level, object entity)
+    {
+        var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
+        if (rowguid == Guid.Empty)
+            return;
+
+        if (level == EntityLevel.Tiw)
+        {
+            curTiw = (TiewelDto)entity;
+
+            if (curTiw == null)
+                return;
+
+            curTiw.Xedt1 = -1;
+
+            curTiw.Iui = curTiw.Iele ?? 0;
+            //if (curTiw.Iele != 0)
+            //    curTiw.Iui = (int)curTiw.Iele;
+
+            await StartEditTiw(curTiw);
+            await tiwTbRef.ShowTabByNameAsync("CandTab");
+            StateHasChanged();
+        }
+    }
     private async Task VueDetails(EntityLevel level, object entity)
     {
         var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
+        if (rowguid == Guid.Empty)
+            return;
+
         if (level == EntityLevel.Tiw)
         {
-            //mstrTiw = "";
             curTiw = (TiewelDto)entity;
-            if (curTiw != null)
-            {
-                //mstrTiw = curTiw.Zmatri + "/" + curTiw.Nom + " " + curTiw.Pnom;
-            }
 
-            // if (gTiwModal != null)
+            if (curTiw == null)
+                return;
+            //SetPendingOpType(level, rowguid, PendingOpType.None);
+            ClearEditState(level, rowguid);
+            ResetRowState(level, rowguid);
+            // foreach (var twfl in curTiw.Tiwafls)
             // {
-            //     ///gForuModal.BodyCssClass = (orig == 1) ? "editable" : "readonly";
-            //     gTiwModal.ShowAsync();
+            //     var aflrowguid = MLEntityKeyHelper.GetRowguidAsGuid(twfl);
+            //     if (aflrowguid == Guid.Empty)
+            //         return;
+            //     ClearEditState(EntityLevel.Wfl, aflrowguid);
+            //     ResetRowState(EntityLevel.Wfl, aflrowguid);
             // }
-            //isTieViewing = true;
-            //await StartEditTiw(curTiw);
+            await tiwTbRef.ShowTabByNameAsync("CandTab");
+            StateHasChanged();
         }
     }
-
     // private async Task VaOpenAdres()
     // {
     //     Actx = new() { Agpe = 3, Itie = 0, Itiw = curTiw.Id, Iefl = 0, Iwfl = 0 };

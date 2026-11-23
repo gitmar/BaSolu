@@ -6,6 +6,10 @@ using BlazorDownloadFile;
 
 using Blazored.LocalStorage;
 
+using GxDicto.Services;
+
+using GxStk.Components.GxTools;
+
 using GxShared.GxGuards;
 using GxShared.Helpers;
 using GxShared.Interfaces;
@@ -14,8 +18,6 @@ using GxShared.Sess;
 
 using GxStk;
 using GxStk.Services;
-
-using GxDicto.Services;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -148,6 +150,7 @@ builder.Services.AddScoped<SessionContextService>();
 builder.Services.AddScoped<SessionContextClient>();
 builder.Services.AddScoped<HttpClientService>();
 builder.Services.AddScoped<TokenAwareClientManager>();
+builder.Services.AddScoped<AppVersionService>();
 builder.Services.AddScoped<TblJsonRender>();
 builder.Services.AddScoped<LinkSerialiser>();
 //builder.Services.AddScoped<PouchDbService>();

@@ -3,8 +3,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.1.73</Version>
-    <SchemaVersion>1</SchemaVersion>
+    <MyAppVersion>1.2.82</MyAppVersion>
+    <MySchemaVersion>1</MySchemaVersion>
+    <MyForceLogout>false</MyForceLogout>
+    <!-- Browser update instructions -->
+    <MyClearApplicationData>false</MyClearApplicationData>
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
@@ -13,8 +16,14 @@
     <DebugSymbols>true</DebugSymbols>
   </PropertyGroup>
   <Target Name="GenerateVersionJson" BeforeTargets="ComputeFilesToPublish">
-    <Message Text="Generating version.json with Version=$(Version), SchemaVersion=$(SchemaVersion)" Importance="high" />
-    <WriteLinesToFile File="$(ProjectDir)wwwroot/version.json" Lines="{&quot;appVersion&quot;:&quot;$(Version)&quot;,&quot;schemaVersion&quot;:$(SchemaVersion)}" Overwrite="true" Encoding="UTF-8" />
+    <Message
+      Text="Generating version.json: App=$(MyAppVersion), Schema=$(MySchemaVersion), ForceLogout=$(MyForceLogout), ClearData=$(MyClearApplicationData)"
+      Importance="high" />
+    <WriteLinesToFile
+      File="$(ProjectDir)wwwroot/version.json"
+      Lines="{&quot;appVersion&quot;:&quot;$(MyAppVersion)&quot;,&quot;schemaVersion&quot;:$(MySchemaVersion),&quot;forceLogout&quot;:$(MyForceLogout),&quot;clearApplicationData&quot;:$(MyClearApplicationData)}"
+      Overwrite="true"
+      Encoding="UTF-8" />
   </Target>
   
   <ItemGroup>
@@ -120,6 +129,7 @@
     <Content Remove="Layout\Logadm.razor" />
     <Content Remove="Layout\UsrMenu.razor" />
     <Content Remove="Pages\TiersTest.razor" />
+    <Content Remove="wwwroot\js\gxfunctions\version.json" />
     <Content Remove="wwwroot\js\pouchblazor.js" />
   </ItemGroup>
 

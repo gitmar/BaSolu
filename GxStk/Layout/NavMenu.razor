@@ -3,9 +3,13 @@
 @using GxStk.Services
 @using GxShared.Sess
 @using System.Security.Claims
+@using Blazored.LocalStorage
+@using GxStk.Components.GxTools
 @using BlazorBootstrap
 
 @inject NavigationManager _navManager
+@inject ILocalStorageService _localStorage
+@inject AppVersionService _versionService
 
 <div class="top-row navbar navbar-dark navbar-slim d-flex gap-1 shadow-sm
     m-0 p-0 justify-content-start align-items-start" style="min-height:32px; background: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);">
@@ -24,7 +28,14 @@
 
 <div class="@NavMenuCssClass vh-100" style="overflow-y: auto;">
     <nav class="nav flex-column">
-        <div class="text-md-center text-warning fw-bold">(MATIERE)</div>
+        <div class="d-flex align-items-end">
+            <div class="text-warning fw-bold">
+                (MATIERE)
+            </div>
+            <div class="ms-1 text-white mb-1" style="font-size:8px;">
+                A.@_versionService.AppVersion / D.@_versionService.SchemaVersion
+            </div>
+        </div>
         <!-- HOME -->
         <NavLink class="nav-link nav-main text-light small d-flex align-items-center gap-2" href="" Match="NavLinkMatch.All">
             <i class="bi bi-house-door-fill nav-icon d-inline-flex align-items-center"></i>
@@ -50,6 +61,10 @@
                         <NavLink class="nav-link nav-sub text-light small d-flex align-items-center gap-2" href="parasmenu">
                             <i class="bi bi-calendar-check nav-icon"></i>
                             <span class="nav-text" title="Astreintes">Astreintes</span>
+                        </NavLink>
+                        <NavLink class="nav-link nav-sub text-light small d-flex align-items-center gap-2" href="mfreecache">
+                            <i class="bi bi-info-circle nav-icon"></i>
+                            <span class="nav-text">Version</span>
                         </NavLink>
                         <NavLink class="nav-link nav-sub text-light small d-flex align-items-center gap-2" href="offlinemanager">
                             <i class="bi bi-wifi-off nav-icon"></i>
@@ -245,6 +260,7 @@
         {
             Console.WriteLine("Authentication MainMenu SUCCESS");
         }
+        await _versionService.LoadAsync();
         //_appState.OnChange += StateHasChanged;
     }
     private void ToggleNavMenu()

@@ -1,16 +1,20 @@
 ﻿
 @using GxPilo.Services
-@using GxShared.Sess
 @using BlazorBootstrap
-@using Blazored.LocalStorage
 @using System.Security.Claims
+@using Blazored.LocalStorage
+@using GxPilo.Components.GxTools
+
 @using GxPilo.Components.Identity
+
 @using GxDicto.Services
+@using Microsoft.AspNetCore.Components.Sections
 
 @inherits GxDicto.Components.LocalizedComponentBase
 
 @inject NavigationManager _navManager
 @inject ILocalStorageService _localStorage
+@inject AppVersionService _versionService
 
 <div class="top-row navbar navbar-dark navbar-slim d-flex gap-1 shadow-sm
     m-0 p-0 justify-content-start align-items-start" style="min-height:32px; background: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);">
@@ -22,8 +26,14 @@
 </div>
 <div class="@NavMenuCssClass vh-100" style="overflow-y: auto;">
     <nav class="nav flex-column">
-        <div class="text-md-center text-warning fw-bold">(PILOTAGE)</div>
-
+        <div class="d-flex align-items-end">
+            <div class="text-warning fw-bold">
+                (PILOTAGE)
+            </div>
+            <div class="ms-1 text-white mb-1" style="font-size:8px;">
+                A.@_versionService.AppVersion / D.@_versionService.SchemaVersion
+            </div>
+        </div>
         <!-- HOME -->
         <NavLink class="nav-link nav-main text-light small d-flex align-items-center gap-2" href="" Match="NavLinkMatch.All">
             <i class="bi bi-house-door-fill nav-icon"></i>
@@ -48,6 +58,10 @@
                         <NavLink class="nav-link nav-sub text-light small d-flex align-items-center gap-2" href="invoper">
                             <i class="bi bi-people-fill nav-icon"></i>
                             <span class="nav-text">Opérateurs</span>
+                        </NavLink>
+                        <NavLink class="nav-link nav-sub text-light small d-flex align-items-center gap-2" href="mfreecache">
+                            <i class="bi bi-info-circle nav-icon"></i>
+                            <span class="nav-text">Version</span>
                         </NavLink>
                     </nav>
                 </div>
@@ -127,7 +141,7 @@
                         </NavLink>
                     </nav>
                 </div>
-                           
+             
                 <!-- SUPPORT DOMAINE -->
                 @if (authUser.IsInRole("Support") || authUser.IsInRole("Owner") || authUser.IsInRole("Admin"))
                 {
@@ -250,8 +264,6 @@
     private bool collapseNavMenu = false;
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
 
-    private Userbag _usrBag = new();
-
     private bool isSubOrgaVisible = false;
     private bool isSubManagVisible = false;
     private bool isSubSecuVisible = false;
@@ -272,6 +284,7 @@
 
         var authState = await AuthState;
         authUser = authState.User;
+        await _versionService.LoadAsync();
     }
 
     public void Dispose()

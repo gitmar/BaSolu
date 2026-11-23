@@ -85,8 +85,8 @@
                 }
             </div>
             <div class="container">
-                <Tabs>
-                    <Tab Title="Enrollé" Name="TieTab" onClick="() => OnTabChanged(1)">
+                <Tabs @ref="tieTbRef">
+                    <Tab Title="Enrollé" Name="CandTab" onClick="() => OnTabChanged(1)">
                         <Content>
                             <EditForm Context="invform" Model="curTie">
                                 <DataAnnotationsValidator />
@@ -112,6 +112,7 @@
                                               ConfState="@ConfState"
                                               EnsTbls="@ensTbls"
                                               EnsAtrs="@EnsAtrs"
+                                              EnsVars="@EnsVars"
                                               Ugpe="@Ugpe"
                                               Efrm="@FormEfrm"
                                               OnConfirm="@ConfirmPerson"
@@ -132,7 +133,7 @@
                             </EditForm>
                         </Content>
                     </Tab>
-                    <Tab Title="Plus..." Name="TiwTab" onClick="() => OnTabChanged(2)">
+                    <Tab Title="Plus..." Name="PlusTab" onClick="() => OnTabChanged(2)">
                         <Content>
                             <!-- Additional dynamic Categories -->
                             <label class="fw-bold mt-3 d-block">CATEGORIE++(s)</label>
@@ -148,7 +149,7 @@
                             @* </div> *@
                         </Content>
                     </Tab>
-                    <Tab Title="Validation" Name="TiwTab" onClick="() => OnTabChanged(3)">
+                    <Tab Title="Validation" Name="ValdTab" onClick="() => OnTabChanged(3)">
                         <Content>
                             @if (canbeVerified)
                             {
@@ -187,12 +188,29 @@
                                                     </InputSelect>
                                                 </ChildContent>
                                             </GridColumn>
-                                            <GridColumn TItem="TierspDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                            <GridColumn TItem="TierspDto" HeaderText="Edit" Filterable="false" Class="xcol2 actions-col">
                                                 <ChildContent Context="item">
-                                                    <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                            @onclick="() => VueDetails(EntityLevel.Tie, item)">
-                                                        Details
+                                                    <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
+                                                            @onclick="() => AllEdits(EntityLevel.Tie, item)">
+                                                        Edit
                                                     </Button>
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="TierspDto"
+                                                        HeaderText="Vue"
+                                                        Filterable="false"
+                                                        Class="xcol2 actions-col">
+                                                <ChildContent Context="item">
+
+                                                    @if (item.Id > 0)
+                                                    {
+                                                        <Button Color="ButtonColor.Secondary"
+                                                                Size="ButtonSize.Small"
+                                                                @onclick="() => VueDetails(EntityLevel.Tie, item)">
+                                                            Vue
+                                                        </Button>
+                                                    }
+
                                                 </ChildContent>
                                             </GridColumn>
                                         </GridColumns>
@@ -201,12 +219,12 @@
                             }
                         </Content>
                     </Tab>
-                    <Tab Title="EnAttente" Name="Tietab" onClick="() => OnTabChanged(4)">
+                    <Tab Title="EnAttente" Name="AttTab" onClick="() => OnTabChanged(4)">
                         <Content>
                             Tiewel en attente validation
                         </Content>
                     </Tab>
-                    <Tab Title="Contrat" Name="TieTab" onClick="() => OnTabChanged(5)">
+                    <Tab Title="Contrat" Name="ContTab" onClick="() => OnTabChanged(5)">
                         <Content>
                             <span>Contrat</span>
                             <RtV11Fic curOrga="@curOrga"
@@ -216,7 +234,7 @@
                             </RtV11Fic>
                         </Content>
                     </Tab>
-                    <Tab Title="Carte" Name="TieTab" onClick="() => OnTabChanged(6)">
+                    <Tab Title="Carte" Name="CartTab" onClick="() => OnTabChanged(6)">
                         <Content>
                             <span>Carte</span>
                             <RtV11Fic curOrga="@curOrga"
@@ -291,6 +309,7 @@
     private Olnebag _olneBag = new();
     public List<Gpatr> EnsAtrs = new();
     public List<Gpcat> EnsCats = new();
+    public List<Gpvar> EnsVars = new();
 
     //private bool isOpenAdres = false;
     private bool isTieValidate = false;
@@ -301,6 +320,7 @@
 
     private int IMyGAfl = 0;
     private int refTab = 1;
+    private Tabs tieTbRef = default!;
 
     private bool IsProvisional = true;
     private string Sorga = "";
@@ -384,6 +404,7 @@
                 _olneBag = bgresponse;
                 EnsAtrs = _olneBag.Natrs;
                 EnsCats = _olneBag.Ncats;
+                EnsVars = _olneBag.Nvars;
             }
             else
             {
@@ -664,25 +685,52 @@
         await ConfirmDelete(EntityLevel.Afl, a, true);
     }
 
+    private async Task AllEdits(EntityLevel level, object entity)
+    {
+        var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
+        if (rowguid == Guid.Empty)
+            return;
+
+        if (level == EntityLevel.Tie)
+        {
+            curTie = (TierspDto)entity;
+
+            if (curTie == null)
+                return;
+
+            curTie.Xedt1 = -1;
+            curTie.Iui = curTie.Iele ?? 0;
+
+            await StartEditTie(curTie);
+            await tieTbRef.ShowTabByNameAsync("CandTab");
+            StateHasChanged();
+        }
+    }
     private async Task VueDetails(EntityLevel level, object entity)
     {
         var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
+        if (rowguid == Guid.Empty)
+            return;
+
         if (level == EntityLevel.Tie)
         {
-            //mstrTie = "";
             curTie = (TierspDto)entity;
-            if (curTie != null)
-            {
-                //mstrTie = curTie.Zmatri + "/" + curTie.Nom + " " + curTie.Pnom;
-            }
 
-            // if (gTieModal != null)
+            if (curTie == null)
+                return;
+            //SetPendingOpType(level, rowguid, PendingOpType.None);
+            ClearEditState(level, rowguid);
+            ResetRowState(level, rowguid);
+            // foreach(var tafl in curTie.Tieafls)
             // {
-            //     ///gForuModal.BodyCssClass = (orig == 1) ? "editable" : "readonly";
-            //     gTieModal.ShowAsync();
+            //     var aflrowguid = MLEntityKeyHelper.GetRowguidAsGuid(tafl);
+            //     if (aflrowguid == Guid.Empty)
+            //         return;
+            //     ClearEditState(EntityLevel.Afl, aflrowguid);
+            //     ResetRowState(EntityLevel.Afl, aflrowguid);
             // }
-            //isTieViewing = true;
-            //await StartEditTie(curTie);
+            await tieTbRef.ShowTabByNameAsync("CandTab");
+            StateHasChanged();
         }
     }
 
