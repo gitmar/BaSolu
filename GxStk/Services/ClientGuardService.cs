@@ -1,5 +1,5 @@
 ﻿using GxShared.GxDtos;
-using GxShared.Interfaces;
+using GxOdShared.GxGuards;
 
 using TG.Blazor.IndexedDB;
 namespace GxStk.Services

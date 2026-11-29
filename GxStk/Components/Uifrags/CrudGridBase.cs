@@ -1,7 +1,6 @@
 ﻿using GxShared.Helpers;
-using GxShared.Interfaces;
+using GxOdShared.GxGuards;
 using GxShared.Sess;
-using GxShared.GxGuards;
 using GxShared.Helpers.CrudHelpers;
 // Infrastructure/Components/CrudGridBase.cs
 using Microsoft.AspNetCore.Components;

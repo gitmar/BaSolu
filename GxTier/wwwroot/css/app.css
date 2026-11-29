@@ -124,16 +124,79 @@ code {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+/* layout */
+.print-sheet {
+    display: flex;
+    flex-direction: column;
+    max-width: 210mm;
+    padding: 8mm;
+    background: #fff;
+}
+
+.print-line {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    gap: 2px 14px;
+    margin-bottom: 5px;
+}
+
+.print-field {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+}
+
+.print-label {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.print-value {
+    flex: 1;
+    border-bottom: 1px dotted #999;
+    min-height: 1.2em;
+}
+
+.print-head {
+    border-bottom: 2px solid #000;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+}
+
+.print-body {
+    flex: 1;
+}
+
+.print-foot {
+    margin-top: auto;
+    border-top: 1px solid #000;
+    padding-top: 6px;
+    font-size: .9em;
+}
+/* pushed to the bottom of the sheet */
+
 @media print {
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+
     body {
         margin: 0;
         padding: 0;
     }
 
-    .print-area {
-        width: 100%;
-        border: none;
-        box-shadow: none;
+    .no-print {
+        display: none !important;
+    }
+
+    .print-sheet {
+        max-width: none;
+        padding: 0;
+        min-height: 273mm;
+    }
+    /* A4 height minus the margins, so the foot reaches the page bottom */
+    .print-value {
+        border-bottom-color: #000;
     }
 }
-

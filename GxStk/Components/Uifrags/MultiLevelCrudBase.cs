@@ -1,10 +1,9 @@
 ﻿//using GxPilo.Components.Plans;
 
 using GxShared.GxDtos;
-using GxShared.GxGuards;
 using GxShared.Helpers;
 using GxShared.Helpers.CrudHelpers;
-using GxShared.Interfaces;
+using GxOdShared.GxGuards;
 using GxShared.Sess;
 // Infrastructure/Components/CrudGridBase.cs
 using Microsoft.AspNetCore.Components;

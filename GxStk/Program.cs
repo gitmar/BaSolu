@@ -10,10 +10,9 @@ using GxDicto.Services;
 
 using GxStk.Components.GxTools;
 
-using GxShared.GxGuards;
 using GxShared.Helpers;
-using GxShared.Interfaces;
-using GxShared.Mapping;
+using GxOdShared.GxGuards;
+using GxOdShared.GxMapping;
 using GxShared.Sess;
 
 using GxStk;
@@ -141,6 +140,7 @@ builder.Services.AddScoped<IPendingChangesGuard, PendingChangesGuard>();
 builder.Services.AddAutoMapper(
     cfg => { },
     typeof(SharedMappingProfile).Assembly);
+
 builder.Services.AddScoped<Userbag>();
 builder.Services.AddScoped<IPuzzleSyncService, PuzzleSyncService>();
 builder.Services.AddScoped<ChildVars>();
@@ -199,7 +199,7 @@ public class ApiSettings
 
 //using GxShared.GxGuards;
 //using GxShared.Helpers;
-//using GxShared.Interfaces;
+//using GxOdShared.GxGuards;
 //using GxShared.Mapping;
 //using GxShared.Sess;
 
@@ -301,7 +301,7 @@ public class ApiSettings
 //    return new ODataClient(settings);
 //});
 //// IODataClientFactory (shared interface)
-//builder.Services.AddScoped<GxShared.Interfaces.IODataClientFactory>(sp =>
+//builder.Services.AddScoped<GxOdShared.GxGuards.IODataClientFactory>(sp =>
 //{
 //    var backUrl = builder.Configuration["BackendUrl"];
 //    if (!backUrl.EndsWith("/")) backUrl += "/";

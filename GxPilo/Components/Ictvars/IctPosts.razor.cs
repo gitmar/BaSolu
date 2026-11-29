@@ -1,6 +1,6 @@
 ﻿using GxShared.GxDtos;
 using GxShared.Helpers;
-using GxShared.Interfaces;
+using GxOdShared.GxGuards;
 
 using GxPilo.Components.Uifrags;
 

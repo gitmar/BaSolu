@@ -13,10 +13,9 @@ using GxPilo.Services;
 using GxPilo.Services.Adspec;
 using GxPilo.Services.Cols;
 
-using GxShared.GxGuards;
+using GxOdShared.GxGuards;
 using GxShared.Helpers;
-using GxShared.Interfaces;
-using GxShared.Mapping;
+using GxOdShared.GxMapping;
 using GxShared.Sess;
 
 using Microsoft.AspNetCore.Components.Authorization;
@@ -181,7 +180,7 @@ public class ApiSettings
 
 //using GxShared.GxGuards;
 //using GxShared.Helpers;
-//using GxShared.Interfaces;
+//using GxOdShared.GxGuards;
 //using GxShared.Mapping;
 //using GxShared.Sess;
 
@@ -308,7 +307,7 @@ public class ApiSettings
 //});
 
 //// IODataClientFactory (shared interface)
-//builder.Services.AddScoped<GxShared.Interfaces.IODataClientFactory>(sp =>
+//builder.Services.AddScoped<GxOdShared.GxGuards.IODataClientFactory>(sp =>
 //{
 //    var backUrl = builder.Configuration["BackendUrl"];
 //    if (!backUrl.EndsWith("/")) backUrl += "/";

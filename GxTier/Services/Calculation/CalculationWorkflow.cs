@@ -1,7 +1,7 @@
 ﻿using GxFormula.Forasource;
 
 using GxShared.GxDtos;
-using GxShared.GxGuards;
+using GxOdShared.GxGuards;
 using GxShared.Sess;
 
 namespace GxTie.Services.Calculation

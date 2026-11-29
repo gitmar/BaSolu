@@ -1,0 +1,36 @@
+﻿@* PTiwPrint.razor *@
+@using GxShared.Others
+@using GxShared.Helpers
+@using GxShared.GxDtos
+@using GxShared.Sess
+@using GxShared.Cols.Models
+@using GxTie.Components
+@using GxTie.Components.Cols
+@using GxTie.Components.Paccu
+@using GxTie.Components.Paccu.Dwnmd
+@using Newtonsoft.Json
+<div class="print-sheet">
+    <ColDrivenPrint Idorg="@Idorg" PColCtx="@ColumnContexts.Person(Ugpe, PrintEfrm)"
+                    PrefReader="@PrefReader" Model="@Entity" EnsTbls="@EnsTbls" />
+
+    @foreach (var afl in Affiliates)
+    {
+        <ColDrivenPrint Idorg="@Idorg" PColCtx="@ColumnContexts.Affiliate(afl.Tyafl, PrintEfrm)"
+                        PrefReader="@PrefReader" Model="@afl" EnsTbls="@EnsTbls" />
+    }
+
+    <button class="btn btn-primary btn-sm no-print" @onclick="Print">Imprimer</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Idorg { get; set; }
+    [Parameter, EditorRequired] public TiewelDto Entity { get; set; } = default!;
+    [Parameter] public List<TiwaflDto> Affiliates { get; set; } = new();
+    [Parameter, EditorRequired] public List<Gtabl> EnsTbls { get; set; } = new();
+    [Parameter] public IColumnPreferencesReader? PrefReader { get; set; }
+    [Parameter] public int Ugpe { get; set; }
+    [Parameter, EditorRequired] public int PrintEfrm { get; set; }       // the print form to use
+
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+    private Task Print() => Js.InvokeVoidAsync("print").AsTask();
+}

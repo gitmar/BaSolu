@@ -2,8 +2,7 @@
 
 using GxFormula.Forasource;
 
-using GxShared.GxGuards;
-using GxShared.Interfaces;
+using GxOdShared.GxGuards;
 
 using GxTie.StaticHelpers;
 

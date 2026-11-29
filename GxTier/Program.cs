@@ -8,16 +8,15 @@ using GxFormula;
 using GxFormula.ForaBizz;
 using GxFormula.Forasource;
 
-using GxTie.Components.GxTools;
+using GxOdShared.GxGuards;
+using GxOdShared.GxMapping;
 
-using GxShared.GxGuards;
 using GxShared.Helpers;
-using GxShared.Interfaces;
-using GxShared.Mapping;
 using GxShared.Sess;
 
 using GxTie;
 using GxTie.Components.Cols;
+using GxTie.Components.GxTools;
 using GxTie.Services;
 using GxTie.Services.Calculation;
 
@@ -117,15 +116,22 @@ builder.Services.AddIndexedDB(db =>
         Indexes = new List<IndexSpec> { new IndexSpec { Name = "entity", Unique = false } }
     });
 });
+//builder.Services.AddAutoMapper(
+//    typeof(SharedMappingProfile).Assembly);
+builder.Services.AddAutoMapper(cfg => { },
+    typeof(SharedMappingProfile).Assembly
+//typeof(SharedMappingProfile).Assembly
+);
+
 builder.Services.AddScoped<IPendingOpsStore, IndexedDbOpsStore>();
 builder.Services.AddScoped<IPendingChangesGuard, PendingChangesGuard>();
 
 // ----------------------------
 // App & Client Services
 // ----------------------------
-builder.Services.AddAutoMapper(
-    cfg => { },
-    typeof(SharedMappingProfile).Assembly);
+////builder.Services.AddAutoMapper(
+////    cfg => { },
+////    typeof(SharedMappingProfile).Assembly);
 builder.Services.AddScoped<Userbag>();
 builder.Services.AddScoped<IPuzzleSyncService, PuzzleSyncService>();
 builder.Services.AddScoped<ChildVars>();
@@ -159,6 +165,7 @@ builder.Services.AddScoped<FormulaEngine>();
 builder.Services.AddScoped<FormulaEvaluationService>();
 builder.Services.AddScoped<FormulaEvaluationContext>();
 builder.Services.AddScoped<ITokenResolver, TokenResolver>();
+
 // Add calculation pipeline
 builder.Services.AddCalculationPipeline();
 

@@ -10,7 +10,7 @@ using BlazorBootstrap;
 using GxShared.GxDtos;
 using GxShared.Helpers;
 using GxShared.Helpers.CrudHelpers;
-using GxShared.Interfaces;
+using GxOdShared.GxGuards;
 using GxShared.Sess;
 
 using Newtonsoft.Json;
