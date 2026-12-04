@@ -24,14 +24,18 @@ else if (!Sections.Any())
 else
 {
     <div class="print-sheet" style="--cols:@MaxCol">
+        @* <p>nb. sections : @Sections.Count</p> *@
         @foreach (var section in Sections)
         {
+            <p>nb. sect lines : @section.Lines.Count</p>
             <section class="print-section print-@section.Section.ToString().ToLowerInvariant()">
                 @foreach (var line in section.Lines)
                 {
+                    @* <p>nb. line cells : @line.Cells.Count</p> *@
                     <div class="print-line">
                         @foreach (var cell in line.Cells)
                         {
+                            @* <p>nb. cell fields : @cell.Fields.Count</p> *@
                             <div class="print-cell" style="grid-column:@(line.Full ? "1 / -1" : cell.Col.ToString())">
                                 @foreach (var f in cell.Fields)
                                 {
@@ -48,7 +52,58 @@ else
         }
     </div>
 }
+<style>
+    /* layout */
+    .print-sheet {
+        display: flex;
+        flex-direction: column;
+        max-width: 210mm;
+        padding: 8mm;
+        background: #fff;
+    }
 
+    .print-line {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), 1fr);
+        gap: 2px 14px;
+        margin-bottom: 5px;
+    }
+
+    .print-field {
+        display: flex;
+        gap: 6px;
+        align-items: baseline;
+    }
+
+    .print-label {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .print-value {
+        flex: 1;
+        border-bottom: 1px dotted #999;
+        min-height: 1.2em;
+    }
+
+    .print-head {
+        border-bottom: 2px solid #000;
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+    }
+
+    .print-body {
+        flex: 1;
+    }
+
+    .print-foot {
+        margin-top: auto;
+        border-top: 1px solid #000;
+        padding-top: 6px;
+        font-size: .9em;
+    }
+    /* pushed to the bottom of the sheet */
+</style>
 @code {
     [Parameter, EditorRequired] public int Idorg { get; set; }
     [Parameter, EditorRequired] public ColPrefContext PColCtx { get; set; } = default!;

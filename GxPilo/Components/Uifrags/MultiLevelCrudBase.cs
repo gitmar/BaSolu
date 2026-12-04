@@ -42,6 +42,7 @@ namespace GxPilo.Components.Uifrags
         protected List<GstablDto> Gt2Items = new();
         protected List<GsgfixDto> GfxItems = new();
         protected List<GsgfixDto> Gf2Items = new();
+        protected List<GadocDto> DocItems = new();
         protected object? _draftPlan { get; set; }
         protected object? _draftRub { get; set; }
         protected object? _draftFmt { get; set; }
@@ -57,6 +58,7 @@ namespace GxPilo.Components.Uifrags
         protected object? _draftGt2 { get; set; }
         protected object? _draftGfx { get; set; }
         protected object? _draftGf2 { get; set; }
+        protected object? _draftDoc { get; set; }
         protected MultiLevelCrudBase(IPendingChangesGuard guard)
         {
             Guard = guard;
@@ -133,6 +135,7 @@ namespace GxPilo.Components.Uifrags
                 EntityLevel.Gt2 => "Gstabls",
                 EntityLevel.Gfx => "Gsgfixes",
                 EntityLevel.Gf2 => "Gsgfixes",
+                EntityLevel.Doc => "Gadocs",
                 _ => throw new ArgumentOutOfRangeException(nameof(level), level, null)
             };
         }
@@ -185,7 +188,8 @@ namespace GxPilo.Components.Uifrags
                 case EntityLevel.Gf2:
                     Gf2Items.RemoveAll(x => x.Rowguid == rowguid);
                     break;
-                default:
+                case EntityLevel.Doc:
+                    DocItems.RemoveAll(x => x.Rowguid == rowguid);
                     throw new ArgumentOutOfRangeException(nameof(level));
             }
             EndRowEdit(level);
@@ -271,7 +275,7 @@ namespace GxPilo.Components.Uifrags
 
         protected string GetGfxRowClass(GsgfixDto gfx) => GetRowCssFor(EntityLevel.Gfx, gfx.Rowguid);
         protected string GetGf2RowClass(GsgfixDto gf2) => GetRowCssFor(EntityLevel.Gf2, gf2.Rowguid);
-
+        protected string GetDocRowClass(GadocDto doc) => GetRowCssFor(EntityLevel.Doc, doc.Rowguid);
         protected RowState GetRowState(EntityLevel level, Guid rowguid)
         {
             var state = _rowStates.TryGetValue((level, rowguid), out var value)

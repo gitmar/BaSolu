@@ -125,7 +125,8 @@ namespace GxPilo.Services.Cols
         private static string BuildQueryString(ColPrefContext context)
             => $"?Totyp={context.Totyp}" +
                $"&Efrm={context.Efrm}" +
-               $"&Styp={context.Styp}";
+               $"&Styp={context.Styp}" +
+               $"&Stat={context.Stat}";
 
         private static string BuildContextUrl(int idorg, ColPrefContext context)
             => $"{BuildPath(idorg)}{BuildQueryString(context)}";

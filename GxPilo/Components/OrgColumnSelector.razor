@@ -24,20 +24,43 @@
     </div>
 
     @if (selTotyp is >= 1 and <= 5)
-{
-    <div>
-        <label class="fw-bold">Formulaire :</label>
-        <InputSelect @bind-Value="selEfrm" @bind-Value:after="OnSelectionChanged">
-            @foreach (var f in ColumnContexts.PersonForms)
-            {
-                <option value="@f.Efrm">@f.Label</option>
-            }
-        </InputSelect>
-    </div>
+    {
+        <div>
+            <label class="fw-bold">Formulaire :</label>
+            <InputSelect @bind-Value="selEfrm" @bind-Value:after="OnSelectionChanged">
+                <optgroup label="Écran">
+                    @foreach (var f in ColumnContexts.PersonForms.Where(f => f.Kind == FormKind.Screen))
+                    {
+                        <option value="@f.Efrm">@f.Label</option>
+                    }
+                </optgroup>
+                <optgroup label="Impression">
+                    @foreach (var f in ColumnContexts.PersonForms.Where(f => f.Kind == FormKind.Print))
+                    {
+                        <option value="@f.Efrm">@f.Label</option>
+                    }
+                </optgroup>
+            </InputSelect>
+        </div>
+        @if (selStyp == 1)
+        {
+            <div>
+                <label class="fw-bold">Statut :</label>
+                <InputSelect @bind-Value="selStat" @bind-Value:after="OnSelectionChanged">
+                    <option value="0">Tous (par défaut)</option>
+                    @foreach (var s in StatusItems.Where(st => st.Tgpe == selTotyp).ToList())
+                    {
+                        <option value="@s.Tref">@s.Liba</option>
+                    }
+                </InputSelect>
+            </div>
+        }
+        @if (ColumnContexts.HasAffiliates(selTotyp))@* was: selTotyp == 1 *@
+        { /* the Affilié dropdown */ }
         <div>
             <label class="fw-bold">Affilié :</label>
             <InputSelect @bind-Value="selStyp"
-                         @bind-Value:after="OnSelectionChanged">
+            @bind-Value:after="OnSelectionChanged">
                 <option value="1">Lui-même</option>
                 @foreach (var tgpe in ChldAfls.Where(uc => uc.Atyp == selTotyp))
                 {
@@ -45,46 +68,23 @@
                 }
             </InputSelect>
         </div>
-}
-else if (selTotyp == 6)
+    }
+    else if (selTotyp == 6)
+    {
+        if (selTotyp == 6)
 {
-    @* <div>
-        <label class="fw-bold">Formulaire :</label>
-        <InputSelect @bind-Value="selEfrm" @bind-Value:after="OnSelectionChanged">
-            @foreach (var (efrm, label) in ColumnContexts.ProductForms)
-            {
-                <option value="@efrm">@label</option>
-            }
-        </InputSelect>
-    </div> *@
-        @if (selTotyp is >= 1 and <= 5)
-        {
-            <div>
-                <label class="fw-bold">Formulaire :</label>
-                <InputSelect @bind-Value="selEfrm" @bind-Value:after="OnSelectionChanged">
-                    <optgroup label="Écran">
-                        @foreach (var f in ColumnContexts.PersonForms.Where(f => f.Kind == FormKind.Screen))
-                        {
-                            <option value="@f.Efrm">@f.Label</option>
-                        }
-                    </optgroup>
-                    <optgroup label="Impression">
-                        @foreach (var f in ColumnContexts.PersonForms.Where(f => f.Kind == FormKind.Print))
-                        {
-                            <option value="@f.Efrm">@f.Label</option>
-                        }
-                    </optgroup>
-                </InputSelect>
-            </div>
-        }
+    @if (selTotyp is >= 1 and <= 5)
+    {
         <div>
             <label class="fw-bold">Formulaire :</label>
             <InputSelect @bind-Value="selEfrm"
-                         @bind-Value:after="OnSelectionChanged">
+            @bind-Value:after="OnSelectionChanged">
                 <option value="1">Stkun (Livraison)</option>
                 <option value="2">Validation (Entree)</option>
             </InputSelect>
         </div>
+    }
+ }
     }
 </div>
 
@@ -192,9 +192,22 @@ else if (selTotyp == 6)
                         <GridColumns>
                             <GridColumn TItem="LSelCol" HeaderText="No" Class="xcol1">@context.ColNo</GridColumn>
                             <GridColumn TItem="LSelCol" HeaderText="Original" Class="xcol2">@context.ColName</GridColumn>
-                            <GridColumn TItem="LSelCol" HeaderText="Rang" Class="xcol1">
-                                <InputNumber @bind-Value="@context.CustNo" min="1" style="width:80px;" />
-                            </GridColumn>
+                            @if (ColumnContexts.IsPrint(selEfrm))
+                            { //zone
+                                <GridColumn TItem="LSelCol" HeaderText="Zone" Class="xcol1">
+                                    <InputSelect @bind-Value="@context.Section">
+                                        <option value="@PrintSection.Head">Entete</option>
+                                        <option value="@PrintSection.Body">Corps</option>
+                                        <option value="@PrintSection.Foot">Bas</option>
+                                    </InputSelect>
+                                </GridColumn>
+                            } 
+                            else
+                            {
+                                <GridColumn TItem="LSelCol" HeaderText="Rang" Class="xcol1">
+                                    <InputNumber @bind-Value="@context.CustNo" min="1" style="width:80px;" />
+                                </GridColumn>
+                            }
                             <GridColumn TItem="LSelCol" HeaderText="Personnalisé" Class="xcol2">
                                 <InputText @bind-Value="@context.Ulabel" placeholder="Libellé" />
                             </GridColumn>
@@ -202,16 +215,27 @@ else if (selTotyp == 6)
                                 <input type="checkbox" checked="@context.IsVisible"
                                        @onchange="@(e => { context.IsVisible = (bool)e.Value!; context.Normalize(); })" />
                             </GridColumn>
-                            <GridColumn TItem="LSelCol" HeaderText="Lecture seule" Class="xcol1">
-                                <input type="checkbox" checked="@context.IsReadOnly" disabled="@(!context.IsVisible)"
+                            @if (ColumnContexts.IsPrint(selEfrm))
+                            {
+                                <GridColumn TItem="LSelCol" HeaderText="Ligne" Class="xcol1">
+                                    <InputNumber @bind-Value="context.Line" min="1"/>
+                                </GridColumn>
+                                <GridColumn TItem="LSelCol" HeaderText="Col" Class="xcol1">
+                                    <InputNumber @bind-Value="context.Col" min="1"/>
+                                </GridColumn>
+                            }
+                            else
+                            {
+                                <GridColumn TItem="LSelCol" HeaderText="Lecture seule" Class="xcol1">
+                                    <input type="checkbox" checked="@context.IsReadOnly" disabled="@(!context.IsVisible)"
                                        @onchange="@(e => { context.IsReadOnly = (bool)e.Value!; context.Normalize(); })" />
-                            </GridColumn>
-                            <GridColumn TItem="LSelCol" HeaderText="Obligatoire" Class="xcol1">
-                                <input type="checkbox" checked="@context.IsRequired"
+                                </GridColumn>
+                                <GridColumn TItem="LSelCol" HeaderText="Obligatoire" Class="xcol1">
+                                    <input type="checkbox" checked="@context.IsRequired"
                                        disabled="@(!context.IsVisible || context.IsReadOnly)"
                                        @onchange="@(e => { context.IsRequired = (bool)e.Value!; context.Normalize(); })" />
-                            </GridColumn>
-
+                                </GridColumn>
+                            }
                             <GridColumn TItem="LSelCol" HeaderText="Type" Class="xcol2">
                                 <span class="text-muted">@AtypLabel(context.Atyp)</span>
                             </GridColumn>
@@ -428,13 +452,19 @@ else if (selTotyp == 6)
     private int selTotyp = 1;
     private int selEfrm = 1;
     private int selStyp = 1;
+    private int selStat;
+    private List<Gtvar> StatusItems =>
+        EnsTbls.FirstOrDefault(t => t.Tref == 41).TbItems?.ToList();
+
+    // in BuildContext(): Stat = selStyp == 1 ? selStat : 0
+    // in OnSelectionChanged() before loading: if (selStyp != 1 || selTotyp == 6) selStat = 0;
     private string? statusMessage;
     private bool statusOk;
 
     private List<LSelCol> _workingCols = new();
 
     private bool IsPrint => selTotyp is >= 1 and <= 5 && ColumnContexts.IsPrint(selEfrm);
-    private string GridKey => $"{selTotyp}-{selEfrm}-{selStyp}";
+    private string GridKey => $"{selTotyp}-{selEfrm}-{selStyp}-{selStat}";
     private object _sampleModel = new();          // an empty instance of the form's DTO: shows every label
 
     private static string SectionLabel(PrintSection s)
@@ -492,6 +522,10 @@ else if (selTotyp == 6)
         selEfrm = Forms.FirstOrDefault()?.Efrm ?? ColumnContexts.TiewelEfrm;   // a restricted page starts on an allowed form
         await LoadColumnsAsync();
     }
+    protected override async Task OnParametersSetAsync()
+    {
+        Console.WriteLine($"✅ StatusItems : {StatusItems.Count()}");
+    }
 
     private ColPrefContext BuildContext() => new()
     {
@@ -500,7 +534,8 @@ else if (selTotyp == 6)
         //Styp = selTotyp == 1 ? selStyp : 1
         Totyp = selTotyp,
         Efrm = selEfrm,
-        Styp = selTotyp == 1 ? selStyp : 1
+        Styp = ColumnContexts.HasAffiliates(selTotyp) ? selStyp : 1,
+        Stat = selStat
     };
     private async Task OnSelectionChanged()
     {
@@ -517,6 +552,11 @@ else if (selTotyp == 6)
         {
             selStyp = 1;
         }
+        if (selStat == 0)
+        {
+            _workingCols = new();
+            return;
+        }
         await LoadColumnsAsync();
     }
     private async Task LoadColumnsAsync()
@@ -529,7 +569,7 @@ else if (selTotyp == 6)
             _workingCols = (await PrefClient.LoadAsync(Idorg, BuildContext()))
                 .OrderBy(c => c.ColNo)
                 .ToList();
-            var dto = ColumnContexts.DtoTypeOf(selTotyp, selEfrm, selTotyp == 1 ? selStyp : 1);
+            var dto = ColumnContexts.DtoTypeOf(selTotyp, selEfrm, (selTotyp == 1 || selTotyp == 2) ? selStyp : 1, selStat);
             _sampleModel = dto is null ? new object() : Activator.CreateInstance(dto)!;
         }
         catch (HttpRequestException ex)

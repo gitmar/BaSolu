@@ -31,6 +31,7 @@ namespace GxPilo.Components.Uifrags
         protected readonly Dictionary<Guid, GstablDto> _edGt2Originals = new();
         protected readonly Dictionary<Guid, GsgfixDto> _edGfxOriginals = new();
         protected readonly Dictionary<Guid, GsgfixDto> _edGf2Originals = new();
+        protected readonly Dictionary<Guid, GadocDto> _edDocOriginals = new();
         protected CompUICrudBase(IPendingChangesGuard guard) : base(guard)
         {
 
@@ -334,6 +335,7 @@ namespace GxPilo.Components.Uifrags
         protected bool IsGt2Editing(GstablDto item) => IsEditing(EntityLevel.Gt2, item.Rowguid);
         protected bool IsGfxEditing(GsgfixDto item) => IsEditing(EntityLevel.Gfx, item.Rowguid);
         protected bool IsGf2Editing(GsgfixDto item) => IsEditing(EntityLevel.Gf2, item.Rowguid);
+        protected bool IsDocEditing(GadocDto item) => IsEditing(EntityLevel.Doc, item.Rowguid);
         protected bool IsEditing(EntityLevel level, Guid rowguid)
         {
             var es = GetEditState(level);
@@ -446,6 +448,9 @@ namespace GxPilo.Components.Uifrags
                 case EntityLevel.Gf2:
                     if (entity is GsgfixDto gf2) Gf2Items.Add(gf2);
                     break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc) DocItems.Add(doc);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));
             }
@@ -514,6 +519,10 @@ namespace GxPilo.Components.Uifrags
                 case EntityLevel.Gf2:
                     if (entity is GsgfixDto gf2)
                         Gf2Items.RemoveAll(x => x.Rowguid == gf2.Rowguid);
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc)
+                        DocItems.RemoveAll(x => x.Rowguid == doc.Rowguid);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));
@@ -627,6 +636,13 @@ namespace GxPilo.Components.Uifrags
                     {
                         var index = Gf2Items.FindIndex(x => x.Rowguid == gf2.Rowguid);
                         if (index >= 0) Gf2Items[index] = gf2;
+                    }
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc)
+                    {
+                        var index = DocItems.FindIndex(x => x.Rowguid == doc.Rowguid);
+                        if (index >= 0) DocItems[index] = doc;
                     }
                     break;
                 default:
@@ -946,6 +962,33 @@ namespace GxPilo.Components.Uifrags
                         gf2.Eta = draftFx2.Eta;
                     }
                     break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc && _draftDoc is GadocDto draftDoc)
+                    {
+                        if (draftDoc == null) return;
+                        doc.Rowguid = draftDoc.Rowguid;
+                        doc.Idorg = draftDoc.Idorg; //pere Id
+                        doc.Noent = draftDoc.Noent;
+                        doc.Dtyp = draftDoc.Dtyp;
+                        doc.Totyp = draftDoc.Totyp;
+                        doc.Tstyp = draftDoc.Tstyp;
+                        doc.Itie = draftDoc.Itie;
+                        doc.Itiw = draftDoc.Itiw;
+                        doc.Iafl = draftDoc.Iafl;
+                        doc.Iwfl = draftDoc.Iwfl;
+                        doc.Lieu = draftDoc.Lieu;
+                        doc.Refdc = draftDoc.Refdc;
+                        doc.Refd2 = draftDoc.Refd2;
+                        doc.Atyp = draftDoc.Atyp;
+                        doc.Ipdt = draftDoc.Ipdt;
+                        doc.Iele = draftDoc.Iele;
+                        doc.Usrope = draftDoc.Usrope;
+                        doc.Datc = draftDoc.Datc;
+                        doc.Datu = draftDoc.Datu;
+                        doc.Ivalid = draftDoc.Ivalid;
+                        doc.Eta = draftDoc.Eta;
+                    }
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));
             }
@@ -1002,7 +1045,6 @@ namespace GxPilo.Components.Uifrags
                         fmt.Zcdrub = originalFmt.Zcdrub; //code
                         fmt.Zcod = originalFmt.Zcod; //refer
                         fmt.Ztyp = originalFmt.Ztyp; //ztyp
-
                         fmt.Ftsrc = originalFmt.Ftsrc; //formule
                         fmt.Col = originalFmt.Col; //col
                         fmt.Lne = originalFmt.Lne; //lne
@@ -1045,7 +1087,6 @@ namespace GxPilo.Components.Uifrags
                         pst.Zcdrub = originalPst.Zcdrub; //code
                         pst.Zcod = originalPst.Zcod; //refer
                         pst.Ztyp = originalPst.Ztyp; //ztyp
-
                         pst.Ftsrc = originalPst.Ftsrc; //formule
                         pst.Col = originalPst.Col; //col
                         pst.Lne = originalPst.Lne; //lne
@@ -1141,6 +1182,33 @@ namespace GxPilo.Components.Uifrags
                         gf2.Ityp = originalGf2.Ityp;
                         gf2.Jtyp = originalGf2.Jtyp;
                         gf2.Eta = originalGf2.Eta;
+                    }
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc &&
+                        _edDocOriginals.TryGetValue(doc.Rowguid, out var originalDoc))
+                    {
+                        doc.Rowguid = originalDoc.Rowguid;
+                        doc.Idorg = originalDoc.Idorg; //pere Id
+                        doc.Noent = originalDoc.Noent;
+                        doc.Dtyp = originalDoc.Dtyp;
+                        doc.Totyp = originalDoc.Totyp;
+                        doc.Tstyp = originalDoc.Tstyp;
+                        doc.Itie = originalDoc.Itie;
+                        doc.Itiw = originalDoc.Itiw;
+                        doc.Iafl = originalDoc.Iafl;
+                        doc.Iwfl = originalDoc.Iwfl;
+                        doc.Lieu = originalDoc.Lieu;
+                        doc.Refdc = originalDoc.Refdc;
+                        doc.Refd2 = originalDoc.Refd2;
+                        doc.Atyp = originalDoc.Atyp;
+                        doc.Ipdt = originalDoc.Ipdt;
+                        doc.Iele = originalDoc.Iele;
+                        doc.Usrope = originalDoc.Usrope;
+                        doc.Datc = originalDoc.Datc;
+                        doc.Datu = originalDoc.Datu;
+                        doc.Ivalid = originalDoc.Ivalid;
+                        doc.Eta = originalDoc.Eta;
                     }
                     break;
             }
@@ -1331,6 +1399,32 @@ namespace GxPilo.Components.Uifrags
             target.Jtyp = source.Jtyp;
             target.Eta = source.Eta;
         }
+        protected void CommitDocDraft(GadocDto target, GadocDto source)
+        {
+            target.Rowguid = source.Rowguid;
+            target.Idorg = source.Idorg; //pere Id
+            target.Noent = source.Noent;
+            target.Dtyp = source.Dtyp;
+            target.Totyp = source.Totyp;
+            target.Tstyp = source.Tstyp;
+            target.Itie = source.Itie;
+            target.Itiw = source.Itiw;
+            target.Iafl = source.Iafl;
+            target.Iwfl = source.Iwfl;
+            target.Lieu = source.Lieu;
+            target.Refdc = source.Refdc;
+            target.Refd2 = source.Refd2;
+            target.Atyp = source.Atyp;
+            target.Ipdt = source.Ipdt;
+            target.Iele = source.Iele;
+            target.Usrope = source.Usrope;
+            target.Datc = source.Datc;
+            target.Datu = source.Datu;
+            target.Ivalid = source.Ivalid;
+            target.Eta = source.Eta;
+            target.Xadd1 = source.Xadd1;
+            target.Xedt1 = source.Xedt1;
+        }
         //divers settings
         protected object? GetDraft(EntityLevel level)
         {
@@ -1351,6 +1445,7 @@ namespace GxPilo.Components.Uifrags
                 EntityLevel.Gt2 => _draftGt2,
                 EntityLevel.Gfx => _draftGfx,
                 EntityLevel.Gf2 => _draftGf2,
+                EntityLevel.Doc => _draftDoc,
                 _ => throw new ArgumentOutOfRangeException(nameof(level))
             };
         }
@@ -1402,6 +1497,9 @@ namespace GxPilo.Components.Uifrags
                     break;
                 case EntityLevel.Gf2:
                     _draftGf2 = draft;
+                    break;
+                case EntityLevel.Doc:
+                    _draftDoc = draft;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));

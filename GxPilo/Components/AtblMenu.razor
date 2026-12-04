@@ -74,27 +74,28 @@ else
                                  toChild="@toChild"
                                  _InODaClient="@_MyODaClient">
                             <ChildContent>
-                                @* <h2 class="child-box">Hello TABLES</h2> *@
+                                <h2 class="child-box">Hello TABLES</h2>
                             </ChildContent>
                         </Gtables>
                     }
                     else if (_chxMenu == 2)
                     {
-                        <Gdocus @ref="mygdoc"
-                                curOrga="@curOrga"
-                                @bind-NbChanges="_nbChanges"
-                                _guard="_guard"
-                                toChild="@toChild"
-                                _InODaClient="@_MyODaClient">
+                        <GadocSelector @ref="mygdocsel"
+                                       curOrga="@curOrga"
+                                       EnsVars="@LsVars"
+                                       @bind-NbChanges="_nbChanges"
+                                       _guard="_guard"
+                                       toChild="@toChild"
+                                       _InODaClient="@_MyODaClient"
+                                       OnSelectionChanged="OnGdocSelectionChanged">
                             <ChildContent>
-                                @* <h2 class="child-box">Hello ATTRIBUTS</h2> *@
                             </ChildContent>
-                        </Gdocus>
+                        </GadocSelector>
                     }
-                    @* else if (_chxMenu == 3)
-                    {
-                        
-                    } *@
+                    else if (_chxMenu == 3)
+                    { // impression
+                         
+                    }
                 }
             </div>
         </div>
@@ -132,6 +133,7 @@ else
 
     private Gtables mygtbl;
     private Gdocus mygdoc;
+    private GadocSelector mygdocsel;
     //private Gexos mygexo = new();
 
     //[CascadingParameter]
@@ -186,7 +188,7 @@ else
     {
         new GxMenuItem { Id = 1, Text = "Tables", Icon = "bi bi-box-arrow-in-down" },
         new GxMenuItem { Id = 2, Text = "Documents", Icon = "bi bi-house-door" },
-        //new GxMenuItem { Id = 3, Text = "Exercices", Icon = "bi bi-arrow-repeat" },
+        new GxMenuItem { Id = 3, Text = "Impressions", Icon = "bi bi-arrow-repeat" },
         //new GxMenuItem { Id = 4, Text = "Exercice", Icon = "bi bi-arrow-repeat" }
     };
     public List<GxGroupe> Groupes = new();
@@ -197,6 +199,15 @@ else
     private bool FirstLoadCompleted = false;
     private bool ContentLoaded { get; set; } = false;
 
+    private GadocSelection currentGdocSelection = new();
+
+    private async Task OnGdocSelectionChanged(GadocSelection selection)
+    {
+        currentGdocSelection = selection;
+
+        // Later, pass selection.Configuration and resolved owner IDs
+        // to the future GadocInputForm component.
+    }
     protected override async Task OnInitializedAsync()
     {
         try
@@ -325,7 +336,7 @@ else
         _chxMenu = noM;
         if (_chxMenu == 1) strComp = $"Tables";
         if (_chxMenu == 2) strComp = $"Documents";
-        //if (_chxMenu == 3) strComp = $"Exercices";
+        if (_chxMenu == 3) strComp = $"Impressions";
         StateHasChanged();
         await Task.Delay(1);
     }

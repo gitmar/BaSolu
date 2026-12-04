@@ -132,7 +132,7 @@
                   IsAnyEditing="@ChildBusy"
                   IsEditingFn="@IsEditingFn"
                   EnsTbls="@EnsTbls"
-                  Kgpe="@Ugpe"
+                  Ugpe="@Ugpe"
                   Efrm="@Efrm"
                   GetDraftFn="@GetDraftFn"
                   IsDeletingFn="@IsDeletingFn"
@@ -200,10 +200,10 @@ else
     private async Task OnGroupChanged(int value) => await SelectedGroupChanged.InvokeAsync(value);
     private ColDrivenFields _fields = default!;
     private string? _error;
-
+    private int Stat => ColumnContexts.StatusOf(Entity, EnsTbls);
     private TiewelDto CurrentPerson => IsEditing ? (Draft ?? Entity) : Entity;
     //private ColPrefContext Ctx => ColumnContexts.Person(Ugpe);
-    private ColPrefContext Ctx => ColumnContexts.Person(Ugpe, Efrm);
+    private ColPrefContext Ctx => ColumnContexts.Person(Ugpe, Efrm, Stat);
 
     private bool HasMatricule => !string.IsNullOrEmpty(CurrentPerson.Zmatri);
     private bool HasAffiliates => WflItems.Any(w => w.Prowguid == Entity.Rowguid

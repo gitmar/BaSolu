@@ -28,6 +28,7 @@
 @using GxPilo.Services.Cols
 @using GxPilo.Components
 @using GxPilo.Components.Rtdocs
+@using GxPilo.Components.Test
 
 @using Simple.OData.Client
 
@@ -387,29 +388,37 @@ else if (edOrgContext != null && curOrga != null)
                                                 <tr>
                                                     <td>
                                                         <button @onclick="VaOpenAdres">
-                                                            Adresses plus
+                                                            <span class="fw-bold">Profil Institution:</span>
                                                         </button>
                                                     </td>
                                                     <td>
-                                                        @if (isOpenAdres)
-                                                        {
-                                                            <Gsdadr
-                                                                @bind-NbChanges="_nbChanges"
-                                                                curOrga="@curOrga"
-                                                                _guard="@_guard"
-                                                                Actx="@Actx"
-                                                                @* VientDe="9" *@
-                                                                EnsTbls="@EnsTbls">
-                                                                @* <ChildContent>
-                                                                     <h2 class="child-box">Hello GRILLES</h2>
-                                                                </ChildContent> *@
-                                                            </Gsdadr>
-                                                        }
+
                                                     </td>
                                                 </tr>
-
+                                                @if (isOpenAdres)
+                                                {
+                                                    <tr>
+                                                        <td colspan="2">
+                                                            <GadocEntryForm OwnerContext="@(new GadocOwnerContext
+                                                                            {
+                                                                                Destination = GadocDestination.Institution,
+                                                                                OwnerId = curOrga.Idorg,
+                                                                                AffiliateType = 0
+                                                                            })"
+                                                                            curOrga="@curOrga"
+                                                                            Gadocs="@currentOrgaGadocs"
+                                                                            _InODaClient="@_MyODaClient"
+                                                                            Configurations="@DocGsgfixes"
+                                                                            LsFixes="@LsFixes"
+                                                                            CurrentUserId="@_UserId"
+                                                                            _guard="@_guard"
+                                                                            @bind-NbChanges="_nbChanges">
+                                                            </GadocEntryForm>
+                                                        </td>
+                                                    </tr>
+                                                }
                                                 <tr>
-                                                    <td colspan="3" style="border:0;font-weight:bold;">Administrateur</td>
+                                                    <td colspan="2" style="border:0;font-weight:bold;">Administrateur</td>
                                                 </tr>
                                                 <tr>
                                                     <td>Telephone:</td>
@@ -866,16 +875,6 @@ else if (edOrgContext != null && curOrga != null)
                                 </EditForm>
                             </Content>
                         </Tab>
-                        @* <Tab Title="Filiations2" Name="FiliaTab2" OnClick="@(() => OnTabChanged(1))">
-                            <Content>
-                                <Gsafil curOrga="@curOrga"
-                                        @bind-NbChanges="_nbChanges"
-                                        _guard="@_guard"
-                                        _InODaClient="@_MyODaClient"
-                                        EnsTbls="@EnsTbls">
-                                </Gsafil>
-                            </Content>
-                        </Tab> *@
                         <Tab Title="Colonnes" Name="ColonTab" OnClick="@(() => OnTabChanged(2))">
                             <Content>
                                 <OrgColumnSelector Idorg="@curOrga.Idorg" EnsTbls="@EnsTbls" EnsVars="@LsVars"/>
@@ -884,11 +883,6 @@ else if (edOrgContext != null && curOrga != null)
                         <Tab Title="Dictionnaire" Name="DicoTab" OnClick="@(() => OnTabChanged(3))">
                             <Content>
                                 <DicoAdmin IdcOrg="@curOrga.Idorg" LsVars="@LsVars" />
-                            </Content>
-                        </Tab>
-                        <Tab Title="Editions" Name="ImprTab" OnClick="@(() => OnTabChanged(4))">
-                            <Content>
-                                options edition des documents
                             </Content>
                         </Tab>
                     </Tabs>
@@ -1031,6 +1025,7 @@ else if (edOrgContext != null && curOrga != null)
     private GsgfixDto curFix = new();
     private EditContext edOrgContext;
     private EditContext edFixContext;
+    public MDcContext _docCtx = new();
     public EventCallback<PendingState> OnPendingStateChanged { get; set; }
     //private EditContext edColContext;
 
@@ -1043,8 +1038,12 @@ else if (edOrgContext != null && curOrga != null)
     private bool inColTab = false;
     private int curTabIdx = 0;
 
-    //column management
-
+    //docs management
+    //public GadocOwnerContext GadocOrgaContext = new();
+    public List<GadocDto> currentOrgaGadocs = new();
+    public List<GsgfixDto> DocGsgfixes = new();
+    //public List<GsgfixDto> currentGdocConfigs = new();
+    //public List<GsgfixDto> DocumentTypes = new();
 
     //private int selTotyp = 1;
     //private int selEfrm = 1;
@@ -1059,7 +1058,6 @@ else if (edOrgContext != null && curOrga != null)
 
     //private bool OptColValid = false;
     //public Gxorga curOrga = new Gxorga();
-
     public string Title { get; set; }
     private string tbTitle = "Cible";
     public string _UserId = "";
@@ -1119,6 +1117,7 @@ else if (edOrgContext != null && curOrga != null)
 
     private string Imessage = "", Ierror = "";
     private string optGrid = "tiewel";
+    //private string _inUsrid = "";
 
     GsgfixDto newTfl = new();
 
@@ -1218,6 +1217,7 @@ else if (edOrgContext != null && curOrga != null)
             return;
         }
         LsDivs = await _rendAgres.LoadOrgaPostes();
+        _UserId = _usrBag.Userid;
         LsFixes = _usrBag.Ufixes.ToList();
         LsPlans = _usrBag.Usorga.Uplns.ToList();
         LsGties = _usrBag.Ufixes
@@ -1238,6 +1238,9 @@ else if (edOrgContext != null && curOrga != null)
         ////var lscols = (await colsTask).Where(tc => tc.Otyp == 2).ToList();
         _invRoles = await rolesTask;
         EnsTbls = await tablesTask;
+        //var tbrech = EnsTbls.FirstOrDefault(tc => tc.Tref == 41);
+        //Console.WriteLine($"TABLE VUE : {tbrech?.Liba}");
+        //Console.WriteLine($"Table rechercher items : {tbrech?.TbItems.Count}");
         //Otyp == 1parent/2afil..4tables
         //Totyp(1cibl2oper3clie...
         //Efrm(1accu/2enrol/3suite)
@@ -1270,6 +1273,15 @@ else if (edOrgContext != null && curOrga != null)
                     .Where(uv => uv.Gvars == 9 && uv.Elea != 0)
                     .ToList();
         Segments = MyDaImats;
+        //docs  
+        DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3).ToList();
+       
+        _docCtx.Dfor = -1; //orga
+        _docCtx.Did = curOrga.Idorg; //orga id
+        _docCtx.LsConfigs = orgFixes.Where(uf => uf.Gvars == 3).ToList();
+        //DocumentTypes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Itb == 6 && uf.Totyp == 1).ToList();
+        //currentGadocs = orgFixes.Where(uf => uf.Gvars == 3 && uf.Itb == 6 && uf.Totyp == 1).ToList();
+
         //var test = orgFixes.Where(uf => uf.Gvars == 3 && uf.Itb == 6 && uf.Totyp == 1).ToList();
         // 🔥 FIXED - EditContext on UI thread
         await InvokeAsync(() =>
@@ -1318,12 +1330,22 @@ else if (edOrgContext != null && curOrga != null)
                 .FindEntryAsync();
 
             // Second query: load fixes only when needed
+            // var msgs = await _MyODaClient
+            //     .For<GsgfixDto>("Gsgfixes")
+            //     .Filter(f => f.Idorg == key && (f.Gvars >= 3 && f.Gvars <= 9) || f.Gvars == 21)
+            //     //.Select("Idorg, Xseq, Elea,Gp1")
+            //     .FindEntriesAsync();
             var msgs = await _MyODaClient
                 .For<GsgfixDto>("Gsgfixes")
-                .Filter(f => f.Idorg == key && (f.Gvars >= 3 && f.Gvars <= 9) || f.Gvars == 21)
-                //.Select("Idorg, Xseq, Elea,Gp1")
+                .Filter(f => f.Idorg == key && (f.Gvars == 3 || f.Gvars == 4))
                 .FindEntriesAsync();
             orgFixes = msgs.ToList();
+            // documents database
+            var mydocs = await _MyODaClient
+                .For<GadocDto>("Gadocs")
+                .Filter(f => f.Idorg == key)
+                .FindEntriesAsync();
+            currentOrgaGadocs = mydocs.ToList();
             Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
         }
         catch (Exception ex)
@@ -2006,6 +2028,43 @@ else if (edOrgContext != null && curOrga != null)
         await _guard.FlushAsync();
         NavigateBack();
     }
+
+//     private async Task OnGdocSelectionChanged(GadocSelection selection)
+// {
+//     currentGdocSelection = selection with
+//     {
+//         OwnerId = selection.Destination switch
+//         {
+//             GadocDestination.Institution => curOrga.Idorg,
+//             //GadocDestination.EnrolledPerson => currentTiersp?.Id ?? 0,
+//             //GadocDestination.CandidatePerson => currentTiewel?.Id ?? 0,
+//             //GadocDestination.EnrolledAffiliate => currentTieafl?.Id ?? 0,
+//             //GadocDestination.CandidateAffiliate => currentTiwafl?.Id ?? 0,
+//             _ => 0
+//         }
+//     };
+
+//     currentGadocs = await LoadGadocsAsync(currentGdocSelection);
+//     await InvokeAsync(StateHasChanged);
+// }
+    // private async Task OnGdocSelectionChanged(GadocSelection selection)
+    // {
+    //     currentGdocSelection = selection with
+    //     {
+    //         OwnerId = selection.Destination switch
+    //         {
+    //             GadocDestination.Institution => curOrga.Idorg,
+    //             //GadocDestination.EnrolledPerson => currentTiersp?.Id ?? 0,
+    //             //GadocDestination.CandidatePerson => currentTiewel?.Id ?? 0,
+    //             //GadocDestination.EnrolledAffiliate => currentTieafl?.Id ?? 0,
+    //             //GadocDestination.CandidateAffiliate => currentTiwafl?.Id ?? 0,
+    //             _ => 0
+    //         }
+    //     };
+
+    //     currentGadocs = await LoadGadocsAsync(currentGdocSelection);
+    //     await InvokeAsync(StateHasChanged);
+    // }
     public async ValueTask DisposeAsync()
     {
         Console.WriteLine("🧹 Component cleaning up");
@@ -2056,6 +2115,12 @@ else if (edOrgContext != null && curOrga != null)
     //     await InvokeAsync(StateHasChanged);
     //     //EndRowEdit();
     // }
+    private GadocOwnerContext CurrentOrgaContext => new()
+    {
+        Destination = GadocDestination.Institution,
+        OwnerId = curOrga?.Idorg ?? 0,
+        AffiliateType = 0
+    };
     private void OnCheckboxChanged(Microsoft.AspNetCore.Components.ChangeEventArgs e, GstablDto scol, string propertyName)
     {
         // Example: toggle the property based on the checkbox value

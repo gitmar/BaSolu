@@ -89,220 +89,268 @@ else
                             }
                         </div>
                         <div class="row">
-                            <Tabs>
-                                <Tab Title="Documents">
-                                    <Content>
-                                        <div class="input-group">
-                                            <label class="fw-bold">Gpe document :</label>
-                                            <InputSelect @bind-Value="ITyDoc" class="me-3" style="width:auto">
-                                                <option value=0>?gpdoc</option>
-                                                @foreach (var tob in LsDocs)
-                                                {
-                                                    <option value=@tob.Key>@tob.Value</option>
-                                                }
-                                            </InputSelect>
-                                            <label class="fw-bold">Destination :</label>
-                                            <InputSelect @bind-Value="IMyDest" class="me-3" style="width:auto">
-                                                <option value=0>institution</option>
-                                                @foreach (var fl in gpeOpts)
-                                                {
-                                                    <option value=@fl.Elea>@fl.Liba</option>
-                                                }
-                                            </InputSelect>
-                                        </div>
-                                        <div class="row">
-                                            @if (ITyDoc != 0)
-                                            {
-                                                <Grid TItem="GsgfixDto"
-                                                      Data="@MyDaDocus.Where(ud => ud.Ktyp == IMyDest)"
-                                                      @key="FixRenderKey"
-                                                      AllowPaging="true"
-                                                      RowClass="@((item) => GetGfxRowClass(item))"
-                                                      Responsive="true">
-                                                    <GridColumns>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="No" Class="xcol1">
-                                                            <ChildContent Context="item">
-                                                                @if (item.Elea == 0)
-                                                                {
-                                                                    <span>?@item.Iui</span>
-                                                                }
-                                                                else
-                                                                {
-                                                                    @item.Elea
-                                                                }
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Designation" Class="xcol3">
-                                                            <ChildContent Context="item">
-                                                                @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                                { // show draftPln inputs
-                                                                  <InputText @bind-Value="draftGfx.Liba" />
-                                                                }
-                                                                else
-                                                                { // show item as read-only
-                                                                  @item?.Liba
-                                                                }
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Abrege" IsVisible="ITyDoc == 7" Class="xcol1">
-                                                            <ChildContent Context="item">
-                                                                @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                                { // show draftPln inputs
-                                                                  <InputText @bind-Value="draftGfx.Abg" />
-                                                                }
-                                                                else
-                                                                { // show item as read-only
-                                                                  @item?.Abg
-                                                                }
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Taille" IsVisible="ITyDoc != 3" class="xcol1">
-                                                            <ChildContent Context="item">
-                                                                @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                                { // show draftPln inputs
-                                                                  <InputNumber @bind-Value="draftGfx.Ivala"
-                                                                               style="font-weight:bold; width:60px" />
-                                                                }
-                                                                else
-                                                                { // show item as read-only
-                                                                  @item?.Ivala
-                                                                }
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Methode" IsVisible="ITyDoc == 4" Class="xcol1">
-                                                            <ChildContent Context="item">
-                                                                <InputSelect @bind-Value="item.Ityp" disabled>
-                                                                    @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 33 && ut.Itb == 8 && ut.Gp1 == 1 && ut.Elea != 0))
-                                                                    {
-                                                                        <option value=@tob.Elea>@tob.Liba</option>
-                                                                    }
-                                                                </InputSelect>
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Frequence" IsVisible="ITyDoc == 4" Class="xcol1">
-                                                            <ChildContent Context="item">
-                                                                <InputSelect @bind-Value="item.Jtyp" disabled>
-                                                                    @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 33 && ut.Itb == 8 && ut.Gp1 == 2 && ut.Elea != 0))
-                                                                    {
-                                                                        <option value=@tob.Elea>@tob.Liba</option>
-                                                                    }
-                                                                </InputSelect>
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="jeton" IsVisible="ITyDoc == 4" Class="xcol1">
-                                                            <ChildContent Context="item">
-                                                                <InputSelect @bind-Value="item.Ktyp" disabled>
-                                                                    <option value=0>sans</option>
-                                                                    <option value=1>oui</option>
-                                                                    <option value=2>non</option>
-                                                                </InputSelect>
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Eta" Class="xcol1">
-                                                            <HeaderContent>
-                                                                @if (ITyDoc == 1 || ITyDoc == 2 || ITyDoc == 7)
-                                                                {
-                                                                    <button class="btn btn-primary btn-sm @(IsLevelBusy(EntityLevel.Gfx) ? "disabled-action" : "")"
-                                                                            @onclick="() => StartDocuNew(ITyDoc)">
-                                                                        <span style="display:inline-flex; align-items:center; gap:2px;">
-                                                                            <span>➕</span>
-                                                                            <span>Add</span>
-                                                                        </span>
-                                                                    </button>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <span>Eta</span>
-                                                                }
-                                                            </HeaderContent>
-                                                            <ChildContent Context="item">
-                                                                @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                                {
-                                                                    <InputSelect @bind-Value="draftGfx.Eta">
-                                                                        <option class="jchx" value=0>?choisir</option>
-                                                                        @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                                        {
-                                                                            <option value=@tob.Elea>@tob.Liba</option>
-                                                                        }
-                                                                    </InputSelect>
-                                                                }
-                                                                else
-                                                                {
-                                                                    <InputSelect @bind-Value="item.Eta" disabled="true">
-                                                                        <option class="jchx" value=0>?choisir</option>
-                                                                        @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                                        {
-                                                                            <option value=@tob.Elea>@tob.Liba</option>
-                                                                        }
-                                                                    </InputSelect>
-                                                                }
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                        <GridColumn TItem="GsgfixDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
-                                                            <ChildContent Context="item">
-                                                                @switch (GetRowState(EntityLevel.Gfx, item.Rowguid))
-                                                                {
-                                                                    case RowState.Locked:
-                                                                        <span class="text-muted">—</span>
-                                                                        break;
+                            <div class="input-group">
+                                <label class="fw-bold">Gpe document :</label>
+                                <InputSelect @bind-Value="ITyDoc" class="me-3" style="width:auto">
+                                    <option value=0>?gpdoc</option>
+                                    @foreach (var tob in LsDocs)
+                                    {
+                                        <option value=@tob.Key>@tob.Value</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="row">
+                                @if (ITyDoc != 0)
+                                {
+                                    <Grid TItem="GsgfixDto"
+                                          Data="@MyDaDocus.Where(ud => ud.Totyp == IMyDest)"
+                                          AllowPaging="true"
+                                          RowClass="@((item) => GetGfxRowClass(item))"
+                                          Responsive="true">
+                                        <GridColumns>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="No" Class="xcol1">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs : 1 principal
+                                                      <InputNumber @bind-Value="draftGfx.Etyp" />
+                                                      <span>@(draftGfx.Etyp == 1 ? "**" : "")</span>
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      @item?.Etyp
+                                                      <span>@(item.Etyp == 1 ? "**" : "")</span>
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Designation" Class="xcol3">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs
+                                                      <InputText @bind-Value="draftGfx.Liba" />
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      @item?.Liba
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                        </GridColumns>
+                                    </Grid>
+                                }
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="input-group">
+                                <label class="fw-bold">Destination :</label>
+                                <InputSelect @bind-Value="IMyDest" class="me-3" style="width:auto">
+                                    <option value=-1>institution</option>
+                                    @foreach (var fl in gpeOpts)
+                                    {
+                                        <option value=@fl.Elea>@fl.Liba</option>
+                                    }
+                                </InputSelect>
+                                @if (IMyDest >= 1)
+                                {
+                                    <label class="fw-bold">Affilié :</label>
+                                    <InputSelect @bind-Value="selStyp">
+                                        <option value="1">Lui-même</option>
+                                        @foreach (var tgpe in ChldAfls.Where(uc => uc.Atyp == IMyDest))
+                                        {
+                                            <option value=@tgpe.Elea>@tgpe.Liba</option>
+                                        }
+                                    </InputSelect>
+                                }
+                            </div>
+                                        
+                            <div class="row">
+                                @if (ITyDoc != 0 && IMyDest != 0)
+                                {
+                                    <Grid TItem="GsgfixDto"
+                                          Data="@MyDaDocus.Where(ud => ud.Totyp == IMyDest)"
+                                          @key="FixRenderKey"
+                                          AllowPaging="true"
+                                          RowClass="@((item) => GetGfxRowClass(item))"
+                                          Responsive="true">
+                                        <GridColumns>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="No" Class="xcol1">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs : 1 principal
+                                                      <InputNumber @bind-Value="draftGfx.Etyp" />
+                                                      <span>@(draftGfx.Etyp == 1 ? "**" : "")</span>
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      @item?.Etyp
+                                                      <span>@(item.Etyp == 1 ? "**" : "")</span>
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Designation" Class="xcol3">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs
+                                                      <InputText @bind-Value="draftGfx.Liba" />
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      @item?.Liba
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Abrege" Class="xcol1">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs
+                                                      <InputText @bind-Value="draftGfx.Abg" />
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      @item?.Abg
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Telechg?" class="xcol1">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs
+                                                      <input type="checkbox"
+                                                             checked="@(draftGfx?.Jtyp == 1)"
+                                                             @onchange="OnJtypChanged" />
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      <input type="checkbox"
+                                                             checked="@(item.Jtyp == 1)"
+                                                             @onchange="OnJtypChanged" disabled />
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Taille" class="xcol1">
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    { // show draftPln inputs
+                                                      <InputNumber @bind-Value="draftGfx.Ivala"
+                                                                   style="font-weight:bold; width:60px" />
+                                                    }
+                                                    else
+                                                    { // show item as read-only
+                                                      @item?.Ivala
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Frequence" IsVisible="ITyDoc == 4" Class="xcol1">
+                                                <ChildContent Context="item">
+                                                    <InputSelect @bind-Value="item.Jtyp" disabled>
+                                                        @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 33 && ut.Itb == 8 && ut.Gp1 == 2 && ut.Elea != 0))
+                                                        {
+                                                            <option value=@tob.Elea>@tob.Liba</option>
+                                                        }
+                                                    </InputSelect>
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Eta" Class="xcol1">
+                                                <HeaderContent>
+                                                    @if (ITyDoc != 0)
+                                                    {
+                                                        <button class="btn btn-primary btn-sm @(IsLevelBusy(EntityLevel.Gfx) ? "disabled-action" : "")"
+                                                                @onclick="() => StartDocuNew(ITyDoc)">
+                                                            <span style="display:inline-flex; align-items:center; gap:2px;">
+                                                                <span>➕</span>
+                                                                <span>Add</span>
+                                                            </span>
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>Eta</span>
+                                                    }
+                                                </HeaderContent>
+                                                <ChildContent Context="item">
+                                                    @if (GetRowState(EntityLevel.Gfx, item.Rowguid) is RowState.AddPending or RowState.EditPending)
+                                                    {
+                                                        <InputSelect @bind-Value="draftGfx.Eta">
+                                                            <option class="jchx" value=0>?choisir</option>
+                                                            @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
+                                                            {
+                                                                <option value=@tob.Elea>@tob.Liba</option>
+                                                            }
+                                                        </InputSelect>
+                                                    }
+                                                    else
+                                                    {
+                                                        <InputSelect @bind-Value="item.Eta" disabled="true">
+                                                            <option class="jchx" value=0>?choisir</option>
+                                                            @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
+                                                            {
+                                                                <option value=@tob.Elea>@tob.Liba</option>
+                                                            }
+                                                        </InputSelect>
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                                <ChildContent Context="item">
+                                                    @switch (GetRowState(EntityLevel.Gfx, item.Rowguid))
+                                                    {
+                                                        case RowState.Locked:
+                                                            <span class="text-muted">—</span>
+                                                            break;
 
-                                                                    case RowState.AddPending:
-                                                                        <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                                @onclick="() => ConfirmAdd(EntityLevel.Gfx, draftGfx, true)">
-                                                                            ✅ Confirm
-                                                                        </Button>
-                                                                        <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                                @onclick="() => StartCancelAdd(EntityLevel.Gfx, draftGfx)">
-                                                                            ❌ Cancel
-                                                                        </Button>
-                                                                        break;
+                                                        case RowState.AddPending:
+                                                            <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
+                                                                    @onclick="() => ConfirmAdd(EntityLevel.Gfx, draftGfx, true)">
+                                                                ✅ Confirm
+                                                            </Button>
+                                                            <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
+                                                                    @onclick="() => StartCancelAdd(EntityLevel.Gfx, draftGfx)">
+                                                                ❌ Cancel
+                                                            </Button>
+                                                            break;
 
-                                                                    case RowState.DeletePending:
-                                                                        <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                                @onclick="() => ConfirmDelete(EntityLevel.Gfx, item, true)">
-                                                                            ⚠️ Confirm
-                                                                        </Button>
-                                                                        <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                                                @onclick="() => CancelDelete(EntityLevel.Gfx, item)">
-                                                                            ❎ Cancel
-                                                                        </Button>
-                                                                        break;
-                                                                    case RowState.EditPending:
-                                                                        @if (draftGfx != null)
-                                                                        {
-                                                                            <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                                    @onclick="() => ConfirmEdit(EntityLevel.Gfx, draftGfx, true)">
-                                                                                ✅ Confirm
-                                                                            </Button>
-                                                                            <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                                                    @onclick="() => CancelEdit(EntityLevel.Gfx, draftGfx)">
-                                                                                ❌ Cancel
-                                                                            </Button>
-                                                                        }
-                                                                        break;
-                                                                    default:
-                                                                        <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
-                                                                                @onclick="() => StartDocuEdit(item)">
-                                                                            ✏️ Edit
-                                                                        </Button>
-                                                                        @if (item.Eaut != 9)
-                                                                        {
-                                                                            <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                                    @onclick="() => StartRowDelete(EntityLevel.Gfx, item.Rowguid)">
-                                                                                🗑 Delete
-                                                                            </Button>
-                                                                        }
-                                                                        break;
-                                                                }
-                                                            </ChildContent>
-                                                        </GridColumn>
-                                                    </GridColumns>
-                                                </Grid>
-                                            }
-                                        </div>
-                                    </Content>
-                                </Tab>
-                            </Tabs>
+                                                        case RowState.DeletePending:
+                                                            <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
+                                                                    @onclick="() => ConfirmDelete(EntityLevel.Gfx, item, true)">
+                                                                ⚠️ Confirm
+                                                            </Button>
+                                                            <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
+                                                                    @onclick="() => CancelDelete(EntityLevel.Gfx, item)">
+                                                                ❎ Cancel
+                                                            </Button>
+                                                            break;
+                                                        case RowState.EditPending:
+                                                            @if (draftGfx != null)
+                                                            {
+                                                                <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
+                                                                        @onclick="() => ConfirmEdit(EntityLevel.Gfx, draftGfx, true)">
+                                                                    ✅ Confirm
+                                                                </Button>
+                                                                <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
+                                                                        @onclick="() => CancelEdit(EntityLevel.Gfx, draftGfx)">
+                                                                    ❌ Cancel
+                                                                </Button>
+                                                            }
+                                                            break;
+                                                        default:
+                                                            <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
+                                                                    @onclick="() => StartDocuEdit(item)">
+                                                                ✏️ Edit
+                                                            </Button>
+                                                            @if (item.Eaut != 9)
+                                                            {
+                                                                <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
+                                                                        @onclick="() => StartRowDelete(EntityLevel.Gfx, item.Rowguid)">
+                                                                    🗑 Delete
+                                                                </Button>
+                                                            }
+                                                            break;
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                        </GridColumns>
+                                    </Grid>
+                                }
+                            </div>
                         </div>
                     </EditForm>
                 }
@@ -445,6 +493,12 @@ else
     white-space: nowrap; /* prevent wrapping onto two lines */
     line-height: 1.2; /* normalize baseline */
     }
+    .checkbox-bordered {
+        border: 1px solid #000; /* black border */
+        width: 1.2em;
+        height: 1.2em;
+        border-radius: 0.25em; /* keep it square-ish */
+    }
 
 </style>
 
@@ -461,6 +515,8 @@ else
     public IODataClient _InODaClient { get; set; }
     [Parameter]
     public GxorgaDto curOrga { get; set; } = new();
+    [Parameter]
+    public List<Gpvar> EnsVars { get; set; }
     [Parameter]
     public ChildVars toChild { get; set; }
     [Parameter]
@@ -482,46 +538,31 @@ else
     private string _UserId = "";
     private int _UorgId = 0;
     private int IMyDest = 0;
+    private int selStyp = 1; //default to self
 
     private Dictionary<int, bool> EdState = new Dictionary<int, bool>();
     private Dictionary<Guid, RowState> _rowStates = new();
     private Dictionary<Guid, bool> _isLightBg = new();  // Track light background
     private List<GsgfixDto> orgFixes { get; set; } = new();
     private List<Gpvar> gpeOpts { get; set; } = new();
-    // private void SetLightBackground(Guid rowguid, bool isLight)
-    // {
-    //     _isLightBg[rowguid] = isLight;
-    // }
-    // private bool GetLightBackground(Guid rowguid)
-    // {
-    //     return _isLightBg.GetValueOrDefault(rowguid, false);
-    // }
+    private List<Gpvar> ChldAfls = new();
     // Disable ALL actions when ANY row editing
     private Guid? _activeEditRowguid = null;
     private EntityLevel? _activeEditLevel = null;
-    private bool CanEditRows() => _activeEditRowguid == null;
+     
     private bool IsRowEditing(Guid rowguid) => _activeEditRowguid == rowguid;
     private bool IsAnyRowEditing => _activeEditRowguid != null;
 
-    // public enum RowState
-    // {
-    //     Normal,
-    //     EditPending,
-    //     DeletePending,
-    //     AddPending,  // 🔥 NEW for Add
-    //     Locked
-    // }
-    //public enum EntityLevel { Plan, Rub, Fmt }
-
-    //private List<Gplan> LsPlans = new();
+        //private List<Gplan> LsPlans = new();
     private List<Gpfixe> LsFixes = new();
     //private List<Gpvar> LsVars = new();
     private Dictionary<int, string> LsDocs = new()
     {
-        [1] = "Actes",
-        [2] = "Pieces",
-        //[7] = "Langues",
-        //[3] = "Sessions"
+        [1] = "Identity",
+        [2] = "Finances",
+        [3] = "Sociales",
+        [4] = "Impots",
+        [5] = "Adresses"
     };
 
     private bool isFixFilteringEnabled = false;
@@ -554,17 +595,6 @@ else
     private GsgfixDto? draftGfx = null;
     private GsgfixDto curGfx = new();
 
-    //private bool isAddFix = false;
-    //private bool isEdtFix = false;
-    //private Guid? AdFixRowguid = null;
-    //private Guid? EdFixRowguid = null;// Currently editing row ID
-    //private Guid? DlFixRowguid = null;
-
-    // bool IsFixRowLocked(Guid rowGuid) =>
-    //     !AllowMultipleEdits &&
-    //     (EdFixRowguid.HasValue || DlFixRowguid.HasValue) &&
-    //     EdFixRowguid != rowGuid &&
-    //     DlFixRowguid != rowGuid;
 
     protected override async Task OnInitializedAsync()
     {
@@ -583,18 +613,12 @@ else
                 Imessage = "CONNEXION, Utilisateur non authentifie";
                 return;
             }
-            //LsVars = toChild.LsVars;
             LsFixes = toChild.LsFixes;
-            //LsDoms = LsFixes.Where(ut => ut.Gvars == 36 && ut.Itb == 4 && ut.Gp1 == 3 && ut.Elea != 0).ToList();
-            //LsSites = toChild.LsSites;
             _lgcdu = 3;
             //uv => uv.Gvars == 3 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0
             gpeOpts = toChild.LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
-            //azgpeOpts = toChild.LsVars.Where(uv => uv.Gvars == 3 && uv.Itb == 6 && uv.Elea is >= 2 and <= 6).ToList();
-            //var noslims = LsVars.Where(uv => uv.Idhie == 0 && uv.Gvars == 21 && uv.Itb == 1 && uv.Elea == 1);
-            //if (noslims.Any()) _lgcdu = noslims.FirstOrDefault().Ivala;
-            //ChargeParentData;
-            ////await connection.StartAsync();
+            
+            ChldAfls = EnsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 6 && uv.Atyp == 1 && uv.Ityp == 1 && uv.Elea != 0).ToList();
 
             // 🔥 SAFE - Only initialize if Gsgfixs EXISTS
             await LoadDocusAsync(curOrga.Idorg);
@@ -643,87 +667,29 @@ else
     {
         // SubscribeToGuard();
     }
-    // set up subscription locally
-    // private void SubscribeToGuard()
-    // {
-    //     _guard.OnChanges += async () =>
-    //     {
-    //         NbChanges = _guard.GetPendingChangesCount();
-    //         await NbChangesChanged.InvokeAsync(NbChanges);
-    //         StateHasChanged();
-    //     };
-    // }
     private async Task StartDocuNew(int tydoc)
     {
         Console.WriteLine("🚨 StartDocNew");
         var lsnb = NextSeq(MyDaDocus, p => p.Iui);
-        var newDoc = new GsgfixDto();
-        if (tydoc == 1)
-        {//docS
-            newDoc = new GsgfixDto
-            {
-                Rowguid = Guid.NewGuid(),
-                Idorg = curOrga.Idorg, //pere Id
-                Iui = lsnb,
-                Gvars = 3,
-                Itb = 1,
-                Gtyp = 1,
-                Etyp = 1,
-                Ktyp = IMyDest, //0main1affilies
-                Ivala = 0,
-                Eta = 1,
-                Xadd1 = -1, //newly added
-                Xedt1 = 0,
-                Xdel1 = 0
-            };
-        }
-        else if (tydoc == 2)
-        {//docP
-            newDoc = new GsgfixDto
-            {
-                //Rowguid = Guid.NewGuid(),
-                Rowguid = Guid.NewGuid(),
-                Idorg = curOrga.Idorg, //pere Id
-                Iui = lsnb,
-                Gvars = 3,
-                Itb = 2,
-                Gtyp = 2,
-                Etyp = 1,
-                Ktyp = IMyDest, //0main1affilies
-                Totyp = 0,
-                Ivala = 0,
-                Eta = 1,
-                Xadd1 = -1, //newly added
-                Xedt1 = 0,
-                Xdel1 = 0
-            };
-        }
-        // else if (tydoc == 7)
-        // {//langues
-        //     newDoc = new GsgfixDto
-        //     {
-        //         //Rowguid = Guid.NewGuid(),
-        //         Rowguid = Guid.NewGuid(),
-        //         Idorg = curOrga.Idorg, //pere Id
-        //         Iui = lsnb,
-        //         Gvars = 3,
-        //         Itb = 11,
-        //         Gtyp = 1,
-        //         Etyp = 1,
-        //         Totyp = 0,
-        //         Ktyp = 0,
-        //         Ivala = 0,
-        //         Eta = 1,
-        //         Xadd1 = -1, //newly added
-        //         Xedt1 = 0,
-        //         Xdel1 = 0
-        //     };
-        // }  
-        //session pas creation
-        else
+        //var newDoc = new GsgfixDto();
+        //if (tydoc == 1)
+        //{//docS
+        var newDoc = new GsgfixDto
         {
-            return;
-        }
+            Rowguid = Guid.NewGuid(),
+            Idorg = curOrga.Idorg, //pere Id
+            Iui = lsnb,
+            Gvars = 3,
+            Itb = tydoc,
+            Gtyp = 1, //principale
+            Etyp = 1,
+            Totyp = IMyDest, //0main1affilies
+            Ivala = 0,
+            Eta = 1,
+            Xadd1 = -1, //newly added
+            Xedt1 = 0,
+            Xdel1 = 0
+        };
         //prise order
         orgFixes?.Add(newDoc);
         draftGfx = DeepClone(newDoc);
@@ -879,7 +845,10 @@ else
         Console.WriteLine($"Nb. documents : {MyDaDocus.Count}");
         StateHasChanged();
     }
-    
+    private void OnJtypChanged(ChangeEventArgs e)
+    {
+        draftGfx.Jtyp = (bool)e.Value! ? 1 : 0;
+    }
     private object GetEntityKey<TDto>(TDto entity)
     {
         switch (entity)

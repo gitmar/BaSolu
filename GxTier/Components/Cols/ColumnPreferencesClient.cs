@@ -19,7 +19,7 @@ namespace GxTie.Components.Cols
             return await  _dftClient.GetFromJsonAsync<List<LSelCol>>(
                 $"Colprefs/{idorg}{Qs(ctx)}", cancellationToken) ?? new List<LSelCol>();
         }
-        private static string Qs(ColPrefContext ctx) => $"?Totyp={ctx.Totyp}&Efrm={ctx.Efrm}&Styp={ctx.Styp}";
+        private static string Qs(ColPrefContext ctx) => $"?Totyp={ctx.Totyp}&Efrm={ctx.Efrm}&Styp={ctx.Styp}&Stat={ctx.Stat}";
         public async Task<bool> SaveAsync(int idorg, ColPrefContext ctx, List<LSelCol> selection)
         {
             var resp = await _dftClient.PostAsJsonAsync($"Colprefs/{idorg}{Qs(ctx)}", selection);

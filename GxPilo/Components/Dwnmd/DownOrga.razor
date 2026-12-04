@@ -1,0 +1,187 @@
+﻿@page "/downorg";
+
+@using GxShared.Sess
+@using GxShared.GxDtos
+@using GxShared.Helpers
+@using GxShared.Others
+@using System.Net.Http.Headers
+
+@inject IHttpClientFactory _httpfacClient
+
+<div class="modal fade @(IsVisible ? "show" : "")" tabindex="-1" style="display: @(IsVisible ? "block" : "none")" aria-modal="true" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title"><h2>@Title</h2></div>
+                <button type="button" class="btn-close" @onclick="CloseModal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body bg-info bg-opacity-50 text-black">
+                @ChildContent 
+                <div class="d-flex flex-column">
+                    <div class="d-flex flex-row">
+                        <div>
+                            @* <label for="idphoto">@udw.Liba</label> *@
+                            <InputFile OnChange="HandleFilesSelected" accept="image/*" multiple />
+                            @* <InputFile id="idphoto" OnChange="HandleFileSelected" accept="image/*" />
+                                        <button @onclick="UploadFile">Upload</button> *@
+                        </div>
+                    </div>
+                </div> 
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-secondary btn-small" @onclick="UploadFiles">Upload</button>
+                </div>
+                <!-- Here you can bind inputs to properties of Entity -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Fermer</button>
+            </div>
+        </div>
+    </div>
+    @if (errors)
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var error in errorList)
+        {
+            <p>@error</p>
+        }
+    </div>
+}
+</div>
+
+@code {
+    [Parameter] public RenderFragment ChildContent { get; set; }
+
+    private bool success, errors;
+    private string successmsg = "";
+    private List<string> errorList = new List<string>();
+
+    //private IBrowserFile selectedFile;
+    public HttpClient _apiClient;
+
+    [Parameter]
+    public bool IsVisible { get; set; }
+    [Parameter]
+    public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter]
+    public string Title { get; set; }   
+    //to chose from parent
+    [Parameter]
+    public int Idorg { get; set; }
+    [Parameter]
+    public GadocOwnerContext OwnerContext { get; set; } = new();
+    
+
+    private List<IBrowserFile> selectedFiles = new();
+    private List<ImageInfo>? images;
+    private bool PeutLister = false;
+    private string Imessage = "entrée images";
+    private void CloseModal()
+    {
+        IsVisible = false;
+        IsVisibleChanged.InvokeAsync(IsVisible);
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        _apiClient = _httpfacClient.CreateClient("LOCALClient");
+        //UploadCtx.Idorg = Idorg;
+        //UploadCtx.Itie = EntyTie?.Id ?? 0;
+        //UploadCtx.Itiw = EntyTiw?.Id ?? 0;
+        //UploadCtx.Ioper = GmUser.Userid;
+    }
+    private void HandleFilesSelected(InputFileChangeEventArgs e)
+    {
+        // Collect all selected files
+        selectedFiles = e.GetMultipleFiles().ToList();
+    }
+
+    private async Task UploadFiles()
+    {
+        if (selectedFiles == null || selectedFiles.Count == 0)
+        {
+            errors = true;
+            errorList.Add("❌ No file selected.");
+            return;
+        }
+        if (OwnerContext == null)
+        {
+            errors = true;
+            errorList.Add("❌ Upload context is missing.");
+            return;
+        }
+        try
+        {
+            var content = new MultipartFormDataContent();
+
+            foreach (var file in selectedFiles)
+            {
+                var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+                var fileContent = new StreamContent(stream);
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+
+                // IMPORTANT: "File" must match your Web API DTO property name
+                content.Add(fileContent, "File", file.Name);
+            }
+
+            // Add extra fields
+            switch (OwnerContext.Destination)
+            {
+                case GadocDestination.Institution:
+                    content.Add(new StringContent(OwnerContext.OwnerId.ToString()), "Idorg");
+                    break;
+                case GadocDestination.CandidatePerson:
+                    content.Add(new StringContent(OwnerContext.OwnerId.ToString()), "Itiw");
+                    break;
+                case GadocDestination.EnrolledPerson:
+                    content.Add(new StringContent(OwnerContext.OwnerId.ToString()), "Itie");
+                    break;
+                case GadocDestination.CandidateAffiliate:
+                    content.Add(new StringContent(OwnerContext.OwnerId.ToString()), "Iwfl");
+                    break;
+                case GadocDestination.EnrolledAffiliate:
+                    content.Add(new StringContent(OwnerContext.OwnerId.ToString()), "Iafl");
+                    break;
+                default:
+                    errors = true;
+                    errorList.Add("❌ Invalid destination type.");
+                    return;
+            }
+            //_apiClient = _httpfacClient.CreateClient("LOCALClient");
+            var response = await _apiClient.PostAsync("Lgfileup/upload", content);
+
+            if (response.IsSuccessStatusCode)
+            {
+                errors = false;
+                errorList.Add("✅ Success, File(s) uploaded successfully.");
+            }
+            else
+            {
+                errors = true;
+                errorList.Add($"❌ Echec, File upload failed. Status: {response.StatusCode}");
+            }
+        }
+        catch (Exception ex)
+        {
+            errors = true;
+            errorList.Add($"❌ Exception during upload: {ex.Message}");
+        }
+    }
+
+    private async Task AcceptList()
+{
+    // toggle PeutLister
+    PeutLister = !PeutLister;
+
+    if (PeutLister)
+    {
+        Imessage = "entrée images";
+        images = await _apiClient.GetFromJsonAsync<List<ImageInfo>>("api/lgfileup/list");
+        Imessage = $"sortie images {images?.Count}";
+    }
+}
+    public class ImageInfo
+    {
+        public int Id { get; set; }
+        public string FileName { get; set; }
+        public string ContentType { get; set; }
+    }
+}
