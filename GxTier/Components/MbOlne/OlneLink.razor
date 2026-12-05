@@ -26,6 +26,7 @@
 @inject NavigationManager _navManager
 @inject HttpClientService _clieManager
 @inject IODataClient _MyODaClient
+@inject RendGxAgres _rendAgres
 @inject LinkSerialiser _linkSerialiser
 @inject SessionContextService _sessionContext
 @inject IMapper Mapper
@@ -55,6 +56,16 @@
                     }
                 </select>
             </div>
+        </div>
+        <div>
+            <label class="fw-bold">Statut :</label>
+            <InputSelect @bind-Value="selStat">
+                <option value="0">Tous (par défaut)</option>
+                @foreach (var s in StatusItems.Where(st => st.Tgpe == _inUgpe).ToList())
+                {
+                    <option value="@s.Tref">@s.Liba</option>
+                }
+            </InputSelect>
         </div>
        <div class="row g-2 align-items-end">
             <div class="col-md-4">
@@ -107,7 +118,11 @@
     private List<LkGroupe> _groupes = new();
     public List<Gpvar> LsGties = new();
     public List<Gpvar> LsVars = new();
+    public List<Gtabl> EnsTbls { get; set; } = new();
 
+    private List<Gtvar> StatusItems = new();
+    private int selStat;
+        
     private HttpClient _apiClient = default!;
 
     private bool isSuccess = false;
@@ -139,13 +154,15 @@
         //        .ToList();
         LsVars = _usrBag?.Usorga.Uvars.ToList() ?? new();
         LsGties = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
+        EnsTbls = await _rendAgres.LoadGxOrgaTables();
+        StatusItems = EnsTbls.FirstOrDefault(t => t.Tref == 41).TbItems?.ToList();
         _groupes.Clear();
         //foreach(var gr in LsGties.Where(gr => gr.Gp1 == 1 && gr.Itb == 6))
         foreach (var gr in LsGties.Where(gr => gr.Itb == 5))
         {
             _groupes.Add(new LkGroupe { Itb = gr.Itb, Elea = gr.Elea, Liba = gr.Liba });
         }
-        ;
+        
     }
     public async Task CreateInviteLink()
     {
