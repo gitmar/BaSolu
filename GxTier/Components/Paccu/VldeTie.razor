@@ -15,6 +15,7 @@
 @using GxTie.Components.Uifrags
 @using GxTie.Components.PfrmHelper
 @using GxTie.Components.Cols
+@using GxTie.Components.Pdocs
 @using GxTie.Services
 @using Simple.OData.Client
 @using GxTie.Components.Apcomp
@@ -143,8 +144,23 @@
 
                             @if (curOrga != null && canOpenAdres && !string.IsNullOrEmpty(curTie?.Smatri))
                             {
-                                <Gstadr @bind-NbChanges="_nbChanges" curOrga="@curOrga" _guard="@Guard"
-                                      EnsTbls="@ensTbls" Actx="@Actx" />
+                                <GadocEntryForm OwnerContext="@(new GadocOwnerContext
+                                                                            {
+                                                                                Destination = GadocDestination.Institution,
+                                                                                OwnerId = curOrga.Idorg,
+                                                                                AffiliateType = 0
+                                                                            })"
+                                                                            curOrga="@curOrga"
+                                                                            Gadocs="@curPerGadocs"
+                                                                            _InODaClient="@_InODaClient"
+                                                                            Configurations="@DocGsgfixes"
+                                                                            LsFixes="@LsFixes"
+                                                                            CurrentUserId="@_UserId"
+                                                                            _guard="@_guard"
+                                                                            @bind-NbChanges="_nbChanges">
+                                                            </GadocEntryForm>
+                                @* <Gstadr @bind-NbChanges="_nbChanges" curOrga="@curOrga" _guard="@Guard"
+                                      EnsTbls="@ensTbls" Actx="@Actx" /> *@
                             }
                             @* </div> *@
                         </Content>
@@ -262,7 +278,7 @@
 </style>
 
 @code {
-    public VldeTie(IPendingChangesGuard guard) : base(guard) { }
+    //public VldeTie(IPendingChangesGuard guard) : base(guard) { }
 
     private bool isLoading = true;
     private string Imessage = "";
@@ -274,14 +290,24 @@
     [Parameter] public ChildVars toChild { get; set; }
     [Parameter] public int Tgpe { get; set; }
     [Parameter] public int Ugpe { get; set; } = 0;
+    [Parameter] public string _UserId { get; set; }
     [Parameter] public int toMenu { get; set; }
     [Parameter] public List<Gtabl> ensTbls { get; set; }
+    [Parameter] public List<GadocDto> curPerGadocs { get; set; } = new();
+    [Parameter] public List<GsgfixDto> DocGsgfixes { get; set; } = new();
     //[Parameter] public List<Gpatr> EnsAtrs { get; set; } = new();
     //[Parameter] public List<Gpcat> EnsCats { get; set; } = new();
     [Parameter] public IPendingChangesGuard _guard { get; set; }
     [Parameter] public EventCallback<PendingState> OnPendingStateChanged { get; set; }
     [Parameter] public int NbChanges { get; set; }
     [Parameter] public EventCallback<int> NbChangesChanged { get; set; }
+
+    //docs
+    private GadocDownModal downloadModal = default!;
+    public List<GadocDto> MyGaDocs => DocItems;
+    private Dictionary<Guid, GadocDto> _edDocOriginals = new();
+    private Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
+    private Dictionary<Guid, RowState> _rowStates = new();
 
     //format code rubriques
     private int _lgcdu = 3;
@@ -445,7 +471,7 @@
         };
     }
 
-    protected override void SubscribeToGuard() { }
+    //protected override void SubscribeToGuard() { }
 
     //build hierarchy
     private void BuildHierarchy()
@@ -638,18 +664,17 @@
 
         bool Include(EntityLevel level, object e, Guid rowguid)
             => !TrackOnItsOwn(level, e) || NeedsCheck(level, rowguid);
-
+       
         var items = new List<(EntityLevel Level, ColPrefContext Ctx, object Model, string Title)>();
-
         foreach (var tie in TieItems.Where(t => Include(EntityLevel.Tie, t, t.Rowguid)))
             items.Add((EntityLevel.Tie, ColumnContexts.Person(Ugpe), EditTarget(EntityLevel.Tie, tie), Who(tie.Nom, tie.Pnom, "Personne")));
 
-        foreach (var afl in AflItems.Where(a => Include(EntityLevel.Afl, a, a.Rowguid)))
-            items.Add((EntityLevel.Afl, ColumnContexts.Affiliate(afl.Tyafl), EditTarget(EntityLevel.Afl, afl), "Affilié " + Who(afl.Nom, afl.Pnom, "")));
+        foreach (var afl in AflItems.Where(w => Include(EntityLevel.Afl, w, w.Rowguid)))
+            items.Add((EntityLevel.Afl, ColumnContexts.Affiliate(Ugpe, afl.Tyafl), EditTarget(EntityLevel.Afl, afl), "Affilié " + Who(afl.Nom, afl.Pnom, "")));
         foreach (var tie in TieItems.Where(t => NeedsCheck(EntityLevel.Tie, t.Rowguid)))
             items.Add((EntityLevel.Tie, ColumnContexts.Person(Ugpe), tie,
                        Who(tie.Nom, tie.Pnom, "Personne")));
-
+        
         var problems = await _colValidator.ValidateManyAsync(
             curOrga.Idorg, items.Select(i => (i.Ctx, i.Model, i.Title)));
 

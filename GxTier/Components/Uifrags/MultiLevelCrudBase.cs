@@ -41,6 +41,7 @@ namespace GxTie.Components.Uifrags
         protected List<ResdonDto> ResItems = new();
         protected List<ResdetDto> RdtItems = new();
         protected List<ResbroDto> BroItems = new();
+        protected List<GadocDto> DocItems = new();
         //protected object? _draftPlan { get; set; }
         //protected object? _draftRub { get; set; }
         //protected object? _draftFmt { get; set; }
@@ -55,6 +56,7 @@ namespace GxTie.Components.Uifrags
         protected object? _draftRes { get; set; }
         protected object? _draftRdt { get; set; }
         protected object? _draftBro { get; set; }
+        protected object? _draftDoc { get; set; }
         //protected object? _draftGtb { get; set; }
 
         protected MultiLevelCrudBase(IPendingChangesGuard guard)
@@ -127,6 +129,7 @@ namespace GxTie.Components.Uifrags
                 EntityLevel.Res => "Resdons",
                 EntityLevel.Rdt => "Resdets",
                 EntityLevel.Bro => "Resbros",
+                EntityLevel.Doc => "Gadocs",
                 _ => throw new ArgumentOutOfRangeException(nameof(level), level, null)
             };
         }
@@ -162,6 +165,9 @@ namespace GxTie.Components.Uifrags
                     break;
                 case EntityLevel.Bro:
                     BroItems.RemoveAll(x => x.Rowguid == rowguid);
+                    break;
+                case EntityLevel.Doc:
+                    DocItems.RemoveAll(x => x.Rowguid == rowguid);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));
@@ -242,6 +248,7 @@ namespace GxTie.Components.Uifrags
         protected string GetResRowClass(ResdonDto res) => GetRowCssFor(EntityLevel.Res, res.Rowguid);
         protected string GetRdtRowClass(ResdetDto rdt) => GetRowCssFor(EntityLevel.Rdt, rdt.Rowguid);
         protected string GetBroRowClass(ResbroDto bro) => GetRowCssFor(EntityLevel.Bro, bro.Rowguid);
+        protected string GetDocRowClass(GadocDto doc) => GetRowCssFor(EntityLevel.Doc, doc.Rowguid);
         protected RowState GetRowState(EntityLevel level, Guid rowguid)
         {
             var state = _rowStates.TryGetValue((level, rowguid), out var value)

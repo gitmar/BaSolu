@@ -30,10 +30,14 @@ namespace GxTie.Components.Uifrags
         protected readonly Dictionary<Guid, ResdonDto> _edResOriginals = new();
         protected readonly Dictionary<Guid, ResdetDto> _edRdtOriginals = new();
         protected readonly Dictionary<Guid, ResbroDto> _edBroOriginals = new();
+        protected readonly Dictionary<Guid, GadocDto> _edDocOriginals = new();
+
         protected CompUICrudBase(IPendingChangesGuard guard) : base(guard)
         {
 
         }
+        protected abstract void ClearAddRow(EntityLevel level, Guid rowguid);
+        protected abstract void ClearEditRow(EntityLevel level, Guid rowguid);
         protected override async Task ConfirmAdd(EntityLevel level, object draft, bool isConfirm)
         {
 
@@ -436,6 +440,9 @@ namespace GxTie.Components.Uifrags
                 case EntityLevel.Bro:
                     if (entity is ResbroDto bro) BroItems.Add(bro);
                     break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc) DocItems.Add(doc);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));
             }
@@ -480,6 +487,10 @@ namespace GxTie.Components.Uifrags
                 case EntityLevel.Bro:
                     if (entity is ResbroDto bro)
                         BroItems.RemoveAll(x => x.Rowguid == bro.Rowguid);
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc)
+                        DocItems.RemoveAll(x => x.Rowguid == doc.Rowguid);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));
@@ -551,6 +562,13 @@ namespace GxTie.Components.Uifrags
                     {
                         var index = BroItems.FindIndex(x => x.Rowguid == bro.Rowguid);
                         if (index >= 0) BroItems[index] = bro;
+                    }
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc)
+                    {
+                        var index = DocItems.FindIndex(x => x.Rowguid == doc.Rowguid);
+                        if (index >= 0) DocItems[index] = doc;
                     }
                     break;
                 default:
@@ -656,6 +674,12 @@ protected void CopyPropertiesWithRules<T>(T target, T source)
                     CopyPropertiesWithRules(bro, draftBro);
                 }
                 break;
+            case EntityLevel.Doc:
+                if (entity is GadocDto doc && _draftDoc is GadocDto draftDoc)
+                {
+                    CopyPropertiesWithRules(doc, draftDoc);
+                }
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(level));
         }
@@ -713,6 +737,12 @@ protected void CopyPropertiesWithRules<T>(T target, T source)
                     if (entity is ResbroDto bro && _draftBro is ResbroDto draftBro)
                     {
                         CopyPropertiesWithRules(bro, draftBro);
+                    }
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc && _draftDoc is GadocDto draftDoc)
+                    {
+                        CopyPropertiesWithRules(doc, draftDoc);
                     }
                     break;
                 default:
@@ -990,6 +1020,35 @@ protected void CopyPropertiesWithRules<T>(T target, T source)
                 }
             }
         }
+        protected void CommitDocDraft(GadocDto target, GadocDto source)
+        {
+            // Manual blacklist for audit/system fields
+            var blacklist = new HashSet<string>
+            {
+                nameof(GadocDto.Datc),
+            };
+            var props = typeof(GadocDto).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            foreach (var prop in props)
+            {
+                // Skip if property is blacklisted
+                if (blacklist.Contains(prop.Name))
+                    continue;
+                // Skip if property has [Key] attribute
+                if (prop.GetCustomAttribute<KeyAttribute>() != null)
+                    continue;
+                // Skip if property has [JsonIgnore] attribute
+                if (prop.GetCustomAttribute<JsonIgnoreAttribute>() != null)
+                    continue;
+                // Skip if property is not writable
+                if (!prop.CanWrite) continue;
+                var value = prop.GetValue(source);
+                // Commit only non-null values
+                if (value != null)
+                {
+                    prop.SetValue(target, value);
+                }
+            }
+        }
         //divers settings
         protected object? GetDraft(EntityLevel level)
         {
@@ -1004,6 +1063,7 @@ protected void CopyPropertiesWithRules<T>(T target, T source)
                 EntityLevel.Res => _draftRes,
                 EntityLevel.Rdt => _draftRdt,
                 EntityLevel.Bro => _draftBro,
+                EntityLevel.Doc => _draftDoc,
                 _ => throw new ArgumentOutOfRangeException(nameof(level))
             };
         }
@@ -1037,6 +1097,9 @@ protected void CopyPropertiesWithRules<T>(T target, T source)
                     break;
                 case EntityLevel.Bro:
                     _draftBro = draft;
+                    break;
+                case EntityLevel.Doc:
+                    _draftDoc = draft;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(level));

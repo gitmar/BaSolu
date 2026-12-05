@@ -93,8 +93,15 @@ else
                         </GadocSelector>
                     }
                     else if (_chxMenu == 3)
+                    { // colonnes
+                      <ColumnSelector 
+                          Idorg="@curOrga.Idorg" 
+                          EnsTbls="@EnsTbls" 
+                          EnsVars="@LsVars" />
+                    }
+                    else if (_chxMenu == 4)
                     { // impression
-                         
+                             
                     }
                 }
             </div>
@@ -132,7 +139,7 @@ else
     private string Jmessage = "";
 
     private Gtables mygtbl;
-    private Gdocus mygdoc;
+    //private Z4Gdocus mygdoc;
     private GadocSelector mygdocsel;
     //private Gexos mygexo = new();
 
@@ -155,6 +162,7 @@ else
     public List<Gpdivh> LsDivs = new();
     public List<Gpvar> LsVars = new();
     public List<Gplan> LsPlans = new();
+    public List<Gtabl> EnsTbls = new();
     //public List<Gpvar> LtTabls = new();
     //public List<Gpvar> LsTabls = new();
     //Navigation
@@ -188,8 +196,9 @@ else
     {
         new GxMenuItem { Id = 1, Text = "Tables", Icon = "bi bi-box-arrow-in-down" },
         new GxMenuItem { Id = 2, Text = "Documents", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 3, Text = "Impressions", Icon = "bi bi-arrow-repeat" },
-        //new GxMenuItem { Id = 4, Text = "Exercice", Icon = "bi bi-arrow-repeat" }
+        new GxMenuItem { Id = 3, Text = "Colonnes", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 4, Text = "Impressions", Icon = "bi bi-arrow-repeat" },
+        //new GxMenuItem { Id = 5, Text = "Exercice", Icon = "bi bi-arrow-repeat" }
     };
     public List<GxGroupe> Groupes = new();
 
@@ -253,6 +262,7 @@ else
             toChild.LsPlans = LsPlans;
             //toChild.LsTabls = LsTabls;
             toChild.curOrga = curOrga;  // ADD THIS!
+            EnsTbls = await _rendAgres.LoadGxOrgaTables();
             _nbChanges = _guard.GetPendingChangesCount();  // Initial value
         }
         catch (Exception ex)
@@ -336,7 +346,9 @@ else
         _chxMenu = noM;
         if (_chxMenu == 1) strComp = $"Tables";
         if (_chxMenu == 2) strComp = $"Documents";
-        if (_chxMenu == 3) strComp = $"Impressions";
+        if (_chxMenu == 3) strComp = $"Colonnes";
+        if (_chxMenu == 4) strComp = $"Impressions";
+
         StateHasChanged();
         await Task.Delay(1);
     }

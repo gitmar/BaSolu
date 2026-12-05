@@ -72,12 +72,15 @@ else
                         {
                             <InscTiw @ref="myetiw"
                                      curOrga="@curOrga"
+                                     curPerGadocs="@curPerGadocs"
+                                     DocGsgfixes="@DocGsgfixes"
                                      Ugpe="@Ugpe"
                                      Tgpe="@Tgpe"
                                      @bind-NbChanges="_nbChanges"
                                      toChild="@toChild"
                                      orgTwels="@orgTwels"
                                      _guard="@_guard"
+                                     _UserId="@_UserId"
                                      EnsTbls="@ensTbls"
                                      _InODaClient="@_MyODaClient">
                                      <ChildContent>
@@ -89,12 +92,15 @@ else
                         {
                             <VldeTie @ref="mygvld"
                                      curOrga="@curOrga"
+                                     curPerGadocs="@curPerGadocs"
+                                     DocGsgfixes="@DocGsgfixes"
                                      Ugpe="@Ugpe"
                                      Tgpe="@Tgpe"
                                      @bind-NbChanges="_nbChanges"
                                      toChild="@toChild"
                                      orgTiers="@orgTiers"
                                      _guard="@_guard"
+                                     _UserId="@_UserId"
                                      EnsTbls="@ensTbls"
                                      _InODaClient="@_MyODaClient">
                                 <ChildContent>
@@ -212,8 +218,11 @@ else
     private List<Gtabl> ensTbls = new();
     //private List<Gpatr> EnsAtrs = new();
     //private List<Gpcat> EnsCats = new();
+    public List<GadocDto> curPerGadocs = new();
+    public List<GsgfixDto> DocGsgfixes = new();
     //Navigation
     private int _gIdTie = 0, _chxGpe = 0, _chxMenu = 1;
+    public string _UserId = "";
     private string strComp = $"Accueil/SITE";
     string gpeLiba = "";
     public int Ugpe = 0, Tgpe = 0; //gpe ref1..6/tiers type6..7
@@ -254,7 +263,8 @@ else
 
             LsDivs = await _rendAgres.LoadOrgaPostes();
             Console.WriteLine("✅ LoadOrgaPostes done");
-
+            _UserId = _usrBag.Userid;
+            //docs in laodTieAplAsync
             toChild = new ChildVars
             {
                 authUser = authState.User,
@@ -318,7 +328,8 @@ else
             Console.WriteLine($"key : {key}");
             curOrga = await _MyODaClient
                 .For<GxorgaDto>("Gxorgas")
-                .Expand("Gsgfixes($filter=Gvars eq 9 and Itb eq 1)")
+                //.Expand("Gsgfixes($filter=Gvars eq 9 and Itb eq 1)")
+                .Expand("Gsgfixes($filter=Gvars in (3,5,9,21))")
                 .Key(key)
                 .FindEntryAsync();
             var msgsiw = await _MyODaClient
@@ -342,6 +353,13 @@ else
             orgTiers = msgsie.ToList();
             var matgsg = curOrga.Gsgfixes.Where(g => g.Gvars == 9 && g.Itb == 1).ToList();
             ImmatHelper.MapFromConfig(matgsg);
+            // documents database
+            var mydocs = await _MyODaClient
+                .For<GadocDto>("Gadocs")
+                .Filter(f => f.Idorg == key)
+                .FindEntriesAsync();
+            curPerGadocs = mydocs.ToList();
+            DocGsgfixes = curOrga.Gsgfixes.Where(uf => uf.Gvars == 3).ToList();
             Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
             Console.WriteLine($"Nb. Tiersps {orgTiers.Count} Nb. Tiewels : {orgTiers.Count}");
         }

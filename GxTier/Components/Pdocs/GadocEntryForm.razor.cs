@@ -35,36 +35,36 @@ namespace GxTie.Components.Pdocs
             }
         }
 
-        //protected override void ClearAddRow(EntityLevel level, Guid rowguid)
-        //{
-        //    switch (level)
-        //    {
-        //        case EntityLevel.Doc:
-        //            draftDoc = null;
-        //            break;
+        protected override void ClearAddRow(EntityLevel level, Guid rowguid)
+        {
+            switch (level)
+            {
+                case EntityLevel.Doc:
+                    draftDoc = null;
+                    break;
 
-        //            //case EntityLevel.Gt2:
-        //            //    draftGt2 = null;
-        //            //    break;
-        //    }
-        //}
-        //protected override void ClearEditRow(EntityLevel level, Guid rowguid)
-        //{
-        //    switch (level)
-        //    {
-        //        case EntityLevel.Doc:
-        //            var idxp = MyGaDocs.FindIndex(x => x.Rowguid == rowguid);
-        //            if (idxp >= 0)
-        //                MyGaDocs[idxp] = DeepClone(_edDocOriginals[rowguid]);
-        //            draftDoc = null;
-        //            break;
-        //            //case EntityLevel.Gt2:
-        //            //    var idxr = Gt2Items.FindIndex(x => x.Rowguid == rowguid);
-        //            //    if (idxr >= 0)
-        //            //        Gt2Items[idxr] = DeepClone(_edGt2Originals[rowguid]);
-        //            //    draftGt2 = null;
-        //            //    break;
-        //    }
-        //}
+                    //case EntityLevel.Gt2:
+                    //    draftGt2 = null;
+                    //    break;
+            }
+        }
+        protected override void ClearEditRow(EntityLevel level, Guid rowguid)
+        {
+            switch (level)
+            {
+                case EntityLevel.Doc:
+                    var idxp = MyGaDocs.FindIndex(x => x.Rowguid == rowguid);
+                    if (idxp >= 0)
+                        MyGaDocs[idxp] = DeepClone(_edDocOriginals[rowguid]);
+                    draftDoc = null;
+                    break;
+                    //case EntityLevel.Gt2:
+                    //    var idxr = Gt2Items.FindIndex(x => x.Rowguid == rowguid);
+                    //    if (idxr >= 0)
+                    //        Gt2Items[idxr] = DeepClone(_edGt2Originals[rowguid]);
+                    //    draftGt2 = null;
+                    //    break;
+            }
+        }
     }
 }

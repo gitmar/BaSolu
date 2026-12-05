@@ -2,6 +2,7 @@
 @inherits CompUICrudBase
 
 @using System
+@using GxTie.Components
 @using System.Security.Claims
 @using BlazorBootstrap
 @using Blazored.LocalStorage
@@ -16,6 +17,7 @@
 @using GxOdShared.GxGuards
 @using AutoMapper
 @using Microsoft.AspNetCore.Components.Forms
+@using GxTie.Components.Pdocs
 @using System.Net.Http.Headers
 @using Microsoft.AspNetCore.WebUtilities
 @using Newtonsoft.Json
@@ -27,8 +29,7 @@
 @inject IMapper Mapper
 @inject IJSRuntime _jsRun
 
-
-<h3>GadocEntryForm</h3>
+@* <h3>GadocEntryForm</h3> *@
 <div class="row mb-2">
     <div class="input-group">
         <label class="fw-bold">Gpe document :</label>
@@ -39,6 +40,8 @@
                 <option value="@group.Key">@group.Value</option>
             }
         </InputSelect>
+    </div>
+</div>
 
         @* <label class="fw-bold">Type document :</label>
         <InputSelect class="me-3" style="width:auto" @bind-Value="DocTypeId">
@@ -47,16 +50,16 @@
             {
                 <option value="@cfg.Elea">@cfg.Liba</option>
             }
-        </InputSelect> *@
-    </div>
-    <div class="row">
-        @* <GadocFileModal @bind-IsVisible="showFileModal"
+        </InputSelect> 
+    </div>*@
+    @*<div class="row">
+         <GadocFileModal @bind-IsVisible="showFileModal"
                 Title="Document joint"
                 Document="draftDoc"
                 OwnerContext="OwnerContext"
                 MaxSizeMb="CurrentConfiguration?.Ivala ?? 5"
-                OnSaved="OnFileSaved" /> *@
-    </div>
+                OnSaved="OnFileSaved" /> 
+    </div>*@
 
     <div class="row">
         <GadocDownModal @ref="downloadModal"
@@ -65,6 +68,15 @@
     </div>
     <div class="row">
         @if (DocGroup != 0)
+        {
+             @if (CurrentConfiguration is null)
+            {
+                <div class="alert alert-warning">
+                    Aucune configuration définie par l'administrateur pour ce groupe.
+                </div>
+            }
+        }
+        else
         {
             <Grid TItem="GadocDto"
                   Data="@CurrentDocuments"
@@ -90,25 +102,23 @@
                         <ChildContent Context="item">
                             @if (IsRowPending(item))
                             {
-                                    <InputSelect @bind-Value="draftDoc.Typdc">
-                                        <option value="">?type</option>
-                                        @foreach (var dty in PieceTypes)
-                                        {
-                                            <option value="@dty.Key">@dty.Value</option>
-                                        }
-                                    </InputSelect>
-                                @* <InputText @bind-Value="draftDoc.Tystr" placeholder="?type" /> *@
+                                <InputSelect @bind-Value="draftDoc.Typdc">
+                                    <option value="">?type</option>
+                                    @foreach (var t in DocuTypes)
+                                    {
+                                        <option value="@t.Etyp">@t.Liba</option>
+                                    }
+                                </InputSelect>
                             }
                             else
                             {
-                                <InputSelect @bind-Value="item.Typdc" disabled>
+                                <InputSelect @bind-Value="draftDoc.Typdc" disabled>
                                     <option value="">?type</option>
-                                    @foreach (var dTy in PieceTypes)
+                                    @foreach (var t in DocuTypes)
                                     {
-                                        <option value="@dTy.Key">@dTy.Value</option>
+                                        <option value="@t.Etyp">@t.Liba</option>
                                     }
                                 </InputSelect>
-                                @* <span>@item.Tystr</span> *@
                             }
                         </ChildContent>
                     </GridColumn>
@@ -150,18 +160,36 @@
                     </GridColumn>
                     <GridColumn TItem="GadocDto" HeaderText="Fichier" Class="xcol1">
                         <ChildContent Context="item">
-                            @if (!string.IsNullOrWhiteSpace(item.FileName))
-                            {
-                                <button class="btn btn-outline-primary btn-sm"
-                                        disabled="@(IsRowPending(item))"
-                                        @onclick="() => OpenDownloadAsync(item)">
-                                    ⬇️ @item.FileName
-                                </button>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
+                            @if (IsRowPending(item) && CurrentConfiguration?.Jtyp == 1)
+        {
+            <InputFile OnChange="OnFileSelectedAsync"
+                       accept=".pdf,.jpg,.jpeg,.png"
+                       disabled="@isReadingFile" />
+
+            @if (isReadingFile)
+            {
+                <span class="small text-muted">Lecture...</span>
+            }
+            else if (!string.IsNullOrWhiteSpace(draftDoc?.FileName))
+            {
+                <div class="small">
+                    @draftDoc.FileName (@FormatSize(draftDoc.ImageData?.Length ?? 0))
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1"
+                            @onclick="RemoveFileAsync">✖</button>
+                </div>
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(item.FileName))
+        {
+            <button class="btn btn-outline-primary btn-sm"
+                    @onclick="() => OpenDownloadAsync(item)">
+                ⬇️ @item.FileName
+            </button>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
                         </ChildContent>
                     </GridColumn>
                     <GridColumn TItem="GadocDto" HeaderText="Eta" Class="xcol1">
@@ -428,7 +456,6 @@
             </Grid>
         }
     </div>
-</div>
 <style>
     .xcolx {
         width: 40px !important;
@@ -499,6 +526,7 @@
     private Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
     private Dictionary<Guid, RowState> _rowStates = new();
 
+    private string Imessage = "";
     private GadocDto? draftDoc = null;
     private Guid? DocRenderKey = null;
 
@@ -513,13 +541,13 @@
         [4] = "Impots",
         [5] = "Adresses"
     };
-    private Dictionary<int, string> PieceTypes => new()
-    {
-        [1] = "Piece d-identite",
-        [2] = "Passport",
-        [3] = "Permis de conduire",
-        [4] = "Carte professionnelle"
-    };
+    // private Dictionary<int, string> PieceTypes => new()
+    // {
+    //     [1] = "Piece d-identite",
+    //     [2] = "Passport",
+    //     [3] = "Permis de conduire",
+    //     [4] = "Carte professionnelle"
+    // };
 
     private int _docGroup;
     public int DocGroup
@@ -529,7 +557,6 @@
         {
             if (_docGroup == value) return;
             _docGroup = value;
-            _docTypeId = 0;
             StateHasChanged();
         }
     }
@@ -545,10 +572,30 @@
             StateHasChanged();
         }
     }
+    private List<GsgfixDto> DocuTypes =>
+        Configurations
+            .Where(x => x.Gvars == 4 && x.Itb == DocGroup && x.Etyp >= 1 && x.Eta != 0)
+            .OrderBy(x => x.Etyp)
+            .ToList();
+
+    private GsgfixDto? CurrentConfiguration =>
+        Configurations.FirstOrDefault(x =>
+            x.Gvars == 3
+            && x.Itb == DocGroup
+            && x.Totyp == (int)OwnerContext.Destination
+            && x.Ktyp == (IsAffiliateDestination ? OwnerContext.AffiliateType : 0)
+            && x.Etyp == 1
+            && x.Eta != 0);
+
+    private string GetDocumentTypeLabel(string? typdc) =>
+        Configurations
+            .FirstOrDefault(x => x.Gvars == 4 && x.Itb == DocGroup
+                              && x.Etyp.ToString() == typdc)?.Liba
+            ?? typdc ?? string.Empty;
 
     private bool IsAffiliateDestination =>
-    OwnerContext.Destination is GadocDestination.EnrolledAffiliate
-        or GadocDestination.CandidateAffiliate;
+        OwnerContext.Destination is GadocDestination.EnrolledAffiliate
+            or GadocDestination.CandidateAffiliate;
 
     private bool MatchesOwner(GadocDto item) =>
         OwnerContext.Destination switch
@@ -563,24 +610,73 @@
 
     private List<GadocDto> CurrentDocuments =>
         MyGaDocs.Where(x => MatchesOwner(x) && x.Dtyp == DocGroup).ToList();
+    // // Types the admin defined for the selected group
+    // private List<GsgfixDto> DocuTypes =>
+    //     Configurations
+    //         .Where(x => x.Gvars == 4
+    //                  && x.Itb == DocGroup
+    //                  && x.Elea != 0
+    //                  && x.Eta != 0)          // hide deactivated types
+    //         .OrderBy(x => x.Iui)
+    //         .ToList();
 
-    private List<GsgfixDto> CurrentConfigurations =>
-        Configurations
-            .Where(x => x.Gvars == 3
-                     && x.Itb == DocGroup
-                     && x.Totyp == (int)OwnerContext.Destination
-                     && (!IsAffiliateDestination || x.Ktyp == OwnerContext.AffiliateType))
-            .ToList();
+    // // Rule for the group + destination (+ affiliate type)
+    // private GsgfixDto? CurrentConfiguration =>
+    //     Configurations.FirstOrDefault(x =>
+    //         x.Gvars == 3
+    //         && x.Itb == DocGroup
+    //         && x.Totyp == (int)OwnerContext.Destination
+    //         && (!IsAffiliateDestination || x.Ktyp == OwnerContext.AffiliateType)
+    //         && x.Etyp == 1);
 
-    private GsgfixDto? CurrentConfiguration =>
-        CurrentConfigurations.FirstOrDefault(x => x.Elea == DocTypeId);
+    // private string GetDocumentTypeLabel(string? typdc) =>
+    //     Configurations
+    //         .FirstOrDefault(x => x.Gvars == 4
+    //                           && x.Itb == DocGroup
+    //                           && x.Elea.ToString() == typdc)?.Liba
+    //         ?? typdc ?? string.Empty;
+
+    // Rule for the current group + destination (+ affiliate type)  
+    // private List<GsgfixDto> CurrentConfigurations =>
+    //     Configurations
+    //         .Where(x => x.Gvars == 3
+    //                  && x.Itb == DocGroup
+    //                  && x.Totyp == (int)OwnerContext.Destination
+    //                  && (!IsAffiliateDestination || x.Ktyp == OwnerContext.AffiliateType))
+    //         .ToList();
+
+    // private GsgfixDto? CurrentConfiguration =>
+    //     CurrentConfigurations.FirstOrDefault(x => x.Elea == DocTypeId);
 
     private bool CanEditRows() => _activeEditRowguid == null;
     private bool IsRowPending(GadocDto item) =>
         GetRowState(EntityLevel.Doc, item.Rowguid)
             is RowState.AddPending or RowState.EditPending;
+    //file download
+    private const long HardMaxBytes = 5 * 1024 * 1024;   // absolute ceiling
+    private static readonly string[] AllowedExtensions =
+        { ".pdf", ".jpg", ".jpeg", ".png" };
+    private static readonly Dictionary<string, string> MimeByExtension = new()
+    {
+        [".pdf"] = "application/pdf",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".png"] = "image/png"
+    };
 
-    private async Task StartDocNew()
+    private bool isReadingFile;
+
+    private long MaxFileBytes
+    {
+        get
+        {
+            // Ivala = max size in Ko set by the admin on the rule (0 = use the ceiling)
+            var ruleBytes = (CurrentConfiguration?.Ivala ?? 0) * 1024L;
+            return ruleBytes > 0 ? Math.Min(ruleBytes, HardMaxBytes) : HardMaxBytes;
+        }
+    }
+
+    private async Task StartDocNew2()
     {
         if (DocGroup == 0) return;
 
@@ -631,9 +727,81 @@
         //await GadocsChanged.InvokeAsync(DocItems);
         await InvokeAsync(StateHasChanged);
     }
+    private async Task StartDocNew()
+    {
+        if (!CanEditRows() || CurrentConfiguration is null) return;
 
+        var cfg = CurrentConfiguration;
+        var sequence = NextSeq(CurrentDocuments, x => x.Noent);
+        var dest = OwnerContext.Destination;
+        var id = OwnerContext.OwnerId;
+
+        var newDoc = new GadocDto
+        {
+            Rowguid = Guid.NewGuid(),
+            Dtyp = DocGroup,
+            Idorg = dest == GadocDestination.Institution ? id : 0,
+            Itie = dest == GadocDestination.EnrolledPerson ? id : 0,
+            Itiw = dest == GadocDestination.CandidatePerson ? id : 0,
+            Iafl = dest == GadocDestination.EnrolledAffiliate ? id : 0,
+            Iwfl = dest == GadocDestination.CandidateAffiliate ? id : 0,
+            Atyp = IsAffiliateDestination ? OwnerContext.AffiliateType : 0,
+            Typdc = string.Empty,            // the operator picks it in the row
+            Ipdt = cfg.Elea,
+            Iele = cfg.Elea,
+            Noent = sequence,
+            Usrope = CurrentUserId,
+            //CreatedAt = DateTime.UtcNow,
+            Datc = DateTime.UtcNow,
+            Datu = DateTime.UtcNow,
+            Ivalid = 1,
+            Eta = 1,
+            Eaut = 1,
+            Xadd1 = -1,
+            Xedt1 = 0,
+            Xdel1 = 0
+        };
+
+        DocItems.Add(newDoc);
+        draftDoc = DeepClone(newDoc);
+        BeginAdd(EntityLevel.Doc, newDoc.Rowguid, draftDoc);
+        //BeginRowOperation(EntityLevel.Doc, newDoc.Rowguid);
+        _rowPendingOpTypeByRow[newDoc.Rowguid] = PendingOpType.Insert;
+        DocRenderKey = newDoc.Rowguid;
+
+        //await NotifyChangesAsync();
+        //await GadocsChanged.InvokeAsync(_gadocs);
+        await InvokeAsync(StateHasChanged);
+    }
+    private bool ValidateDraft(out string error)
+    {
+        error = string.Empty;
+
+        if (draftDoc is null) { error = "Aucun brouillon."; return false; }
+        if (!Configurations.Any(x => x.Gvars == 3 && x.Itb == DocGroup && x.Etyp == 1))
+            Imessage = "Aucune règle par défaut (n°1) pour ce groupe.";
+        if (string.IsNullOrWhiteSpace(draftDoc.Typdc))
+            error = "Choisissez un type de document.";
+        else if (string.IsNullOrWhiteSpace(draftDoc.Refdc))
+            error = "La référence est obligatoire.";
+        else if (draftDoc.Ddval is not null && draftDoc.Dfval is not null
+                 && draftDoc.Dfval < draftDoc.Ddval)
+            error = "La fin de validité précède le début.";
+        else if (CurrentConfiguration?.Jtyp == 1
+                 && CurrentConfiguration.Ivala > 0
+                 && draftDoc.ImageData is { } d
+                 && d.Length > CurrentConfiguration.Ivala * 1024L)
+            error = $"Fichier supérieur à {CurrentConfiguration.Ivala} Ko.";
+
+        return error.Length == 0;
+    }
     private async Task ConfirmDocAdd(Guid rowguid)
     {
+        if (!ValidateDraft(out var error)) 
+        { 
+            //IMessage = error; 
+            return; 
+        }
         if (draftDoc is null)
         {
             return;
@@ -774,7 +942,7 @@
         //await NotifyChangesAsync();
         await InvokeAsync(StateHasChanged);
     }
-    
+    //file download
     private async Task OpenDownloadAsync(GadocDto item)
     {
         if (GetRowState(EntityLevel.Doc, item.Rowguid) == RowState.DeletePending)
@@ -782,7 +950,7 @@
 
         await downloadModal.ShowAsync(item);
     }
-
+    
     private async Task<byte[]?> LoadDocContentAsync(int gadocId)
     {
         var doc = await _InODaClient
@@ -793,4 +961,88 @@
 
         return doc?.ImageData;
     }
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        Imessage = string.Empty;
+
+        if (draftDoc is null
+            || GetRowState(EntityLevel.Doc, draftDoc.Rowguid)
+                is not (RowState.AddPending or RowState.EditPending))
+        {
+            return;
+        }
+
+        if (CurrentConfiguration?.Jtyp != 1)
+        {
+            Imessage = "Le téléchargement de fichier n'est pas activé pour ce document.";
+            return;
+        }
+
+        var file = e.File;
+        if (file is null) return;
+
+        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+
+        if (!AllowedExtensions.Contains(extension))
+        {
+            Imessage = $"Format non autorisé ({extension}). Formats acceptés : "
+                     + string.Join(", ", AllowedExtensions);
+            return;
+        }
+
+        var maxBytes = MaxFileBytes;
+
+        if (file.Size > maxBytes)
+        {
+            Imessage = $"Fichier trop volumineux : {FormatSize(file.Size)} "
+                     + $"(maximum {FormatSize(maxBytes)}).";
+            return;
+        }
+
+        isReadingFile = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            // OpenReadStream defaults to a 500 KB limit, so pass the real maximum
+            await using var stream = file.OpenReadStream(maxBytes);
+            using var memory = new MemoryStream((int)Math.Min(file.Size, maxBytes));
+            await stream.CopyToAsync(memory);
+
+            draftDoc.FileName = Path.GetFileName(file.Name);
+            draftDoc.ContentType = MimeByExtension[extension];   // do not trust the browser value
+            draftDoc.ImageData = memory.ToArray();
+        }
+        catch (IOException ex)
+        {
+            Imessage = $"Lecture du fichier impossible : {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            Imessage = $"Erreur lors du chargement du fichier : {ex.Message}";
+        }
+        finally
+        {
+            isReadingFile = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RemoveFileAsync()
+    {
+        if (draftDoc is null) return;
+
+        draftDoc.FileName = null;
+        draftDoc.ContentType = null;
+        draftDoc.ImageData = null;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string FormatSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} o",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.#} Ko",
+        _ => $"{bytes / (1024.0 * 1024.0):0.##} Mo"
+    };
 }

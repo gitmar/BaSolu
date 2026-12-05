@@ -1,14 +1,15 @@
-﻿using GxPilo.Components.Uifrags;
+﻿using GxOdShared.GxGuards;
+
+using GxPilo.Components.Uifrags;
 
 using GxShared.GxDtos;
 using GxShared.Helpers;
-using GxOdShared.GxGuards;
 
 namespace GxPilo.Components.Atabls
 {
-    public partial class Gdocus : CompUICrudBase
+    public partial class GadocEntryForm : CompUICrudBase
     {
-        public Gdocus(IPendingChangesGuard guard) : base(guard)
+        public GadocEntryForm(IPendingChangesGuard guard) : base(guard)
         {
         }
 
@@ -19,10 +20,10 @@ namespace GxPilo.Components.Atabls
         {
             switch (level)
             {
-                case EntityLevel.Gfx:
-                    var src = (GsgfixDto)entity;
-                    var target = MyDaDocus.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                    if (target != null) CommitGfxDraft(target, src);
+                case EntityLevel.Doc:
+                    var src = (GadocDto)entity;
+                    var target = MyGaDocs.FirstOrDefault(x => x.Rowguid == src.Rowguid);
+                    if (target != null) CommitDocDraft(target, src);
                     break;
                     //case EntityLevel.Gf2:
                     //    {
@@ -38,8 +39,8 @@ namespace GxPilo.Components.Atabls
         {
             switch (level)
             {
-                case EntityLevel.Gfx:
-                    draftGfx = null;
+                case EntityLevel.Doc:
+                    draftDoc = null;
                     break;
 
                     //case EntityLevel.Gt2:
@@ -51,11 +52,11 @@ namespace GxPilo.Components.Atabls
         {
             switch (level)
             {
-                case EntityLevel.Gfx:
-                    var idxp = GfxItems.FindIndex(x => x.Rowguid == rowguid);
+                case EntityLevel.Doc:
+                    var idxp = MyGaDocs.FindIndex(x => x.Rowguid == rowguid);
                     if (idxp >= 0)
-                        GfxItems[idxp] = DeepClone(_edGfxOriginals[rowguid]);
-                    draftGfx = null;
+                        MyGaDocs[idxp] = DeepClone(_edDocOriginals[rowguid]);
+                    draftDoc = null;
                     break;
                     //case EntityLevel.Gt2:
                     //    var idxr = Gt2Items.FindIndex(x => x.Rowguid == rowguid);

@@ -28,7 +28,7 @@
 @using GxPilo.Services.Cols
 @using GxPilo.Components
 @using GxPilo.Components.Rtdocs
-@using GxPilo.Components.Test
+@using GxPilo.Components.Atabls
 
 @using Simple.OData.Client
 
@@ -545,7 +545,7 @@ else if (edOrgContext != null && curOrga != null)
                                 </EditForm>
                             </Content>
                         </Tab>
-                        <Tab Title="Filiations" Name="FiliaTab" OnClick="@(() => OnTabChanged(11))">
+                        <Tab Title="Filiations" Name="FiliaTab" OnClick="@(() => OnTabChanged(1))">
                             <Content>
                                 <EditForm EditContext="edFixContext">
                                     <DataAnnotationsValidator />
@@ -875,12 +875,7 @@ else if (edOrgContext != null && curOrga != null)
                                 </EditForm>
                             </Content>
                         </Tab>
-                        <Tab Title="Colonnes" Name="ColonTab" OnClick="@(() => OnTabChanged(2))">
-                            <Content>
-                                <OrgColumnSelector Idorg="@curOrga.Idorg" EnsTbls="@EnsTbls" EnsVars="@LsVars"/>
-                            </Content>
-                        </Tab>
-                        <Tab Title="Dictionnaire" Name="DicoTab" OnClick="@(() => OnTabChanged(3))">
+                        <Tab Title="Dictionnaire" Name="DicoTab" OnClick="@(() => OnTabChanged(2))">
                             <Content>
                                 <DicoAdmin IdcOrg="@curOrga.Idorg" LsVars="@LsVars" />
                             </Content>
@@ -1337,7 +1332,7 @@ else if (edOrgContext != null && curOrga != null)
             //     .FindEntriesAsync();
             var msgs = await _MyODaClient
                 .For<GsgfixDto>("Gsgfixes")
-                .Filter(f => f.Idorg == key && (f.Gvars == 3 || f.Gvars == 4))
+                .Filter(f => f.Idorg == key && (f.Gvars == 3 || f.Gvars == 5 || f.Gvars == 9 || f.Gvars == 21))
                 .FindEntriesAsync();
             orgFixes = msgs.ToList();
             // documents database
