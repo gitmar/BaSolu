@@ -20,11 +20,11 @@ namespace GxTie.Services
     }
     public class ClientMatriculeOrdreService : IClientMatriculeOrdreService
     {
-        private readonly HttpClient _authClient;
+        private readonly HttpClient _apiClient;
 
-        public ClientMatriculeOrdreService(IHttpClientFactory authClient)
+        public ClientMatriculeOrdreService(IHttpClientFactory AuthClient)
         {
-            _authClient = authClient.CreateClient("AUTHClient");
+            _apiClient = AuthClient.CreateClient("AuthClient");
         }
 
         public async Task<string> GenerateOrdreAsync(
@@ -78,7 +78,7 @@ namespace GxTie.Services
                 Saffilia = saffilia,
                 IsProvisional = false
             };
-            var response = await _authClient.PostAsJsonAsync(
+            var response = await _apiClient.PostAsJsonAsync(
                 "lgauth/matricule/generate-ordre", ordreq, cancellationToken);
           
             response.EnsureSuccessStatusCode();

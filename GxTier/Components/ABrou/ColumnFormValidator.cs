@@ -1,6 +1,7 @@
-﻿using GxShared.Cols.Models;
+﻿using GxShared.Cols;
+using GxShared.Cols.Models;
 
-namespace GxTie.Components.Cols
+namespace GxTie.Components.PCols
 {
     public sealed class ColumnFormValidator
     {

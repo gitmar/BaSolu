@@ -32,7 +32,7 @@
                 <dd class="col-sm-9">@Document.ContentType</dd>
 
                 <dt class="col-sm-3">Taille</dt>
-                <dd class="col-sm-9">@FormatSize(Document.ImageData!.Length)</dd>
+                <dd class="col-sm-9">@FormatSize(Document.FileSize)</dd>
 
                 <dt class="col-sm-3">Validité</dt>
                 <dd class="col-sm-9">
@@ -77,11 +77,11 @@
         <Button Color="ButtonColor.Secondary" @onclick="HideAsync">
             Fermer
         </Button>
-        <Button Color="ButtonColor.Primary"
+        @* <Button Color="ButtonColor.Primary"
                 Disabled="@(!HasFile || isDownloading)"
                 @onclick="DownloadAsync">
             @(isDownloading ? "Téléchargement..." : "⬇️ Télécharger")
-        </Button>
+        </Button> *@
     </FooterTemplate>
 </Modal>
 
@@ -106,7 +106,7 @@
     private bool HasFile =>
         Document is not null &&
         !string.IsNullOrWhiteSpace(Document.FileName) &&
-        Document.ImageData is { Length: > 0 };
+        Document.FileSize > 0;
 
     private bool IsImage =>
         Document?.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
@@ -115,78 +115,78 @@
         string.Equals(Document?.ContentType, "application/pdf",
                       StringComparison.OrdinalIgnoreCase);
 
-    public async Task ShowAsync(GadocDto document)
-    {
-        errorMessage = string.Empty;
-        await ReleasePreviewAsync();
-        Document = document;
+    // public async Task ShowAsync(GadocDto document)
+    // {
+    //     errorMessage = string.Empty;
+    //     await ReleasePreviewAsync();
+    //     Document = document;
 
-        await modal.ShowAsync();
+    //     await modal.ShowAsync();
 
-        try
-        {
-            if (Document.ImageData is null or { Length: 0 }
-                && LoadContentAsync is not null
-                && !string.IsNullOrWhiteSpace(Document.FileName))
-            {
-                isPreviewing = true;
-                StateHasChanged();
-                Document.ImageData = await LoadContentAsync(Document.Id);
-            }
+    //     try
+    //     {
+    //         if (Document.FileSize == 0
+    //             && LoadContentAsync is not null
+    //             && !string.IsNullOrWhiteSpace(Document.FileName))
+    //         {
+    //             isPreviewing = true;
+    //             StateHasChanged();
+    //             Document.FileSize = await LoadContentAsync(Document.Id);
+    //         }
 
-            if (HasFile && (IsImage || IsPdf))
-            {
-                isPreviewing = true;
-                StateHasChanged();
-                await BuildPreviewAsync();
-            }
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Erreur de chargement : {ex.Message}";
-        }
-        finally
-        {
-            isPreviewing = false;
-            StateHasChanged();
-        }
-    }
+    //         if (HasFile && (IsImage || IsPdf))
+    //         {
+    //             isPreviewing = true;
+    //             StateHasChanged();
+    //             await BuildPreviewAsync();
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         errorMessage = $"Erreur de chargement : {ex.Message}";
+    //     }
+    //     finally
+    //     {
+    //         isPreviewing = false;
+    //         StateHasChanged();
+    //     }
+    // }
 
     public Task HideAsync() => modal.HideAsync();
 
-    private async Task BuildPreviewAsync()
-    {
-        using var ms = new MemoryStream(Document!.ImageData!);
-        using var streamRef = new DotNetStreamReference(ms);
-        previewUrl = await JS.InvokeAsync<string>(
-            "createPreviewUrl", streamRef, Document.ContentType);
-    }
+    // private async Task BuildPreviewAsync()
+    // {
+    //     using var ms = new MemoryStream(Document!.FileSize!);
+    //     using var streamRef = new DotNetStreamReference(ms);
+    //     previewUrl = await JS.InvokeAsync<string>(
+    //         "createPreviewUrl", streamRef, Document.ContentType);
+    // }
 
-    private async Task DownloadAsync()
-    {
-        if (!HasFile) return;
+    // private async Task DownloadAsync()
+    // {
+    //     if (!HasFile) return;
 
-        isDownloading = true;
-        errorMessage = string.Empty;
+    //     isDownloading = true;
+    //     errorMessage = string.Empty;
 
-        try
-        {
-            using var ms = new MemoryStream(Document!.ImageData!);
-            using var streamRef = new DotNetStreamReference(ms);
-            await JS.InvokeVoidAsync(
-                "downloadFileFromStream", Document.FileName, streamRef);
+    //     try
+    //     {
+    //         using var ms = new MemoryStream(Document!.ImageData!);
+    //         using var streamRef = new DotNetStreamReference(ms);
+    //         await JS.InvokeVoidAsync(
+    //             "downloadFileFromStream", Document.FileName, streamRef);
 
-            await OnDownloaded.InvokeAsync(Document);
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Échec du téléchargement : {ex.Message}";
-        }
-        finally
-        {
-            isDownloading = false;
-        }
-    }
+    //         await OnDownloaded.InvokeAsync(Document);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         errorMessage = $"Échec du téléchargement : {ex.Message}";
+    //     }
+    //     finally
+    //     {
+    //         isDownloading = false;
+    //     }
+    // }
 
     private async Task OnModalHiddenAsync()
     {

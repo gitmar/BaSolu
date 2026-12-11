@@ -1,9 +1,12 @@
-﻿@* ColDrivenFields.razor *@
+﻿@inherits ColDrivenComponentBase
+
+@* ColDrivenFields.razor *@
 @using System.Reflection
+@using GxShared.Cols
 @using GxShared.Cols.Models
 @using GxShared.Sess
 @using GxShared.Helpers
-@using GxTie.Components.Cols
+@using GxTie.Components.PCols
 @using GxTie.Components.FrmHelper
 
 @inject ColumnPreferencesClient _prefClient
@@ -11,20 +14,22 @@
 @using System.Globalization
 @* also needs the Shared namespace(s) of LSelCol, ColAtyp, ModelProps, ColumnRules *@
 
-@if (_isLoading)
+@if (IsLoading)
 {
     <p><em>Chargement...</em></p>
 }
-else if (_loadError is not null)
+else if (LoadError is not null)
 {
-    <div class="alert alert-danger py-1">@_loadError</div>
+    <div class="alert alert-danger py-1">
+        @LoadError
+    </div>
 }
 else if (!VisibleColumns.Any())
 {
     <div class="alert alert-warning py-1">
-        @(_columns.Count == 0 ? "Aucune colonne définie" : "Aucune colonne visible")
+        @(EffectiveColumns.Any() ? "Aucune colonne définie" : "Aucune colonne visible")
         pour le contexte @PColCtx.Totyp / @PColCtx.Efrm / @PColCtx.Styp / @PColCtx.Stat.
-        @(_columns.Count == 0 ? "Lancez « Vérifier les colonnes » dans l'écran des colonnes." : "Cochez « Visible » dans l'écran des colonnes.")
+        @(EffectiveColumns.Any() ? "Lancez « Vérifier les colonnes » dans l'écran des colonnes." : "Cochez « Visible » dans l'écran des colonnes.")
     </div>
 }
 else
@@ -126,96 +131,59 @@ else
 }
 
 @code {
-    [Parameter, EditorRequired] public int Idorg { get; set; }
-    [Parameter, EditorRequired] public ColPrefContext PColCtx { get; set; } = default!;
+    //[Parameter, EditorRequired] public int Idorg { get; set; }
+    //[Parameter, EditorRequired] public ColPrefContext PColCtx { get; set; } = default!;
+    // [Parameter, EditorRequired] public object Model { get; set; } = default!;
+    // [Parameter, EditorRequired] public List<Gtabl> EnsTbls { get; set; } = new();
+    [Parameter] public bool IsEditing { get; set; }
+    //[Parameter] public int Ugpe { get; set; } = 0;
+
     [Parameter, EditorRequired] public object Model { get; set; } = default!;
     [Parameter, EditorRequired] public List<Gtabl> EnsTbls { get; set; } = new();
-    [Parameter] public bool IsEditing { get; set; }
-    [Parameter] public int Ugpe { get; set; } = 0;
-    [Parameter] public IColumnPreferencesReader? PrefReader { get; set; }
-
-    private List<LSelCol> _columns = new();
-    private bool _isLoading;
-    private string? _loadError;
-    private (int, int, int, int)? _loadedKey;
-    private int _loadTicket;
+    [Parameter] public List<LSelCol>? Columns { get; set; }
+    [Parameter] public bool HideEmpty { get; set; }
 
     //private readonly HashSet<string> _missing = new(StringComparer.OrdinalIgnoreCase);
-    // ColDrivenFields @code
     private readonly HashSet<string> _missing = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _badInput = new(StringComparer.OrdinalIgnoreCase);
-
-    // // Shared, in ColumnRules
-    // public static List<LSelCol> GetMissing(object model, IEnumerable<LSelCol> columns)
-    //     => columns
-    //         .Where(c => c.IsVisible && c.IsRequired && !c.IsReadOnly && Columnrule.IsEmpty(model, c))
-    //         .ToList();
+    private int MaxCol =>
+    Math.Max(1,
+        EffectiveColumns
+            .Where(c => c.IsVisible)
+            .Select(c => Math.Max(1, c.Col))
+            .DefaultIfEmpty(1)
+            .Max());
 
     // Columns owned by another component (the matricule is handled by RegistrationInput)
     private readonly HashSet<string> _reservedCols = new(StringComparer.OrdinalIgnoreCase)
     {
         "Xmatri", "Smatri"
     };
+    private IEnumerable<LSelCol> EffectiveColumns => Columns ?? LoadedColumns;
     // ---------- Loading ----------
     protected override async Task OnParametersSetAsync()
     {
-        var key = (Idorg, PColCtx.Totyp, PColCtx.Efrm, PColCtx.Styp);
-        if (_loadedKey == key) return;      // reload only when the context really changes
-        _loadedKey = key;
-        await LoadColumnsAsync();
-    }
-
-    private async Task LoadColumnsAsync()
-    {
-        var ticket = ++_loadTicket;
-        _loadError = null;
-        _missing.Clear();
-        _badInput.Clear();
-
-        if (Idorg <= 0)
+        if (Columns is not null)
         {
-            _columns = new();
-            _loadError = "Organisation non définie (Idorg = 0).";
-            _loadedKey = null;              // retry on the next parameter update
-            return;
-        }
-        if (PrefReader is null)
-        {
-            _columns = new();
-            _loadError = "Lecteur de colonnes non fourni (PrefReader).";
-            _loadedKey = null;
             return;
         }
 
-        _isLoading = true;
-        try
-        {
-            var loaded = await PrefReader.LoadAsync(Idorg, PColCtx);
-            if (ticket != _loadTicket) return;           // a newer request replaced this one
-            _columns = loaded.InDisplayOrder().ToList();
-        }
-        catch (Exception ex)
-        {
-            if (ticket != _loadTicket) return;
-            _columns = new();
-            var status = (ex as HttpRequestException)?.StatusCode;
-            _loadError = "Colonnes indisponibles" + (status is null ? "." : $" (HTTP {(int)status}).");
-        }
-        finally
-        {
-            if (ticket == _loadTicket) _isLoading = false;
-        }
+        await EnsureColumnsLoadedAsync();
     }
+    private IEnumerable<LSelCol> VisibleColumns
+    => EffectiveColumns.Where(c => c.IsVisible && IsRenderable(c));
+ 
+    private IEnumerable<string> IgnoredColumns => EffectiveColumns
+    .Where(c => c.IsVisible
+             && !_reservedCols.Contains(c.ColName)
+             && !ModelProps.Has(Model, c.ColName))
+    .Select(c => c.ColName);
 
-    // ---------- Which columns render ----------
-    // private IEnumerable<LSelCol> VisibleColumns => _columns.Where(c =>
-    //     c.IsVisible
-    //     && !_reservedCols.Contains(c.ColName)
-    //     && ModelProps.Has(Model, c.ColName));
-    private IEnumerable<LSelCol> VisibleColumns => _columns.Where(c => c.IsVisible && IsRenderable(c));
-    private IEnumerable<string> IgnoredColumns => _columns
-        .Where(c => c.IsVisible && !_reservedCols.Contains(c.ColName) && !ModelProps.Has(Model, c.ColName))
-        .Select(c => c.ColName);
+    private IEnumerable<LSelCol> Printable =>
+    EffectiveColumns.Where(c =>
+        c.IsVisible
+        && ModelProps.Find(Model.GetType(), c.ColName) is { CanRead: true }
+        && (!HideEmpty || !string.IsNullOrEmpty(ValueOf(c))));
 
     // ---------- Validation (called by PTiwGdHelper / CTiwGdHelper before Confirm) ----------
     public IReadOnlyList<string> MissingLabels => VisibleColumns
@@ -284,7 +252,10 @@ else
     // ---------- Writing values ----------
     private void SetRaw(string colName, object? raw)
     {
-        if (_columns.FirstOrDefault(c => c.ColName.Equals(colName, StringComparison.OrdinalIgnoreCase))?.IsReadOnly == true)
+        if (EffectiveColumns.FirstOrDefault(
+        c => c.ColName.Equals(colName,
+            StringComparison.OrdinalIgnoreCase))
+                ?.IsReadOnly == true)
             return;
         var pi = ModelProps.Find(Model.GetType(), colName);
         if (pi is null || !pi.CanWrite) return;      // read-only property: display only
@@ -320,4 +291,5 @@ else
     => !_reservedCols.Contains(c.ColName)
     && ModelProps.Find(Model.GetType(), c.ColName) is { } p
     && ColumnEligibility.IsEligible(p);
+    private string ValueOf(LSelCol c) => ColumnValueFormatter.Format(c, Model, EnsTbls);
 }

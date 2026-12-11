@@ -1,20 +1,20 @@
 ﻿@page "/olneinsc"
 @layout OlneLayout
 
-@using Microsoft.AspNetCore.Authorization
-
 @attribute [AllowAnonymous]
-
 @inherits CompUICrudBase
 
 @inject IODataClient _MyODaClient
 
+@using Microsoft.AspNetCore.Authorization
 @using System.Linq.Expressions
 @using GxShared.GxDtos
+@using GxShared.InDtos
 @using GxShared.Others
 @using GxShared.Sess
 @using GxShared.Helpers
 @using GxShared.Helpers.CrudHelpers
+@using GxShared.Cols
 @using GxShared.Cols.Models
 @using GxOdShared.GxGuards
 @using GxShared.ShdServices
@@ -23,10 +23,10 @@
 @using GxTie.Components.Paccu.Dwnmd
 @using GxTie.Components.Uifrags
 @using GxTie.Components.PfrmHelper
-@using GxTie.Components.Cols
+@using GxTie.Components.PCols
 @using GxTie.Services
 @using Simple.OData.Client
-@using GxTie.Components.Apcomp
+@using GxTie.Components.PDocs
 
 @inject IHttpClientFactory _httpClientFactory
 @inject IODataClient _InODaClient
@@ -34,8 +34,9 @@
 @inject LinkSerialiser _linkSerialiser
 @inject IPendingChangesGuard _guard
 @inject IMessageService _messageService
-@inject PublicColumnFormValidator _colValidator
+@inject RendGxAgres _rendGxAgres
 @inject PublicColumnPreferencesClient _prefReader
+@inject ColumnFormValidator _colValidator
 
 <PageTitle>Online.Candidature</PageTitle>
 <h3>Appel Candidature</h3>
@@ -44,7 +45,7 @@
 <p> @olnOrga?.Sigle - @olnOrga?.Raison </p>
 @if (curTiw != null && InIdorg != 0 && isModalVisible)
 {
-    <DownTie IsVisible="@isModalVisible"
+    @* <DownTie IsVisible="@isModalVisible"
              IsVisibleChanged="@OnModalVisibilityChanged"
              Title="Chargement des documents"
              UploadCtx="@uploadCtx"
@@ -53,8 +54,28 @@
              EntyTie="null"
              LsmVars="@EnsVars"
              Oparent="1">
-    </DownTie>
+    </DownTie> *@
 }
+<div class="row">
+    @if (olnOrga != null && canOpenAdres && !string.IsNullOrEmpty(curTiw?.Zmatri))
+    {
+        <GadocEntryForm OwnerContext="@(new GadocOwnerContext
+                        {
+                            Destination = GadocDestination.Institution,
+                            InIdorg= olnOrga.Idorg,
+                            OwnerId = olnOrga.Idorg,
+                            AffiliateType = 0,
+                            DocStyps=@DocStyps,
+                            LsEtas=@LsEtas
+                        })"
+                        IsVisible="@isModalVisible"
+                        IsVisibleChanged="@OnModalVisibilityChanged"
+                        Title="Documents demandes">
+        </GadocEntryForm>
+    }
+    @* _guard="@_guard"
+                                        @bind-NbChanges="_nbChanges" *@
+</div>
 @if (!IsTiwLoaded)
 {
     <div class="text-center">
@@ -96,79 +117,110 @@ else
             Cancel All
         </Button>
     </div>
-    <div class="container mx-0">
-        <Tabs @ref="olnetabs">
-            <Tab Title="Candidat" Name="Tiw1Tab" onClick="() => OnTabChanged(1)">
-                <Content>
-                    @if (IsTiwLoaded)
-                    {
-                        <EditForm Context="invform" Model="curTiw">
-                            <DataAnnotationsValidator />
-                            <ValidationSummary />
-                            <!-- Generated matricule -->
-                            <div class="matricule-row">
-                                <span class="fw-bold text-nowrap">
-                                    PV-@Sorga-@Sgpe-
-                                </span>
-                                <input class="form-control matricule-input"
-                                       value="@OrdreOnly"
-                                       readonly />
-
-                                <span class="fw-bold text-nowrap">
-                                    @Saffilia
-                                </span>
-                            </div>
-                            <PTiwGdHelper Idorg="@InIdorg" Entity="@curTiw"
-                                          Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
-                                          PrefReader="@_prefReader"
-                                          IsEditing="@IsTiwEditing(curTiw)"
-                                          ConfState="@ConfState"
-                                          EnsTbls="@ensTbls"
-                                          EnsAtrs="@EnsAtrs"
-                                          EnsVars="@EnsVars"
-                                          Ugpe="@Ugpe"
-                                          Efrm="@FormEfrm"
-                                          OnConfirm="@ConfirmPerson"
-                                          OnCancel="@CancelPerson"
-                                          WflItems="@WflItems"
-                                          curWfl="@curWfl"
-                                          ChildBusy="@ChildBusy"
-                                          IsEditingFn="@(a => IsWflEditing(a))"
-                                          GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
-                                          OnStartEditWfl="@StartEditWfl"
-                                          OnConfirmWfl="@ConfirmWfl"
-                                          OnCancelWfl="@CancelWfl"
-                                          OnDeleteWfl="@(a => StartRowDelete(EntityLevel.Wfl, a.Rowguid))"
-                                          GroupOptions="@ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList()"
-                                          SelectedGroup="@IMyGAfl"
-                                          ChldMatri="@ChldMatri"
-                                          SelectedGroupChanged="@(v => IMyGAfl = v)"
-                                          OnAddChild="@AddChild" />
-                        </EditForm>
-                    }
-                </Content>
-            </Tab>
-            <Tab Title="Adresses" Name="Tiw2Tab" onClick="() => OnTabChanged(2)">
-                <Content>
-                    @if (olnOrga != null && canOpenAdres && !string.IsNullOrEmpty(curTiw?.Zmatri))
-                    { 
-                        <Gstadr @bind-NbChanges="_nbChanges" curOrga="@olnOrga" _guard="@Guard"
-                             EnsTbls="@ensTbls" Actx="@Actx" />
-                    }
-                </Content>
-            </Tab>
-            <Tab Title="Récépissé" Name="Tiw3Tab" onClick="() => OnTabChanged(4)">
-                <Content>
-                    <span>Recepisse</span>
-                    <RtW11Fic curOrga="@olnOrga"
-                              _InODaClient="@_InODaClient"
-                              toChild="@toChild"
-                              curTiw="@curTiw">
-                    </RtW11Fic>
-                </Content>
-            </Tab>
-        </Tabs>
+    <div class="d-flex align-items-center gap-2">
+        <label>statut </label>
+        <InputSelect class="form-select"
+                     @bind-Value="InStat"
+                     disabled>
+            <option value="0">?statut</option>
+            @foreach (var sta in tbStatus.TbItems ?? Enumerable.Empty<Gtvar>())
+            {
+                <option value="@sta.Tref">@sta.Liba</option>
+            }
+        </InputSelect>
     </div>
+    @if (InStat != 0)
+    {
+        <div class="container mx-0">
+            <Tabs @ref="olnetabs">
+                <Tab Title="Candidat" Name="Tiw1Tab">
+                    <Content>
+                        @if (IsTiwLoaded)
+                        {
+                            <EditForm Context="invform" Model="curTiw">
+                                <DataAnnotationsValidator />
+                                <ValidationSummary />
+                                <!-- Generated matricule -->
+                                <div class="matricule-row">
+                                    <span class="fw-bold text-nowrap">
+                                        PV-@Sorga-@Sgpe-
+                                    </span>
+                                    <input class="form-control matricule-input"
+                                    value="@OrdreOnly"
+                                    readonly />
+
+                                    <span class="fw-bold text-nowrap">
+                                        @Saffilia
+                                    </span>
+                                </div>
+                                <PTiwGdHelper Idorg="@InIdorg" Entity="@curTiw"
+                                Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
+                                PrefReader="@_prefReader"
+                                IsEditing="@IsTiwEditing(curTiw)"
+                                ConfState="@ConfState"
+                                EnsTbls="@ensTbls"
+                                EnsAtrs="@EnsAtrs"
+                                EnsVars="@EnsVars"
+                                LsEtas="@LsEtas"
+                                DocStyps="@DocStyps"
+                                Ugpe="@Ugpe"
+                                Efrm="@FormEfrm"
+                                OnConfirm="@ConfirmPerson"
+                                OnCancel="@CancelPerson"
+                                WflItems="@WflItems"
+                                curWfl="@curWfl"
+                                ChildBusy="@ChildBusy"
+                                IsEditingFn="@(a => IsWflEditing(a))"
+                                GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
+                                OnStartEditWfl="@StartEditWfl"
+                                OnConfirmWfl="@ConfirmWfl"
+                                OnCancelWfl="@CancelWfl"
+                                OnDeleteWfl="@(a => StartRowDelete(EntityLevel.Wfl, a.Rowguid))"
+                                GroupOptions="@ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList()"
+                                SelectedGroup="@IMyGAfl"
+                                ChldMatri="@ChldMatri"
+                                SelectedGroupChanged="@(v => IMyGAfl = v)"
+                                OnAddChild="@AddChild" />
+                                @if (SiDiv == 1)
+                                { //hie
+                                    <div class="row">
+                                        <label class="fw-bold">Service :</label>
+                                    </div>
+                                    <div class="row">
+                                        <InputSelect @bind-Value="IMyDiv">
+                                            <option class="jchx" value=0>?choisir</option>
+                                            @foreach (var tob in LsDivs.Where(dv => dv.Tyhie == 1))
+                                            {
+                                                <option value=@tob.Ihie>@tob.Liba</option>
+                                            }
+                                        </InputSelect>
+                                    </div>
+                                }
+                                @if (SiAdr == 1)
+                                {
+                                    <div class="row">
+                                        <button @onclick="VaOpenAdres">
+                                            <span class="fw-bold">Votre profil :</span>
+                                        </button>
+                                    </div>
+                                }
+                            </EditForm>
+                        }
+                    </Content>
+                </Tab>
+                <Tab Title="Récépissé" Name="Tiw3Tab">
+                    <Content>
+                        <span>Recepisse</span>
+                        <RtW11Fic curOrga="@olnOrga"
+                        _InODaClient="@_InODaClient"
+                        toChild="@toChild"
+                        curTiw="@curTiw">
+                        </RtW11Fic>
+                    </Content>
+                </Tab>
+            </Tabs>
+        </div>
+    }
 }
 
 <style>
@@ -218,19 +270,26 @@ else
     private GxorgaDto olnOrga = new();
     private List<Gtabl> ensTbls = new();
     private List<Gpatr> EnsAtrs = new();
-    private List<Gpcat> EnsCats = new();
+    //private List<Gpcat> EnsCats = new();
     private List<Gpvar> EnsVars = new();
+
     private List<Gpvar> ChldAfls = new();
+    public List<GsgfixDto> DocStyps { get; set; } = new();
 
     //private List<Gpvar> LsVars = new();
     public int Ugpe = 0;
+    public int IMyDiv = 0;
 
     //format code rubriques
     private int _lgcdu = 3;
     private string _lgfmt = "";
 
     private Olnebag _olneBag = new();
-
+    //private List<GadocDto> curPerGadocs = new();
+    private List<Gpfixe> LsFixes = new();
+    private List<Gpfixe> LsEtas = new();
+    private List<Gpdivh> LsDivs = new();
+    private string _UserId = "";
     //adding and editing workflow
     public GridMode GtieMode = GridMode.None; 
     public GridMode GaflMode = GridMode.None;
@@ -240,6 +299,7 @@ else
     private bool CanEditChildren => 
         GtieMode != GridMode.TiersAdding && curTiw.Xadd1 != -1;
     private bool canOpenAdres = false;
+    //private bool canOpenDiv = false;
 
     private bool IsBusy => IsLevelBusy(EntityLevel.Tiw);
     private bool ChildBusy => IsLevelBusy(EntityLevel.Wfl);   // an affiliate row is being added or edited
@@ -248,7 +308,9 @@ else
     private TiewelDto EditTiw => EditTarget(EntityLevel.Tiw, curTiw);
     private TiwaflDto curWfl = new();
     private TiwaflDto EditWfl => EditTarget(EntityLevel.Wfl, curWfl);
- 
+
+    private Gtabl tbStatus = new() { TbItems = [] };
+
     private string? Zmatri
     {
         get => EditTiw.Zmatri;
@@ -262,7 +324,11 @@ else
     private bool AllowMultipleEdits { get; set; } = false;
 
     private int IMyGAfl = 0;
+    //private int IMyStat = 0;
     private int refTab = 1;
+    private int InStat = 0;
+    private int SiDiv = 0;
+    private int SiAdr = 0;
     private const int FormEfrm = 3;
 
     private bool IsProvisional = true;
@@ -282,12 +348,13 @@ else
     }
 
     public AdrContext Actx { get; set; }
-    public UplCxtDto uploadCtx { get; set; } = new();
-    
+    public UpldCtx uploadCtx { get; set; } = new();
+
     private int _nbChanges = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        isLoading = true;
         Console.WriteLine("[OlneInsc] Initialization started");
 
         _dftClient = _httpClientFactory.CreateClient("LOCALClient");
@@ -297,6 +364,7 @@ else
 
         Console.WriteLine("[OlneInsc] Initialization completed");
 
+        isLoading = false;
         await base.OnInitializedAsync();
     }
 
@@ -334,6 +402,9 @@ else
             Ugpe = _InviteData.Utyp;
             Sorga = _InviteData.Idorg.ToString();
             InIdorg = _InviteData.Idorg;
+            InStat = _InviteData.Istat;
+            SiDiv = _InviteData.SiDiv;
+            SiAdr = _InviteData.SiAdr;
             Saffilia = "T";
 
             Sgpe = Ugpe switch
@@ -348,6 +419,8 @@ else
 
             // Load organization data
             await RendsOlneBags(InIdorg, Ugpe);
+            //LsFixes = _olneBag.Ufixes.ToList();
+            _UserId = _olneBag.UserId;
             //Console.WriteLine("[OlneInsc] BEFORE RENDER");
 
             //Console.WriteLine($"Organization: {InIdorg}");
@@ -357,7 +430,9 @@ else
             //Console.WriteLine($"Variables: {EnsVars?.Count}");
             //Console.WriteLine($"TiwItems: {TiwItems?.Count}");
             //Console.WriteLine($"curTiw null: {curTiw == null}");
-
+            tbStatus = ensTbls.FirstOrDefault(ut => ut.Pref == 41 && ut.Tenr == 1) ?? new();
+            //var tblstat = ensTbls?.FirstOrDefault(tb => tb.Pref == 41 && tb.Tenr == 1) ?? new();
+            //StatItems = tblstat.TbItems.ToList() ?? new();
             //Console.WriteLine("[OlneInsc] AFTER DATA CHECK");
             IsTiwLoaded = true;
             isLoading = false;
@@ -381,17 +456,22 @@ else
         isLoading = true;
         ensTbls = new();
         EnsAtrs = new();
-        EnsCats = new();
+        //EnsCats = new();
         EnsVars = new();
         ChldAfls = new();
+        LsFixes = new();
+        LsDivs = new();
         var bgresponse = await _dftClient.GetFromJsonAsync<Olnebag>($"lgauth/olnebag/{inOrgId}/{inGpeId}");
         if (bgresponse != null)
         {
             _olneBag = bgresponse;
             ensTbls = _olneBag.Ntabls;
             EnsAtrs = _olneBag.Natrs;
-            EnsCats = _olneBag.Ncats;
+            //EnsCats = _olneBag.Ncats;
             EnsVars = _olneBag.Nvars;
+            LsFixes = _olneBag.Ufixes;
+            LsEtas = LsFixes.Where(xf => xf.Gvars == 32 && xf.Itb == 1 && xf.Elea != 0).ToList();
+            LsDivs = _olneBag.Udivs;
             //Ityp - Oui/Non
             ChldAfls = EnsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 6 && uv.Atyp == 1 && uv.Ityp == 1 && uv.Elea != 0).ToList();
         } 
@@ -412,33 +492,57 @@ else
     {
         olnOrga = await _MyODaClient
                 .For<GxorgaDto>("Gxorgas")
+                .Expand("Gsgfixes($filter=Gvars in (3,5,9,21))")
                 .Key(key)
-                .FindEntryAsync();        
+                .FindEntryAsync();
+        // var mydocs = await _MyODaClient
+        //         .For<GadocDto>("Gadocs")
+        //         .Filter(f => f.Idorg == key)
+        //         .FindEntriesAsync();
+        // curPerGadocs = mydocs.ToList();
+        //var ityp = (int)GadocDestination.CandidatePerson;
+        DocStyps = olnOrga.Gsgfixes.Where(uf => uf.Gvars == 3).ToList();
+        // DocGsgfixes = olnOrga.Gsgfixes.Where(uf => uf.Gvars == 3).ToList();
     }
     //protected override void SubscribeToGuard() { }
 
-    private void OnTabChanged(int tabIndex)
-    {
-        refTab = tabIndex;
-        canOpenAdres = false;
-        if (refTab == 2 && olnOrga != null)
-        {
-            Actx = new()
-            {
-                Agpe = Ugpe,
-                Orig = 1, //enreg..1tw2tie 9orga
-                Itie = 0,
-                Itiw = curTiw.Id,
-                Iefl = 0,
-                Iwfl = 0
-            };
-            canOpenAdres = true;
-        }
-    }
+    // private void OnTabChanged(int tabIndex)
+    // {
+    //     refTab = tabIndex;
+    //     canOpenAdres = false;
+    //     // canOpenDiv = false;
+    //     // if (refTab == 1 && olnOrga != null)
+    //     // { //OpenDiv
+    //     //     Actx = new()
+    //     //     {
+    //     //         Agpe = Ugpe,
+    //     //         Orig = 1, //enreg..1tw2tie 9orga
+    //     //         Itie = 0,
+    //     //         Itiw = curTiw.Id,
+    //     //         Iefl = 0,
+    //     //         Iwfl = 0
+    //     //     };
+    //     //     canOpenDiv = true;
+    //     // }
+    //     if (refTab == 2 && olnOrga != null)
+    //     { //OpenAdress
+    //         // Actx = new()
+    //         // {
+    //         //     Agpe = Ugpe,
+    //         //     Orig = 1, //enreg..1tw2tie 9orga
+    //         //     Itie = 0,
+    //         //     Itiw = curTiw.Id,
+    //         //     Iefl = 0,
+    //         //     Iwfl = 0
+    //         // };
+    //         canOpenAdres = true;
+    //     }
+    // }
     public async Task StartTiwNew()
     {
         Console.WriteLine("[StartTiwNew] Generating matricule...");
-        try{
+        try
+        {
             var genmatri = await _mordService.GenerateOrdreAsync(
                 Sorga, Ugpe, Sgpe, Saffilia,
                 MatriculeGenerationMode.Local, default);
@@ -448,22 +552,22 @@ else
             Console.WriteLine($"[StartTiwNew] Generated matricule: '{genmatri}'");
 
             var newTiw = new TiewelDto
-        {
-            Rowguid = Guid.NewGuid(),
-        Idorg = InIdorg, //olnOrga.Idorg,
-        Utyp = Ugpe,
-        Zmatri = matricule,
-        Nom = "",
-        Pnom = "",
-        Datc = DateTime.Now,
-        Eta = 1,
-        Tiejatrs = new List<TiejatrDto>(),
-        Tiegcats = new List<TiegcatDto>(),
-        Tiwafls = new List<TiwaflDto>()
-    };
-
+                {
+                    Rowguid = Guid.NewGuid(),
+                    Idorg = InIdorg, //olnOrga.Idorg,
+                    Utyp = Ugpe,
+                    Zmatri = matricule,
+                    Istat = InStat,
+                    Ihie = IMyDiv,
+                    Ipst = 0,
+                    Nom = "",
+                    Pnom = "",
+                    Datc = DateTime.Now,
+                    Eta = 1,
+                    Tiejatrs = new List<TiejatrDto>(),
+                    Tiwafls = new List<TiwaflDto>()
+                };
             curTiw = newTiw;
-
             //Console.WriteLine($"[StartTiwNew] curTiw created: {curTiw != null}");
             //Console.WriteLine($"[StartTiwNew] Rowguid: {curTiw.Rowguid}");
             //Console.WriteLine($"[StartTiwNew] Zmatri: '{curTiw.Zmatri}'");
@@ -507,6 +611,10 @@ else
             Imessage = "Terminez ou annulez l'affilié en cours avant de valider la personne.";
             return;
         }
+        if (SiDiv == 1)
+        {
+            person.Ihie = IMyDiv;
+        }
         if (GetEditState(EntityLevel.Tiw).IsAdd) 
         { 
             await ConfirmAdd(EntityLevel.Tiw, person, true);
@@ -517,7 +625,6 @@ else
             await ConfirmEdit(EntityLevel.Tiw, person, true);
             ConfState = AddEdtMode.EdtPConfirmed;
         }
-
         GtieMode = GaflMode = GridMode.None;
     }
 
@@ -640,8 +747,10 @@ else
             items.Add((EntityLevel.Wfl, ColumnContexts.Affiliate(wfl.Tyafl ?? 0, FormEfrm), wfl,
                        "Affilié " + Who(wfl.Nom, wfl.Pnom, "")));
 
-        var problems = await _colValidator.ValidateManyAsync(_prefReader,
-            InIdorg, items.Select(i => (i.Ctx, i.Model, i.Title)));
+        //var problems = await _colValidator.ValidateManyAsync(_prefReader,
+        //    InIdorg, items.Select(i => (i.Ctx, i.Model, i.Title)));
+        var problems = await _colValidator.ValidateManyAsync(
+            _prefReader, InIdorg, items.Select(i => (i.Ctx, i.Model, i.Title)));   // OlneInsc: InIdorg
 
         // Business rules (minimum lengths...). Skipped if you don't override Validate(level, entity).
         foreach (var (level, _, model, title) in items)
@@ -672,6 +781,24 @@ else
             return;
         }
         await ConfirmDelete(EntityLevel.Wfl, a, true);
+    }
+    private async Task VaOpenAdres()
+    {
+        // Actx = new();
+        // Actx.Agpe = 9; //orga
+        // Actx.Orig = 9;
+        // Actx.Itie = 0;
+        // Actx.Itiw = 0;
+        // Actx.Iefl = 0;
+        // Actx.Iwfl = 0;
+        if (canOpenAdres)
+        {
+            canOpenAdres = false;
+        }
+        else
+        {
+            canOpenAdres = true;
+        }
     }
     private string OrdreOnly
     {
@@ -770,6 +897,28 @@ else
         Console.WriteLine($"✅ CancelAllChanges END - Pending: {_guard.GetPendingChangesCount()}");
     }
 
-    private void ShowModal() => isModalVisible = true;
+    private void ShowModal()
+    {
+        if (isModalVisible == false)
+        {
+            if (olnOrga != null)
+            {
+                Actx = new()
+                {
+                    Agpe = Ugpe, //1cble
+                    Orig = 1, //enreg1tw2tie..9orga
+                    Itie = 0,
+                    Itiw = curTiw.Id,
+                    Iefl = 0,
+                    Iwfl = 0
+                };
+                isModalVisible = true;
+            }
+        }
+        else
+        {
+            isModalVisible = false;
+        }
+    }
     private Task OnModalVisibilityChanged(bool isVisible) { isModalVisible = isVisible; return Task.CompletedTask; }
 }

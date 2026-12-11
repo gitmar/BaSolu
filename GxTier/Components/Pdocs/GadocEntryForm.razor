@@ -14,22 +14,37 @@
 @using GxShared.Others
 @using Simple.OData.Client
 @using GxShared.GxDtos
+@using GxShared.InDtos
 @using GxOdShared.GxGuards
 @using AutoMapper
 @using Microsoft.AspNetCore.Components.Forms
-@using GxTie.Components.Pdocs
+@using GxTie.Components.PDocs
 @using System.Net.Http.Headers
 @using Microsoft.AspNetCore.WebUtilities
 @using Newtonsoft.Json
 
+@inject IHttpClientFactory _httpfacClient
+@inject IODataClient _GefODaClient
 @inject ILocalStorageService _localStorage
-@* @inject IODataClient _InODaClient *@
 @inject NavigationManager _navManager
 @inject HttpClientService _clieManager
 @inject IMapper Mapper
 @inject IJSRuntime _jsRun
 
-@* <h3>GadocEntryForm</h3> *@
+  <div class="modal fade @(IsVisible ? "show" : "")"
+         tabindex="-1"
+         style="display: @(IsVisible ? "block" : "none")"
+         aria-modal="true"
+         role="dialog">
+         <div class="modal-dialog gx-modal-size">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title"><h2>@Title</h2></div>
+                <button type="button" class="btn-close" @onclick="CloseModal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body bg-info bg-opacity-50 text-black">
+                @* @ChildContent *@ 
+                <div class="d-flex flex-column">
 <div class="row mb-2">
     <div class="input-group">
         <label class="fw-bold">Gpe document :</label>
@@ -40,422 +55,333 @@
                 <option value="@group.Key">@group.Value</option>
             }
         </InputSelect>
+        <label class="fw-bold">doc type :</label>
+        <InputSelect class="me-3" style="width:auto" @bind-Value="DtypId">
+            <option value="0">?gpdoc</option>
+            @foreach (var gdc in DTypItems.Where(ty => ty.Itb == DocGroup))
+            {
+                <option value="@gdc.Etyp">@gdc.Liba</option>
+            }
+        </InputSelect>
     </div>
 </div>
 
-        @* <label class="fw-bold">Type document :</label>
-        <InputSelect class="me-3" style="width:auto" @bind-Value="DocTypeId">
-            <option value="0">?type document</option>
-            @foreach (var cfg in CurrentConfigurations)
-            {
-                <option value="@cfg.Elea">@cfg.Liba</option>
-            }
-        </InputSelect> 
-    </div>*@
-    @*<div class="row">
-         <GadocFileModal @bind-IsVisible="showFileModal"
-                Title="Document joint"
-                Document="draftDoc"
-                OwnerContext="OwnerContext"
-                MaxSizeMb="CurrentConfiguration?.Ivala ?? 5"
-                OnSaved="OnFileSaved" /> 
-    </div>*@
+                    <div class="row">
+                        @if (DocGroup == 0 || DtypId == 0)
+                        {
+                            @if (CurrentConfiguration is null)
+                            {
+                                <div class="alert alert-warning">
+                                    Aucune configuration définie par l'administrateur pour ce groupe.
+                                </div>
+                            }
+                        }
+                        @if (DocGroup != 0 && DtypId != 0)
+                        {
+                            <Grid TItem="GadocDto"
+                                  Data="@CurrentDocuments"
+                                  @key="DocRenderKey"
+                                  AllowDetailView="true"
+                                  AllowPaging="true"
+                                  RowClass="@((item) => GetDocRowClass(item))"
+                                  Responsive="true">
+                                <GridColumns>
+                                    <GridColumn TItem="GadocDto" HeaderText="No" Class="xcol1">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(item))
+                                            {
+                                                <InputNumber @bind-Value="draftDoc.Noent" />
+                                            }
+                                            else
+                                            {
+                                                @item.Noent
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GadocDto" HeaderText="Désignation" Class="xcol2">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(item))
+                                            {
+                                                <InputText @bind-Value="draftDoc.Liba" />
+                                            }
+                                            else
+                                            {
+                                                @item.Liba
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GadocDto" HeaderText="Abrégé" Class="xcol1">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(item))
+                                            {
+                                                <InputText @bind-Value="draftDoc.Abg" />
+                                            }
+                                            else
+                                            {
+                                                @item.Abg
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GadocDto" HeaderText="Date" Class="xcol1">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(item))
+                                            {
+                                                <InputDate @bind-Value="draftDoc.Datc" />
+                                            }
+                                            else
+                                            {
+                                                @item.Datc
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GadocDto" HeaderText="Fichier" Class="xcol1">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(item) && CurrentConfiguration?.Jtyp == 1)
+                                            {
+                                                <InputFile OnChange="OnFileSelectedAsync"
+                                                           accept=".pdf,.jpg,.jpeg,.png"
+                                                           disabled="@isReadingFile" />
 
-    <div class="row">
-        <GadocDownModal @ref="downloadModal"
-            Title="Document"
-            LoadContentAsync="LoadDocContentAsync" />
-    </div>
-    <div class="row">
-        @if (DocGroup != 0)
-        {
-             @if (CurrentConfiguration is null)
-            {
-                <div class="alert alert-warning">
-                    Aucune configuration définie par l'administrateur pour ce groupe.
+                                                @if (isReadingFile)
+                                                {
+                                                    <span class="small text-muted">Lecture...</span>
+                                                }
+                                                else if (!string.IsNullOrWhiteSpace(draftDoc?.FileName))
+                                                {
+                                                    <div class="small">
+                                                        @draftDoc.FileName
+                                                        (@FormatSize(draftDoc.FileSize))
+
+                                                        <button type="button"
+                                                                class="btn btn-link btn-sm p-0 ms-1"
+                                                                @onclick="RemoveFileAsync">
+                                                            ✖
+                                                        </button>
+                                                    </div>
+                                                }
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(item.FileName))
+                                            {
+                                                <button class="btn btn-outline-primary btn-sm"
+                                                        @onclick="() => OpenDownloadAsync(item)">
+                                                    ⬇️ @item.FileName
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">—</span>
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GadocDto" HeaderText="Eta" Class="xcol1">
+                                        <HeaderContent>
+                                            @if (CanEditRows())
+                                            {
+                                                <button class="btn btn-primary btn-sm"
+                                                        @onclick="StartDocNew">
+                                                    ➕ Ajt
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span>Eta</span>
+                                            }
+                                        </HeaderContent>
+
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(item))
+                                            {
+                                                <InputSelect @bind-Value="draftDoc.Eta">
+                                                    <option value="0">?choisir</option>
+                                                    @foreach (var status in OwnerContext.LsEtas)
+                                                    {
+                                                        <option value="@status.Elea">@status.Liba</option>
+                                                    }
+                                                </InputSelect>
+                                            }
+                                            else
+                                            {
+                                                <InputSelect @bind-Value="item.Eta" disabled>
+                                                    <option value="0">?choisir</option>
+                                                    @foreach (var status in OwnerContext.LsEtas)
+                                                    {
+                                                        <option value="@status.Elea">@status.Liba</option>
+                                                    }
+                                                </InputSelect>
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GadocDto"
+                                                HeaderText="Actions"
+                                                Filterable="false"
+                                                Class="xcol2 actions-col">
+                                        <ChildContent Context="item">
+                                            @switch (GetRowState(EntityLevel.Doc, item.Rowguid))
+                                            {
+                                                case RowState.Locked:
+                                                    <span class="text-muted">—</span>
+                                                    break;
+
+                                                case RowState.AddPending:
+                                                    <Button Color="ButtonColor.Success"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => ConfirmDocAdd(item.Rowguid)">
+                                                        ✅ Confirm
+                                                    </Button>
+
+                                                    <Button Color="ButtonColor.Success"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => CancelDocAdd(item.Rowguid)">
+                                                        ❌ Cancel
+                                                    </Button>
+                                                    break;
+
+                                                case RowState.DeletePending:
+                                                    <Button Color="ButtonColor.Danger"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => ConfirmDocDelete(item)">
+                                                        ⚠️ Confirm
+                                                    </Button>
+
+                                                    <Button Color="ButtonColor.Secondary"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => CancelDocDelete(item.Rowguid)">
+                                                        ❎ Cancel
+                                                    </Button>
+                                                    break;
+
+                                                case RowState.EditPending:
+                                                    <Button Color="ButtonColor.Success"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => ConfirmDocEdit(item.Rowguid)">
+                                                        ✅ Confirm
+                                                    </Button>
+
+                                                    <Button Color="ButtonColor.Secondary"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => CancelDocEdit(item.Rowguid)">
+                                                        ❌ Cancel
+                                                    </Button>
+                                                    break;
+
+                                                default:
+                                                    <Button Color="ButtonColor.Warning"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => StartDocEdit(item)">
+                                                        ✏️ Edit
+                                                    </Button>
+
+                                                    @if (item.Eaut != 9)
+                                                    {
+                                                        <Button Color="ButtonColor.Danger"
+                                                                Size="ButtonSize.Small"
+                                                                @onclick="() => StartDocDelete(item)">
+                                                            🗑 Delete
+                                                        </Button>
+                                                    }
+                                                    break;
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridDetailView TItem="GadocDto" Context="selectedGdoc">
+                                        <div class="table-responsive">
+                                            <table class="table table-sm" style="margin-left:5px">
+                                                <tbody>
+                                                    <tr>
+                                                        <td>Références :</td>
+                                                        <td>
+                                                            @if (IsRowPending(selectedGdoc))
+                                                            {
+                                                                <InputText @bind-Value="draftDoc.Refdc" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @selectedGdoc.Refdc
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Autorités :</td>
+                                                        <td>
+                                                            @if (IsRowPending(selectedGdoc))
+                                                            {
+                                                                <InputText @bind-Value="draftDoc.Bydc" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @selectedGdoc.Bydc
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Debval :</td>
+                                                        <td>
+                                                            @if (IsRowPending(selectedGdoc))
+                                                            {
+                                                                <InputDate @bind-Value="draftDoc.Ddval" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @selectedGdoc.Ddval?.ToString("yyyy-MM-dd")
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Finval :</td>
+                                                        <td>
+                                                            @if (IsRowPending(selectedGdoc))
+                                                            {
+                                                                <InputDate @bind-Value="draftDoc.Dfval" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @selectedGdoc.Dfval?.ToString("yyyy-MM-dd")
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Lieu :</td>
+                                                        <td>
+                                                            @if (IsRowPending(selectedGdoc))
+                                                            {
+                                                                <InputText @bind-Value="draftDoc.Lieu" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @selectedGdoc.Lieu
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Obsv. :</td>
+                                                        <td>
+                                                            @if (IsRowPending(selectedGdoc))
+                                                            {
+                                                                <InputText @bind-Value="draftDoc.Obsv" />
+                                                            }
+                                                            else
+                                                            {
+                                                                @selectedGdoc.Obsv
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </GridDetailView>
+                                </GridColumns>
+                            </Grid>
+                        }
+                    </div>
                 </div>
-            }
-        }
-        else
-        {
-            <Grid TItem="GadocDto"
-                  Data="@CurrentDocuments"
-                  @key="DocRenderKey"
-                  AllowDetailView="true"
-                  AllowPaging="true"
-                  RowClass="@((item) => GetDocRowClass(item))"
-                  Responsive="true">
-                <GridColumns>
-                    <GridColumn TItem="GadocDto" HeaderText="No" Class="xcol1">
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item))
-                            {
-                                <InputNumber @bind-Value="draftDoc.Noent" />
-                            }
-                            else
-                            {
-                                @item.Noent
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto" HeaderText="Type" IsVisible="DocGroup == 1" Class="xcol2">
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item))
-                            {
-                                <InputSelect @bind-Value="draftDoc.Typdc">
-                                    <option value="">?type</option>
-                                    @foreach (var t in DocuTypes)
-                                    {
-                                        <option value="@t.Etyp">@t.Liba</option>
-                                    }
-                                </InputSelect>
-                            }
-                            else
-                            {
-                                <InputSelect @bind-Value="draftDoc.Typdc" disabled>
-                                    <option value="">?type</option>
-                                    @foreach (var t in DocuTypes)
-                                    {
-                                        <option value="@t.Etyp">@t.Liba</option>
-                                    }
-                                </InputSelect>
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto" HeaderText="Abrege" Class="xcol1">
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item))
-                            {
-                                <InputText @bind-Value="draftDoc.Abg" />
-                            }
-                            else
-                            {
-                                @item.Abg
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto" HeaderText="Date" Class="xcol1">
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item))
-                            {
-                                <InputDate @bind-Value="draftDoc.Datc" />
-                            }
-                            else
-                            {
-                                @item.Datc
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto" HeaderText="Référence" Class="xcol2">
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item))
-                            {
-                                <InputText @bind-Value="draftDoc.Refdc" />
-                            }
-                            else
-                            {
-                                @item.Refdc
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto" HeaderText="Fichier" Class="xcol1">
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item) && CurrentConfiguration?.Jtyp == 1)
-        {
-            <InputFile OnChange="OnFileSelectedAsync"
-                       accept=".pdf,.jpg,.jpeg,.png"
-                       disabled="@isReadingFile" />
-
-            @if (isReadingFile)
-            {
-                <span class="small text-muted">Lecture...</span>
-            }
-            else if (!string.IsNullOrWhiteSpace(draftDoc?.FileName))
-            {
-                <div class="small">
-                    @draftDoc.FileName (@FormatSize(draftDoc.ImageData?.Length ?? 0))
-                    <button type="button" class="btn btn-link btn-sm p-0 ms-1"
-                            @onclick="RemoveFileAsync">✖</button>
-                </div>
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(item.FileName))
-        {
-            <button class="btn btn-outline-primary btn-sm"
-                    @onclick="() => OpenDownloadAsync(item)">
-                ⬇️ @item.FileName
-            </button>
-        }
-        else
-        {
-            <span class="text-muted">—</span>
-        }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto" HeaderText="Eta" Class="xcol1">
-                        <HeaderContent>
-                            @if (CanEditRows())
-                            {
-                                <button class="btn btn-primary btn-sm"
-                                        @onclick="StartDocNew">
-                                    ➕ Ajt
-                                </button>
-                            }
-                            else
-                            {
-                                <span>Eta</span>
-                            }
-                        </HeaderContent>
-
-                        <ChildContent Context="item">
-                            @if (IsRowPending(item))
-                            {
-                                <InputSelect @bind-Value="draftDoc.Eta">
-                                    <option value="0">?choisir</option>
-                                    @foreach (var status in LsFixes.Where(x =>
-                                        x.Gvars == 32 && x.Itb == 1 && x.Elea != 0))
-                                    {
-                                        <option value="@status.Elea">@status.Liba</option>
-                                    }
-                                </InputSelect>
-                            }
-                            else
-                            {
-                                <InputSelect @bind-Value="item.Eta" disabled>
-                                    <option value="0">?choisir</option>
-                                    @foreach (var status in LsFixes.Where(x =>
-                                        x.Gvars == 32 && x.Itb == 1 && x.Elea != 0))
-                                    {
-                                        <option value="@status.Elea">@status.Liba</option>
-                                    }
-                                </InputSelect>
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridColumn TItem="GadocDto"
-                                HeaderText="Actions"
-                                Filterable="false"
-                                Class="xcol2 actions-col">
-                        <ChildContent Context="item">
-                            @switch (GetRowState(EntityLevel.Doc, item.Rowguid))
-                            {
-                                case RowState.Locked:
-                                    <span class="text-muted">—</span>
-                                    break;
-
-                                case RowState.AddPending:
-                                    <Button Color="ButtonColor.Success"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => ConfirmDocAdd(item.Rowguid)">
-                                        ✅ Confirm
-                                    </Button>
-
-                                    <Button Color="ButtonColor.Success"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => CancelDocAdd(item.Rowguid)">
-                                        ❌ Cancel
-                                    </Button>
-                                    break;
-
-                                case RowState.DeletePending:
-                                    <Button Color="ButtonColor.Danger"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => ConfirmDocDelete(item)">
-                                        ⚠️ Confirm
-                                    </Button>
-
-                                    <Button Color="ButtonColor.Secondary"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => CancelDocDelete(item.Rowguid)">
-                                        ❎ Cancel
-                                    </Button>
-                                    break;
-
-                                case RowState.EditPending:
-                                    <Button Color="ButtonColor.Success"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => ConfirmDocEdit(item.Rowguid)">
-                                        ✅ Confirm
-                                    </Button>
-
-                                    <Button Color="ButtonColor.Secondary"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => CancelDocEdit(item.Rowguid)">
-                                        ❌ Cancel
-                                    </Button>
-                                    break;
-
-                                default:
-                                    <Button Color="ButtonColor.Warning"
-                                            Size="ButtonSize.Small"
-                                            @onclick="() => StartDocEdit(item)">
-                                        ✏️ Edit
-                                    </Button>
-
-                                    @if (item.Eaut != 9)
-                                    {
-                                        <Button Color="ButtonColor.Danger"
-                                                Size="ButtonSize.Small"
-                                                @onclick="() => StartDocDelete(item)">
-                                            🗑 Delete
-                                        </Button>
-                                    }
-                                    break;
-                            }
-                        </ChildContent>
-                    </GridColumn>
-                    <GridDetailView TItem="GadocDto" Context="selectedGdoc">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Autorités</th>
-                                    <th>DateVal</th>
-                                    <th>Lieu</th>
-                                    <th>Désignat.++</th>
-                                    <th>Réfer2++</th>
-                                    <th>Obsv.</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>
-                                        @if (IsRowPending(selectedGdoc))
-                                        {
-                                            <InputText @bind-Value="draftDoc.Bydc" />
-                                        }
-                                        else
-                                        {
-                                            @selectedGdoc.Bydc
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (IsRowPending(selectedGdoc))
-                                        {
-                                            <InputDate @bind-Value="draftDoc.Dfval" />
-                                        }
-                                        else
-                                        {
-                                            @selectedGdoc.Dfval?.ToString("yyyy-MM-dd")
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (IsRowPending(selectedGdoc))
-                                        {
-                                            <InputText @bind-Value="draftDoc.Lieu" />
-                                        }
-                                        else
-                                        {
-                                            @selectedGdoc.Lieu
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (IsRowPending(selectedGdoc))
-                                        {
-                                            <InputText @bind-Value="draftDoc.Liba" />
-                                        }
-                                        else
-                                        {
-                                            @selectedGdoc.Liba
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (IsRowPending(selectedGdoc))
-                                        {
-                                            <InputText @bind-Value="draftDoc.Refd2" />
-                                        }
-                                        else
-                                        {
-                                            @selectedGdoc.Refd2
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (IsRowPending(selectedGdoc))
-                                        {
-                                            <InputText @bind-Value="draftDoc.Obsv" />
-                                        }
-                                        else
-                                        {
-                                            @selectedGdoc.Obsv
-                                        }
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        @* <div class="row">
-                            <div class="col-md-2">Autorités</div>
-                            <div class="col-md-2">DateVal</div>
-                            <div class="col-md-2">Lieu</div>
-                            <div class="col-md-2">Désignat.++</div>
-                            <div class="col-md-1">Réfer2++</div>
-                            <div class="col-md-2">Obsv.</div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-2">
-                                @if (IsRowPending(selectedGdoc))
-                                {
-                                    <InputText @bind-Value="draftDoc.Bydc" />
-                                }
-                                else
-                                {
-                                    @selectedGdoc.Bydc
-                                }
-                            </div>
-                            <div class="col-md-2">
-                                @if (IsRowPending(selectedGdoc))
-                                {
-                                    <InputDate @bind-Value="draftDoc.Dfval" />
-                                }
-                                else
-                                {
-                                    @selectedGdoc.Dfval?.ToString("yyyy-MM-dd")
-                                }
-                            </div>
-                            <div class="col-md-2">
-                                @if (IsRowPending(selectedGdoc))
-                                {
-                                    <InputText @bind-Value="draftDoc.Lieu" />
-                                }
-                                else
-                                {
-                                    @selectedGdoc.Lieu
-                                }
-                            </div>
-                            <div class="col-md-2">
-                                @if (IsRowPending(selectedGdoc))
-                                {
-                                    <InputText @bind-Value="draftDoc.Liba" />
-                                }
-                                else
-                                {
-                                    @selectedGdoc.Liba
-                                }
-                            </div>
-                            <div class="col-md-1">
-                                @if (IsRowPending(selectedGdoc))
-                                {
-                                    <InputText @bind-Value="draftDoc.Refd2" />
-                                }
-                                else
-                                {
-                                    @selectedGdoc.Refd2
-                                }
-                            </div>
-                            <div class="col-md-2">
-                                @if (IsRowPending(selectedGdoc))
-                                {
-                                    <InputText @bind-Value="draftDoc.Obsv" />
-                                }
-                                else
-                                {
-                                    @selectedGdoc.Obsv
-                                }
-                            </div>
-                        </div> *@
-                    </GridDetailView>
-                </GridColumns>
-            </Grid>
-        }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Fermer</button>
+            </div>
+      </div>
     </div>
+</div>
+
 <style>
     .xcolx {
         width: 40px !important;
@@ -501,30 +427,54 @@
             white-space: nowrap; /* prevent wrapping onto two lines */
             line-height: 1.2; /* normalize baseline */
         }
+    .gx-modal-size {
+        width: 66.6667vw;
+        max-width: 66.6667vw;
+        height: 66.6667vh;
+        max-height: 66.6667vh;
+        margin: auto;
+    }
+
+        .gx-modal-size .modal-content {
+            height: 100%;
+        }
+
+        .gx-modal-size .modal-body {
+            overflow-y: auto;
+        }
 </style>
 @code {
 
-    [Parameter] public GxorgaDto curOrga { get; set; } = new();
+    //[Parameter] public int InIdorg { get; set; } = new();
     [Parameter] public GadocOwnerContext OwnerContext { get; set; } = new();
-    [Parameter] public List<GadocDto> Gadocs { get; set; } = new();
-    [Parameter] public EventCallback<List<GadocDto>> GadocsChanged { get; set; }
-    [Parameter] public List<GsgfixDto> Configurations { get; set; } = new();
-    [Parameter] public List<Gpfixe> LsFixes { get; set; } = new();
-    //[Parameter] public List<Gpvar> DocumentTypes { get; set; } = new();
-    [Parameter] public string CurrentUserId { get; set; } = string.Empty;
-    [Parameter] public IODataClient _InODaClient { get; set; } = default!;
-    // Guard
-    [Parameter] public IPendingChangesGuard _guard { get; set; } = default!;
-    [Parameter] public EventCallback<PendingState> OnPendingStateChanged { get; set; }
-    [Parameter] public int NbChanges { get; set; }
-    [Parameter] public EventCallback<int> NbChangesChanged { get; set; }
+    // [Parameter] public List<GadocDto> Gadocs { get; set; } = new();
+    //[Parameter] public List<GsgfixDto> DocStyps { get; set; } = new();
+    //[Parameter] public List<Gpfixe> LsEtas { get; set; } = new();
 
+
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public string Title { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    
+
+    //[Parameter] public List<Gpvar> DocumentTypes { get; set; } = new();
+    //[Parameter] public string CurrentUserId { get; set; } = string.Empty;
+    //[Parameter] public IODataClient _InODaClient { get; set; } = default!;
+    // Guard
+    // [Parameter] public IPendingChangesGuard _guard { get; set; } = default!;
+    // [Parameter] public EventCallback<PendingState> OnPendingStateChanged { get; set; }
+    // [Parameter] public int NbChanges { get; set; }
+
+    // [Parameter] public EventCallback<int> NbChangesChanged { get; set; }
+    //[Parameter] public EventCallback<List<GadocDto>> GadocsChanged { get; set; }
     //docs
-    private GadocDownModal downloadModal = default!;
-    public List<GadocDto> MyGaDocs => DocItems;
+    //private GadocDownModal downloadModal = default!;
     private Dictionary<Guid, GadocDto> _edDocOriginals = new();
     private Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
     private Dictionary<Guid, RowState> _rowStates = new();
+
+    public List<GsgfixDto> Configurations = new();
+    public List<GadocDto> origGaDocs => DocItems;
 
     private string Imessage = "";
     private GadocDto? draftDoc = null;
@@ -532,6 +482,11 @@
 
     private Guid? _activeEditRowguid = null;
     private EntityLevel? _activeEditLevel = null;
+    private GadocDto _curDoc = new();
+    private GsgfixDto _curTypDoc => DTypItems.FirstOrDefault(dt => dt.Elea == DtypId) ?? new();
+
+    private IBrowserFile? selectedFile;
+    private HttpClient _apiClient;
 
     private Dictionary<int, string> DocGroups => new()
     {
@@ -541,13 +496,6 @@
         [4] = "Impots",
         [5] = "Adresses"
     };
-    // private Dictionary<int, string> PieceTypes => new()
-    // {
-    //     [1] = "Piece d-identite",
-    //     [2] = "Passport",
-    //     [3] = "Permis de conduire",
-    //     [4] = "Carte professionnelle"
-    // };
 
     private int _docGroup;
     public int DocGroup
@@ -560,23 +508,19 @@
             StateHasChanged();
         }
     }
-
-    private int _docTypeId;
-    public int DocTypeId
+    private int _dtypId;
+    public int DtypId
     {
-        get => _docTypeId;
+        get => _dtypId;
         set
         {
-            if (_docTypeId == value) return;
-            _docTypeId = value;
+            if (_dtypId == value) return;
+            _dtypId = value;
             StateHasChanged();
         }
     }
-    private List<GsgfixDto> DocuTypes =>
-        Configurations
-            .Where(x => x.Gvars == 4 && x.Itb == DocGroup && x.Etyp >= 1 && x.Eta != 0)
-            .OrderBy(x => x.Etyp)
-            .ToList();
+
+    private List<GsgfixDto> DTypItems = new();
 
     private GsgfixDto? CurrentConfiguration =>
         Configurations.FirstOrDefault(x =>
@@ -608,45 +552,7 @@
             _ => false
         };
 
-    private List<GadocDto> CurrentDocuments =>
-        MyGaDocs.Where(x => MatchesOwner(x) && x.Dtyp == DocGroup).ToList();
-    // // Types the admin defined for the selected group
-    // private List<GsgfixDto> DocuTypes =>
-    //     Configurations
-    //         .Where(x => x.Gvars == 4
-    //                  && x.Itb == DocGroup
-    //                  && x.Elea != 0
-    //                  && x.Eta != 0)          // hide deactivated types
-    //         .OrderBy(x => x.Iui)
-    //         .ToList();
-
-    // // Rule for the group + destination (+ affiliate type)
-    // private GsgfixDto? CurrentConfiguration =>
-    //     Configurations.FirstOrDefault(x =>
-    //         x.Gvars == 3
-    //         && x.Itb == DocGroup
-    //         && x.Totyp == (int)OwnerContext.Destination
-    //         && (!IsAffiliateDestination || x.Ktyp == OwnerContext.AffiliateType)
-    //         && x.Etyp == 1);
-
-    // private string GetDocumentTypeLabel(string? typdc) =>
-    //     Configurations
-    //         .FirstOrDefault(x => x.Gvars == 4
-    //                           && x.Itb == DocGroup
-    //                           && x.Elea.ToString() == typdc)?.Liba
-    //         ?? typdc ?? string.Empty;
-
-    // Rule for the current group + destination (+ affiliate type)  
-    // private List<GsgfixDto> CurrentConfigurations =>
-    //     Configurations
-    //         .Where(x => x.Gvars == 3
-    //                  && x.Itb == DocGroup
-    //                  && x.Totyp == (int)OwnerContext.Destination
-    //                  && (!IsAffiliateDestination || x.Ktyp == OwnerContext.AffiliateType))
-    //         .ToList();
-
-    // private GsgfixDto? CurrentConfiguration =>
-    //     CurrentConfigurations.FirstOrDefault(x => x.Elea == DocTypeId);
+    private List<GadocDto> CurrentDocuments => DocItems;
 
     private bool CanEditRows() => _activeEditRowguid == null;
     private bool IsRowPending(GadocDto item) =>
@@ -675,57 +581,20 @@
             return ruleBytes > 0 ? Math.Min(ruleBytes, HardMaxBytes) : HardMaxBytes;
         }
     }
-
-    private async Task StartDocNew2()
+    protected override async Task OnInitializedAsync()
     {
-        if (DocGroup == 0) return;
-
-        var sequence = NextSeq(CurrentDocuments, x => x.Noent);
-        var dest = OwnerContext.Destination;
-        var id = OwnerContext.OwnerId;
-
-        var newDoc = new GadocDto
-        {
-            Rowguid = Guid.NewGuid(),
-            Idorg = curOrga.Idorg,
-            Noent = sequence,
-            Dtyp = DocGroup,
-            Totyp = (int)OwnerContext.Destination,
-            Tstyp = (int)OwnerContext.AffiliateType,
-            Isoc = (int)OwnerContext.OwnerId,
-            Itie = 0,
-            Itiw = 0,
-            Iafl = 0,   
-            Iwfl = 0,
-            Liba = "",
-            Abg = "",
-            Lieu = "",
-            Tystr = "",
-            Atyp = 0,
-            Ipdt = 0,
-            //Iele = CurrentConfiguration.Elea,
-            Usrope = CurrentUserId,
-            Datc = DateTime.UtcNow,
-            Datu = DateTime.UtcNow,
-            Ivalid = 1,
-            Eta = 1,
-            Eaut = 1,
-            Xadd1 = -1,
-            Xedt1 = 0,
-            Xdel1 = 0
-        };
-
-        DocItems.Add(newDoc);
-        draftDoc = DeepClone(newDoc);
-
-        BeginAdd(EntityLevel.Doc, newDoc.Rowguid, draftDoc);
-        //BeginRowOperation(EntityLevel.Doc, newDoc.Rowguid);
-        _rowPendingOpTypeByRow[newDoc.Rowguid] = PendingOpType.Insert;
-        DocRenderKey = newDoc.Rowguid;
-
-        //await NotifyChangesAsync();
-        //await GadocsChanged.InvokeAsync(DocItems);
-        await InvokeAsync(StateHasChanged);
+        //Ityp:options Oui/Non
+        Console.WriteLine("✅ LoadOrgaVariabs done");
+        _apiClient = _httpfacClient.CreateClient("LOCALClient");
+        
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        Configurations = OwnerContext.DocStyps.Where(it => it.Totyp == (int)OwnerContext.Destination).ToList();
+        DTypItems = Configurations;
+        //DocItems = await
+        DocItems = await LoadGadocsAsync(OwnerContext.InIdorg);
+        Console.WriteLine($"✅ StatusItems : {DocItems.Count()}");
     }
     private async Task StartDocNew()
     {
@@ -750,7 +619,8 @@
             Ipdt = cfg.Elea,
             Iele = cfg.Elea,
             Noent = sequence,
-            Usrope = CurrentUserId,
+            //Usrope = CurrentUserId,
+            Abg = _curTypDoc.Abg,
             //CreatedAt = DateTime.UtcNow,
             Datc = DateTime.UtcNow,
             Datu = DateTime.UtcNow,
@@ -762,9 +632,10 @@
             Xdel1 = 0
         };
 
-        DocItems.Add(newDoc);
+        DocItems.Add(newDoc); //CurrentDocuments is updated
         draftDoc = DeepClone(newDoc);
         BeginAdd(EntityLevel.Doc, newDoc.Rowguid, draftDoc);
+        //await UpdateMyDaDocs();
         //BeginRowOperation(EntityLevel.Doc, newDoc.Rowguid);
         _rowPendingOpTypeByRow[newDoc.Rowguid] = PendingOpType.Insert;
         DocRenderKey = newDoc.Rowguid;
@@ -777,9 +648,15 @@
     {
         error = string.Empty;
 
-        if (draftDoc is null) { error = "Aucun brouillon."; return false; }
+        if (draftDoc is null)
+        {
+            error = "Aucun brouillon.";
+            return false;
+        }
+
         if (!Configurations.Any(x => x.Gvars == 3 && x.Itb == DocGroup && x.Etyp == 1))
             Imessage = "Aucune règle par défaut (n°1) pour ce groupe.";
+
         if (string.IsNullOrWhiteSpace(draftDoc.Typdc))
             error = "Choisissez un type de document.";
         else if (string.IsNullOrWhiteSpace(draftDoc.Refdc))
@@ -789,18 +666,17 @@
             error = "La fin de validité précède le début.";
         else if (CurrentConfiguration?.Jtyp == 1
                  && CurrentConfiguration.Ivala > 0
-                 && draftDoc.ImageData is { } d
-                 && d.Length > CurrentConfiguration.Ivala * 1024L)
+                 && draftDoc.FileSize > CurrentConfiguration.Ivala * 1024L)
             error = $"Fichier supérieur à {CurrentConfiguration.Ivala} Ko.";
 
         return error.Length == 0;
     }
     private async Task ConfirmDocAdd(Guid rowguid)
     {
-        if (!ValidateDraft(out var error)) 
-        { 
-            //IMessage = error; 
-            return; 
+        if (!ValidateDraft(out var error))
+        {
+            //IMessage = error;
+            return;
         }
         if (draftDoc is null)
         {
@@ -829,7 +705,7 @@
         await CancelAdd(EntityLevel.Doc, draftDoc);
         //EndRowOperation(rowguid);
 
-        MyGaDocs.RemoveAll(x => x.Rowguid == rowguid);
+        origGaDocs.RemoveAll(x => x.Rowguid == rowguid);
         draftDoc = null;
 
         //await NotifyChangesAsync();
@@ -893,11 +769,11 @@
         await CancelEdit(EntityLevel.Doc, draftDoc!);
         //EndRowOperation(rowguid);
 
-        var index = MyGaDocs.FindIndex(x => x.Rowguid == rowguid);
+        var index = origGaDocs.FindIndex(x => x.Rowguid == rowguid);
 
         if (index >= 0)
         {
-            MyGaDocs[index] = DeepClone(original);
+            origGaDocs[index] = DeepClone(original);
         }
 
         draftDoc = null;
@@ -927,7 +803,7 @@
         await ConfirmDelete(EntityLevel.Doc, item, true);
         //EndRowOperation(item.Rowguid);
 
-        MyGaDocs.RemoveAll(x => x.Rowguid == item.Rowguid);
+        origGaDocs.RemoveAll(x => x.Rowguid == item.Rowguid);
 
         //await NotifyChangesAsync();
         //await GadocsChanged.InvokeAsync(MyGaDocs);
@@ -942,25 +818,16 @@
         //await NotifyChangesAsync();
         await InvokeAsync(StateHasChanged);
     }
-    //file download
-    private async Task OpenDownloadAsync(GadocDto item)
+    private async Task<List<GadocDto>> LoadGadocsAsync(int iog)
     {
-        if (GetRowState(EntityLevel.Doc, item.Rowguid) == RowState.DeletePending)
-            return;
-
-        await downloadModal.ShowAsync(item);
-    }
-    
-    private async Task<byte[]?> LoadDocContentAsync(int gadocId)
-    {
-        var doc = await _InODaClient
+        // documents database
+        var mydocs = await _GefODaClient
             .For<GadocDto>("Gadocs")
-            .Key(gadocId)
-            .Select(x => new { x.ImageData })
-            .FindEntryAsync();
-
-        return doc?.ImageData;
+            .Filter(f => f.Idorg == iog)
+            .FindEntriesAsync();
+        return mydocs.ToList();
     }
+
     private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
     {
         Imessage = string.Empty;
@@ -968,9 +835,7 @@
         if (draftDoc is null
             || GetRowState(EntityLevel.Doc, draftDoc.Rowguid)
                 is not (RowState.AddPending or RowState.EditPending))
-        {
             return;
-        }
 
         if (CurrentConfiguration?.Jtyp != 1)
         {
@@ -985,8 +850,7 @@
 
         if (!AllowedExtensions.Contains(extension))
         {
-            Imessage = $"Format non autorisé ({extension}). Formats acceptés : "
-                     + string.Join(", ", AllowedExtensions);
+            Imessage = $"Format non autorisé ({extension}).";
             return;
         }
 
@@ -1004,22 +868,17 @@
 
         try
         {
-            // OpenReadStream defaults to a 500 KB limit, so pass the real maximum
-            await using var stream = file.OpenReadStream(maxBytes);
-            using var memory = new MemoryStream((int)Math.Min(file.Size, maxBytes));
-            await stream.CopyToAsync(memory);
+            // Keep the selected file for upload during SaveChanges.
+            selectedFile = file;
 
             draftDoc.FileName = Path.GetFileName(file.Name);
-            draftDoc.ContentType = MimeByExtension[extension];   // do not trust the browser value
-            draftDoc.ImageData = memory.ToArray();
-        }
-        catch (IOException ex)
-        {
-            Imessage = $"Lecture du fichier impossible : {ex.Message}";
+            draftDoc.ContentType = MimeByExtension[extension];
+            draftDoc.FileSize = file.Size;
         }
         catch (Exception ex)
         {
             Imessage = $"Erreur lors du chargement du fichier : {ex.Message}";
+            selectedFile = null;
         }
         finally
         {
@@ -1027,22 +886,83 @@
             await InvokeAsync(StateHasChanged);
         }
     }
-
     private async Task RemoveFileAsync()
     {
         if (draftDoc is null) return;
 
+        selectedFile = null;
+
         draftDoc.FileName = null;
         draftDoc.ContentType = null;
-        draftDoc.ImageData = null;
+        draftDoc.FileSize = 0;
+        draftDoc.FilePath = null;
 
         await InvokeAsync(StateHasChanged);
     }
+    private async Task<bool> UploadDocumentFileAsync(
+    GadocDto doc,
+    CancellationToken cancellationToken = default)
+    {
+        if (selectedFile is null)
+            return true;
 
+        using var content = new MultipartFormDataContent();
+
+        var stream = selectedFile.OpenReadStream(MaxFileBytes);
+
+        content.Add(
+            new StreamContent(stream),
+            "File",
+            selectedFile.Name);
+
+        content.Add(new StringContent(doc.Idorg.ToString()), "Idorg");
+        content.Add(new StringContent(doc.Id.ToString()), "Iddoc");
+
+        // Add any other context fields required by your API.
+
+        var response = await _apiClient.PostAsync(
+            "Lgfileup/upload",
+            content,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            Imessage = await response.Content.ReadAsStringAsync();
+            return false;
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<UpldCtx>(
+            cancellationToken: cancellationToken);
+
+        if (result is null)
+            return false;
+
+        doc.FilePath = result.FilePath;
+        doc.FileName = result.FileName;
+        doc.ContentType = result.ContentType;
+        doc.FileSize = result.FileSize;
+
+        selectedFile = null;
+
+        return true;
+    }
+    private async Task OpenDownloadAsync(GadocDto item)
+    {
+        if (GetRowState(EntityLevel.Doc, item.Rowguid)
+            == RowState.DeletePending)
+            return;
+
+        //await downloadModal.ShowAsync(item);
+    }
     private static string FormatSize(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} o",
         < 1024 * 1024 => $"{bytes / 1024.0:0.#} Ko",
         _ => $"{bytes / (1024.0 * 1024.0):0.##} Mo"
     };
+    private void CloseModal()
+    {
+        IsVisible = false;
+        IsVisibleChanged.InvokeAsync(IsVisible);
+    }
 }

@@ -1,5 +1,5 @@
 ﻿@using GxPilo.Components
-@using GxPilo.Services.Cols
+@using GxShared.Cols
 @using GxShared.Cols.Models
 @using GxShared.Sess
 @using GxPilo.Services
@@ -8,9 +8,9 @@
 
 <div class="d-flex align-items-end gap-3 flex-wrap mb-3">
     <div>
-        <label class="fw-bold">Catégorie :</label>
+        <label class="fw-bold">Groupe :</label>
         <InputSelect @bind-Value="selTotyp"
-                     @bind-Value:after="OnSelectionChanged">
+                     @bind-Value:after="OnTotypChanged">
             @foreach (var tgpe in GpeAfls)
             {
                 <option value=@tgpe.Elea>@tgpe.Liba</option>
@@ -23,7 +23,6 @@
             <option value="6">Produit</option> *@
         </InputSelect>
     </div>
-
     @if (selTotyp is >= 1 and <= 5)
     {
         <div>
@@ -36,11 +35,25 @@
                     }
                 </optgroup>
                 <optgroup label="Impression">
-                    @foreach (var f in ColumnContexts.PersonForms.Where(f => f.Kind == FormKind.Print))
+                    <option value="0">Documents (sans groupe)</option>
+                    @foreach (var f in ColumnContexts.PrintForms) //.Where(f => f.Kind == FormKind.Print))
                     {
-                        <option value="@f.Efrm">@f.Label</option>
+                        <option value="@f.Ref">@f.Title</option>
                     }
                 </optgroup>
+            </InputSelect>
+        </div>
+        @if (ColumnContexts.HasAffiliates(selTotyp))@* was: selTotyp == 1 *@
+        { /* the Affilié dropdown */ }
+        <div>
+            <label class="fw-bold">Affilié :</label>
+            <InputSelect @bind-Value="selStyp"
+            @bind-Value:after="OnSelectionChanged">
+                <option value="1">Lui-même</option>
+                @foreach (var tgpe in ChldAfls.Where(uc => uc.Atyp == selTotyp))
+                {
+                    <option value=@tgpe.Elea>@tgpe.Liba</option>
+                }
             </InputSelect>
         </div>
         @if (selStyp == 1)
@@ -56,36 +69,20 @@
                 </InputSelect>
             </div>
         }
-        @if (ColumnContexts.HasAffiliates(selTotyp))@* was: selTotyp == 1 *@
-        { /* the Affilié dropdown */ }
-        <div>
-            <label class="fw-bold">Affilié :</label>
-            <InputSelect @bind-Value="selStyp"
-            @bind-Value:after="OnSelectionChanged">
-                <option value="1">Lui-même</option>
-                @foreach (var tgpe in ChldAfls.Where(uc => uc.Atyp == selTotyp))
-                {
-                    <option value=@tgpe.Elea>@tgpe.Liba</option>
-                }
-            </InputSelect>
-        </div>
     }
     else if (selTotyp == 6)
     {
-        if (selTotyp == 6)
-{
-    @if (selTotyp is >= 1 and <= 5)
-    {
+    @* @if (selTotyp is >= 1 and <= 5)
+    { *@
         <div>
-            <label class="fw-bold">Formulaire :</label>
+            <label class="fw-bold">Formulaire Matiere :</label>
             <InputSelect @bind-Value="selEfrm"
             @bind-Value:after="OnSelectionChanged">
                 <option value="1">Stkun (Livraison)</option>
                 <option value="2">Validation (Entree)</option>
             </InputSelect>
         </div>
-    }
- }
+    @* } *@
     }
 </div>
 
@@ -337,7 +334,7 @@
     </Tab> *@
     <Tab Title="Aperçu">
         <Content>
-            @if (IsPrint)
+            @if (ColumnContexts.IsPrint(selEfrm))
             {
                 @if (Overlaps.Any())
                 {
@@ -347,7 +344,7 @@
                         Corrigez avant d'enregistrer.
                     </div>
                 }
-                <Z4ColDrivenPrint Idorg="@Idorg" PColCtx="@BuildContext()" Model="@_sampleModel"
+                <ColDrivenPrint Idorg="@Idorg" PColCtx="@BuildContext()" Model="@_sampleModel"
                                 EnsTbls="@EnsTbls" Columns="@_workingCols" />
             }
             else
@@ -464,7 +461,8 @@
 
     private List<LSelCol> _workingCols = new();
 
-    private bool IsPrint => selTotyp is >= 1 and <= 5 && ColumnContexts.IsPrint(selEfrm);
+    //private bool IsPrint => selTotyp is >= 1 and <= 5 && ColumnContexts.IsPrint(selEfrm);
+    // replaces the Kind test
     private string GridKey => $"{selTotyp}-{selEfrm}-{selStyp}-{selStat}";
     private object _sampleModel = new();          // an empty instance of the form's DTO: shows every label
 
@@ -535,30 +533,70 @@
         //Styp = selTotyp == 1 ? selStyp : 1
         Totyp = selTotyp,
         Efrm = selEfrm,
-        Styp = ColumnContexts.HasAffiliates(selTotyp) ? selStyp : 1,
-        Stat = selStat
+        Styp = ColumnContexts.IsSupported(selTotyp, selEfrm, selStyp) ? selStyp : 1,
+        Stat = selStyp == 1 && selTotyp is >= 1 and <= 5 ? selStat : 0
     };
     private async Task OnSelectionChanged()
     {
-        if (selTotyp != 1 && selTotyp != 6)
-        {
-            selEfrm = 1;
-        }
-
-        if (selTotyp != 1)
-        {
-            selStyp = 1;
-        }
-        if (selEfrm == 3)
-        {
-            selStyp = 1;
-        }
-        if (selStat == 0)
+        if (!CanLoadColumns())
         {
             _workingCols = new();
             return;
         }
+
+        var pf = ColumnContexts.PrintFormOf(selEfrm);
+        if (pf?.Scope == PrintScope.PerPerson)
+        {
+            selStat = 0;
+        }
         await LoadColumnsAsync();
+        // if (selTotyp != 1 && selTotyp != 6)
+        // {
+        //     selEfrm = 1;
+        // }
+
+        // if (selTotyp != 1)
+        // {
+        //     selStyp = 1;
+        // }
+        // if (selEfrm == 3)
+        // {
+        //     selStyp = 1;
+        // }
+        // if (selStat == 0)
+        // {
+        //     _workingCols = new();
+        //     return;
+        // }
+        // if (selEfrm > 50)
+        // {
+        //     selStat = 0;
+        // }
+        // await LoadColumnsAsync();
+    }
+    private async Task OnTotypChanged()
+    {
+        selStyp = 1; selStat = 0;
+        selEfrm = selTotyp == 0 ? ColumnContexts.PrintForms.FirstOrDefault(f => f.Scope == PrintScope.Global)?.Ref ?? 0
+                : selTotyp == 6 ? ColumnContexts.ProductForms[0].Efrm
+                : ColumnContexts.TiewelEfrm;
+        await OnSelectionChanged();
+    }
+    private bool CanLoadColumns()
+    {
+        // product
+        if (selTotyp == 6)
+            return selEfrm > 0;
+
+        var pf = ColumnContexts.PrintFormOf(selEfrm);
+
+        if (pf?.Scope == PrintScope.PerPerson)
+            return selTotyp > 0 && selEfrm > 0;
+
+        if (pf?.Scope == PrintScope.PerGroup)
+            return selTotyp > 0 && selEfrm > 0 && selStat > 0;
+
+        return selTotyp > 0 && selEfrm > 0 && selStat > 0;
     }
     private async Task LoadColumnsAsync()
     {
@@ -570,7 +608,7 @@
             _workingCols = (await PrefClient.LoadAsync(Idorg, BuildContext()))
                 .OrderBy(c => c.ColNo)
                 .ToList();
-            var dto = ColumnContexts.DtoTypeOf(selTotyp, selEfrm, (selTotyp == 1 || selTotyp == 2) ? selStyp : 1, selStat);
+            var dto = ColumnContexts.DtoTypeOf(selTotyp, selEfrm, (selTotyp == 1 || selTotyp == 2) ? selStyp : 1);
             _sampleModel = dto is null ? new object() : Activator.CreateInstance(dto)!;
         }
         catch (HttpRequestException ex)
@@ -585,7 +623,18 @@
         }
     }
     
+    private PrintLayout? Layout => ColumnContexts.LayoutOf(BuildContext());
 
+    public static bool RequiresStatus(int efrm)
+    {
+        if (ColumnContexts.PrintFormOf(efrm) is { } pf)
+            return pf.Scope == PrintScope.PerGroup;
+
+        return true; // screen forms
+    }
+    // Zone and Ligne: IsVisible="@(Layout == PrintLayout.Sheet)"
+    // Col.:           IsVisible="@(Layout is not null)"
+    // Rang, Lecture seule, Obligatoire: IsVisible="@(Layout is null)"
     private static bool CanHaveLookup(LSelCol column)
         => column.Atyp is ColAtyp.Text or ColAtyp.Number;
 
@@ -619,7 +668,7 @@
             statusMessage = errorMessage;
             return;
         }
-        if (IsPrint && Overlaps.Any())
+        if (ColumnContexts.IsPrint(selEfrm) && Overlaps.Any())
         {
             statusOk = false;
             statusMessage = "Deux champs occupent la même case. Corrigez la disposition.";

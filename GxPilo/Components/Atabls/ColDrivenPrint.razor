@@ -1,11 +1,11 @@
 ﻿@* ColDrivenPrint.razor *@
 @using System.Globalization
 @using System.Reflection
+@using GxShared.Cols
 @using GxShared.Cols.Models
 @using GxShared.Sess
 @using GxShared.Helpers
 @using GxPilo.Components
-@using GxPilo.Components.Cols
 @* @using GxTie.Components.FrmHelper *@
 
 @if (_isLoading)
@@ -125,7 +125,8 @@ else
     private List<LSelCol> _columns = new();
     private bool _isLoading;
     private string? _loadError;
-    private (int, int, int, int)? _loadedKey;
+    private (int, int, int, int, int)? _loadedKey;
+
     private int _loadTicket;
 
     // ---------- loading ----------
@@ -139,7 +140,7 @@ else
             return;
         }
 
-        var key = (Idorg, PColCtx.Totyp, PColCtx.Efrm, PColCtx.Styp);
+        var key = (Idorg, PColCtx.Totyp, PColCtx.Efrm, PColCtx.Styp, PColCtx.Stat);
         if (_loadedKey == key) return;
         _loadedKey = key;
 

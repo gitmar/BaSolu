@@ -16,8 +16,8 @@ namespace GxTie.Services
         private IODataClient SoluClient =>
             new ODataClient(_httpClientFactory.CreateClient("ODataClient").BaseAddress!.ToString());
 
-        private IODataClient DocuClient =>
-            new ODataClient(_httpClientFactory.CreateClient("ODataDocuClient").BaseAddress!.ToString());
+        //private IODataClient DocuClient =>
+        //    new ODataClient(_httpClientFactory.CreateClient("ODataDcClient").BaseAddress!.ToString());
 
         public async Task<(GxorgaDto Orga, List<GastoreDto> Stores, List<GadocDto> Docs, List<GaimgDto> Images)>
             GetOrgWithDocsAsync(int key)
@@ -30,17 +30,17 @@ namespace GxTie.Services
                 .FindEntryAsync();
 
             // Load children from DxdocuContext (/odata3)
-            var storesTask = DocuClient
+            var storesTask = SoluClient
                 .For<GastoreDto>("Gastores")
                 .Filter(f => f.Idorg == key)
                 .FindEntriesAsync();
 
-            var docsTask = DocuClient
+            var docsTask = SoluClient
                 .For<GadocDto>("Gadocs")
                 .Filter(f => f.Idorg == key)
                 .FindEntriesAsync();
 
-            var imgsTask = DocuClient
+            var imgsTask = SoluClient
                 .For<GaimgDto>("Gaimgs")
                 .Filter(f => f.Idorg == key)
                 .FindEntriesAsync();
@@ -71,7 +71,7 @@ namespace GxTie.Services
             if (store != null)
             {
                 store.Idorg = key;
-                tasks.Add(DocuClient
+                tasks.Add(SoluClient
                     .For<GastoreDto>("Gastores")
                     .Set(store)
                     .InsertEntryAsync());
@@ -80,7 +80,7 @@ namespace GxTie.Services
             if (doc != null)
             {
                 doc.Idorg = key;
-                tasks.Add(DocuClient
+                tasks.Add(SoluClient
                     .For<GadocDto>("Gadocs")
                     .Set(doc)
                     .InsertEntryAsync());
@@ -89,7 +89,7 @@ namespace GxTie.Services
             if (img != null)
             {
                 img.Idorg = key;
-                tasks.Add(DocuClient
+                tasks.Add(SoluClient
                     .For<GaimgDto>("Gaimgs")
                     .Set(img)
                     .InsertEntryAsync());

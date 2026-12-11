@@ -94,7 +94,7 @@
                             </ChildContent>
                         </AttribStk>
                     }
-                    else if (_chxMenu == 3)
+                    @* else if (_chxMenu == 3)
                     { //categories tiers
                         <CategTie @ref="mytcat"
                         curOrga="@curOrga"
@@ -108,8 +108,8 @@
                                 <h2 class="child-box">Hello ATTRIBUTS</h2>
                             </ChildContent>
                         </CategTie>
-                    }
-                    else if (_chxMenu == 4)
+                    } *@
+                    else if (_chxMenu == 3)
                     { //categories stock
                         <CategStk @ref="mykcat"
                         curOrga="@curOrga"
@@ -186,7 +186,6 @@
 
     private AttribTie mytatr = new();
     private AttribStk mykatr = new();
-    private CategTie mytcat = new();
     private CategStk mykcat = new();
     private ItemsEntry mykent = new();
 
@@ -243,8 +242,8 @@
     {
         new GxMenuItem { Id = 1, Text = "Attribut.Personne", Icon = "bi bi-box-arrow-in-down" },
         new GxMenuItem { Id = 2, Text = "Attribut.Matiere", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 3, Text = "Categorie.Personne", Icon = "bi bi-box-arrow-in-down" },
-        new GxMenuItem { Id = 4, Text = "Categorie.Matiere", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 3, Text = "Categorie.Matiere", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 4, Text = "Nomenclature", Icon = "bi bi-house-door" }
         //new MenuItem { Id = 4, Text = "Mutation", Icon = "bi bi-arrow-repeat" },
     };
     public List<GxGroupe> Groupes = new();
@@ -330,7 +329,6 @@
                 .For<GxorgaDto>("Gxorgas")
                 .Key(key)
                 .Expand(o => o.Tieatrs)
-                .Expand(o => o.Tiecats)
                 .Expand(o => o.Stkatrs)
                 .Expand(o => o.Stkcats)
                 .Expand(o => o.Stkitus.Select(p => p.Stktflnes))
@@ -444,8 +442,8 @@
         _chxMenu = noM;
         if (_chxMenu == 1) strComp = $"Attribut.Personne";
         if (_chxMenu == 2) strComp = $"Attribut.Matiere";
-        if (_chxMenu == 3) strComp = $"Categorie.Personne";
-        if (_chxMenu == 4) strComp = $"Categorie.Matiere";
+        if (_chxMenu == 3) strComp = $"Categorie.Matiere";
+        if (_chxMenu == 3) strComp = $"Nomenclature";
         StateHasChanged();
         await Task.Delay(1);
     }

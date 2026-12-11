@@ -72,8 +72,6 @@ else
                         {
                             <InscTiw @ref="myetiw"
                                      curOrga="@curOrga"
-                                     curPerGadocs="@curPerGadocs"
-                                     DocGsgfixes="@DocGsgfixes"
                                      Ugpe="@Ugpe"
                                      Tgpe="@Tgpe"
                                      @bind-NbChanges="_nbChanges"
@@ -92,8 +90,6 @@ else
                         {
                             <VldeTie @ref="mygvld"
                                      curOrga="@curOrga"
-                                     curPerGadocs="@curPerGadocs"
-                                     DocGsgfixes="@DocGsgfixes"
                                      Ugpe="@Ugpe"
                                      Tgpe="@Tgpe"
                                      @bind-NbChanges="_nbChanges"
@@ -218,8 +214,8 @@ else
     private List<Gtabl> ensTbls = new();
     //private List<Gpatr> EnsAtrs = new();
     //private List<Gpcat> EnsCats = new();
-    public List<GadocDto> curPerGadocs = new();
-    public List<GsgfixDto> DocGsgfixes = new();
+    //public List<GadocDto> curPerGadocs = new();
+    //public List<GsgfixDto> DocGsgfixes = new();
     //Navigation
     private int _gIdTie = 0, _chxGpe = 0, _chxMenu = 1;
     public string _UserId = "";
@@ -290,8 +286,7 @@ else
 
             // ... etc, one log line after every await ...
             //ensTbls = await _rendAgres.LoadOrgaVTables(Ugpe);
-            ensTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
-            Console.WriteLine($"✅ LoadOrgaTables done: {ensTbls.Count}");
+            
 
             await LoadTieAplAsync(_usrBag.Idorg);
             Console.WriteLine("✅ LoadTieAplAsync done");
@@ -317,6 +312,11 @@ else
             StateHasChanged();
         }
         isLoading = false;
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        ensTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
+        //Console.WriteLine($"✅ LoadOrgaTables done: {ensTbls.Count}");
     }
     private async Task LoadTieAplAsync(int key)
     {
@@ -354,12 +354,13 @@ else
             var matgsg = curOrga.Gsgfixes.Where(g => g.Gvars == 9 && g.Itb == 1).ToList();
             ImmatHelper.MapFromConfig(matgsg);
             // documents database
-            var mydocs = await _MyODaClient
-                .For<GadocDto>("Gadocs")
-                .Filter(f => f.Idorg == key)
-                .FindEntriesAsync();
-            curPerGadocs = mydocs.ToList();
-            DocGsgfixes = curOrga.Gsgfixes.Where(uf => uf.Gvars == 3).ToList();
+            // var mydocs = await _MyODaClient
+            //     .For<GadocDto>("Gadocs")
+            //     .Filter(f => f.Idorg == key)
+            //     .FindEntriesAsync();
+            // curPerGadocs = mydocs.ToList();
+            //DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList(); DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList();
+            //DocGsgfixes = curOrga.Gsgfixes.Where(uf => uf.Gvars == 3).ToList();
             Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
             Console.WriteLine($"Nb. Tiersps {orgTiers.Count} Nb. Tiewels : {orgTiers.Count}");
         }

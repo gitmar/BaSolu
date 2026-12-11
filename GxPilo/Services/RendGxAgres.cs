@@ -77,7 +77,7 @@ namespace GxPilo.Services
         public async Task<List<Gtabl>> LoadOrgaTables(int inOrgId, int inGpeId)
         {
             var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
+                "AuthClient",
                 HttpMethod.Get,
                 $"lgauth/alltables/{inOrgId}/{inGpeId}");
 
@@ -107,17 +107,17 @@ namespace GxPilo.Services
 
             return result ?? new List<Gpatr>();
         }
-        public async Task<List<Gpcat>> LoadOrgaCategs()
-        {
-            var json = await _clieManager.SendRequestAsync(
-                "AuthClient",
-                HttpMethod.Get,
-                "lgauth/allcategs");
+        //public async Task<List<Gpcat>> LoadOrgaCategs()
+        //{
+        //    var json = await _clieManager.SendRequestAsync(
+        //        "AuthClient",
+        //        HttpMethod.Get,
+        //        "lgauth/allcategs");
 
-            var result = JsonConvert.DeserializeObject<List<Gpcat>>(json);
+        //    var result = JsonConvert.DeserializeObject<List<Gpcat>>(json);
 
-            return result ?? new List<Gpcat>();
-        }
+        //    return result ?? new List<Gpcat>();
+        //}
         //public async Task<List<Gpcol>> LoadOrgaColons()
         //{
         //    //FmtPsts

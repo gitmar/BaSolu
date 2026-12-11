@@ -18,7 +18,7 @@ namespace GxTie.Services
         {
             _httpClientFactory = httpClientFactory;
             _localStorage = localStorage;
-            _clients["AUTHClient"] = _httpClientFactory.CreateClient("AUTHClient");
+            _clients["AuthClient"] = _httpClientFactory.CreateClient("AuthClient");
             //_clients["LOCALClient"] = _httpClientFactory.CreateClient("LOCALClient");
             _clients["OFFLClient"] = _httpClientFactory.CreateClient("OFFLClient");
             _clients["ODataClient"] = _httpClientFactory.CreateClient("ODataClient");
@@ -110,10 +110,10 @@ namespace GxTie.Services
 //            _httpClientFactory = httpClientFactory;
 //            _localStorage = localStorage;
 
-//            _clients["AUTHClient"] = _httpClientFactory.CreateClient("AUTHClient");
+//            _clients["AuthClient"] = _httpClientFactory.CreateClient("AuthClient");
 //            _clients["LOCALClient"] = _httpClientFactory.CreateClient("LOCALClient");
 //            _clients["ODataClient"] = _httpClientFactory.CreateClient("ODataClient");
-//            _clients["ODataDocuClient"] = _httpClientFactory.CreateClient("ODataDocuClient"); // FIXED
+//            _clients["ODataDcClient"] = _httpClientFactory.CreateClient("ODataDcClient"); // FIXED
 //                                                                                              // Add others as needed
 //        }
 //        public async Task<string> SendRequestAsync(string clientName, HttpMethod method, string requestUri, object? content = null)

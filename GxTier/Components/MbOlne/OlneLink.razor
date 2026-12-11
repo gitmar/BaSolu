@@ -26,7 +26,7 @@
 @inject NavigationManager _navManager
 @inject HttpClientService _clieManager
 @inject IODataClient _MyODaClient
-@inject RendGxAgres _rendAgres
+@inject RendGxAgres _rendGxAgres
 @inject LinkSerialiser _linkSerialiser
 @inject SessionContextService _sessionContext
 @inject IMapper Mapper
@@ -59,7 +59,7 @@
         </div>
         <div>
             <label class="fw-bold">Statut :</label>
-            <InputSelect @bind-Value="selStat">
+            <InputSelect @bind-Value="_isStat">
                 <option value="0">Tous (par défaut)</option>
                 @foreach (var s in StatusItems.Where(st => st.Tgpe == _inUgpe).ToList())
                 {
@@ -69,8 +69,22 @@
         </div>
        <div class="row g-2 align-items-end">
             <div class="col-md-4">
-                <label>Date Expiration </label>
+                <label>Date Expiration :</label>
                 <InputDate TValue="DateTime" @bind-Value="_expDate" class="form-control" />
+            </div>
+        </div>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label>Affectation? :</label>
+                <input type="checkbox" checked="@_isDiv"
+                   @onchange="@(e => { _isDiv = (bool)e.Value!; })" />
+            </div>
+        </div>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label>Profil? :</label>
+                <input type="checkbox" checked="@_isAdr"
+                       @onchange="@(e => { _isAdr = (bool)e.Value!; })" />
             </div>
         </div>
         <div class="row g-2 align-items-end">
@@ -121,7 +135,9 @@
     public List<Gtabl> EnsTbls { get; set; } = new();
 
     private List<Gtvar> StatusItems = new();
-    private int selStat;
+    private int _isStat = 0;
+    private bool _isDiv = false;
+    private bool _isAdr = false;
         
     private HttpClient _apiClient = default!;
 
@@ -154,25 +170,27 @@
         //        .ToList();
         LsVars = _usrBag?.Usorga.Uvars.ToList() ?? new();
         LsGties = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
-        EnsTbls = await _rendAgres.LoadGxOrgaTables();
+        EnsTbls = await _rendGxAgres.LoadGxOrgaTables();
+        
         StatusItems = EnsTbls.FirstOrDefault(t => t.Tref == 41).TbItems?.ToList();
         _groupes.Clear();
-        //foreach(var gr in LsGties.Where(gr => gr.Gp1 == 1 && gr.Itb == 6))
         foreach (var gr in LsGties.Where(gr => gr.Itb == 5))
         {
             _groupes.Add(new LkGroupe { Itb = gr.Itb, Elea = gr.Elea, Liba = gr.Liba });
-        }
-        
+        }  
     }
     public async Task CreateInviteLink()
     {
-        //await _clieManager.SetAuthorizationHeaderAsync("AUTHClient");
+        //await _clieManager.SetAuthorizationHeaderAsync("AuthClient");
         var myDto = new InviteLinkData
         {
             Idorg = _usrBag.Idorg,
             Utyp = _inUgpe, //1cible2soutien3client4fournis5parter
             ChxOlne = _inUgpe,
-            Expires = _expDate
+            Expires = _expDate,
+            Istat = _isStat,
+            SiDiv = _isDiv == true ? 1 : 0,
+            SiAdr = _isAdr == true ? 1 : 0
         };
         string baseUrl = _apiClient.BaseAddress?.ToString().TrimEnd('/');
         //encode et generate link

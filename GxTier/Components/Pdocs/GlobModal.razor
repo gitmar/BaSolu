@@ -2,6 +2,7 @@
 
 @using GxShared.Sess
 @using GxShared.GxDtos
+@using GxShared.InDtos
 @using GxShared.Helpers
 @using GxShared.Others
 @using System.Net.Http.Headers
@@ -110,7 +111,7 @@
     [Parameter]
     public TiewelDto EntyTiw { get; set; }
     [Parameter]
-    public UplCxtDto UploadCtx { get; set; } = new();
+    public UpldCtx UploadCtx { get; set; } = new();
     [Parameter]
     public List<Gpvar> LsmVars { get; set; }
     //[Parameter]
@@ -191,7 +192,7 @@
             content.Add(new StringContent(UploadCtx.Itie.ToString()), "Itie");
             content.Add(new StringContent(UploadCtx.Itiw.ToString()), "Itiw");
             content.Add(new StringContent(UploadCtx?.Ioper?.ToString() ?? ""), "Ioper");
-            content.Add(new StringContent(UploadCtx?.Xmatri ?? ""), "Xmatri");
+            content.Add(new StringContent(UploadCtx?.Xperso ?? ""), "Xmatri");
 
             //_apiClient = _httpfacClient.CreateClient("LOCALClient");
             var response = await _apiClient.PostAsync("Lgfileup/upload", content);

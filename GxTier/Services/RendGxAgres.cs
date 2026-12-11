@@ -77,7 +77,7 @@ namespace GxTie.Services
         public async Task<List<Gtabl>> LoadOrgaTables(int inOrgId, int inGpeId)
         {
             var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
+                "AuthClient",
                 HttpMethod.Get,
                 $"lgauth/alltables/{inOrgId}/{inGpeId}");
 

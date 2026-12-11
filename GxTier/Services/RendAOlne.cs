@@ -83,29 +83,29 @@ namespace GxTie.Services
             Console.WriteLine("Nb Attribs : null");
             return new();
         }
-        public async Task<List<Gpcat>> LoadOrgaCategs(int inIdorg)
-        {
-            //var json = await _clieManager.SendRequestAsync(
-            //    "LOCALClient",
-            //    HttpMethod.Get,
-            //    $"olines/olnecategs/{inIdorg}");
+        //public async Task<List<Gpcat>> LoadOrgaCategs(int inIdorg)
+        //{
+        //    //var json = await _clieManager.SendRequestAsync(
+        //    //    "LOCALClient",
+        //    //    HttpMethod.Get,
+        //    //    $"olines/olnecategs/{inIdorg}");
 
-            var response = await _pbapiClient.GetAsync(
-                $"olines/olnecategs/{inIdorg}");
+        //    var response = await _pbapiClient.GetAsync(
+        //        $"olines/olnecategs/{inIdorg}");
 
-            response.EnsureSuccessStatusCode();
+        //    response.EnsureSuccessStatusCode();
 
-            var result = await response.Content.ReadFromJsonAsync<List<Gpcat>>();
+        //    var result = await response.Content.ReadFromJsonAsync<List<Gpcat>>();
 
-            if (result?.Any() == true)
-            {
-                Console.WriteLine($"Nb Categories : {result.Count}");
-                return result;
-            }
+        //    if (result?.Any() == true)
+        //    {
+        //        Console.WriteLine($"Nb Categories : {result.Count}");
+        //        return result;
+        //    }
 
-            Console.WriteLine("Nb Categs : null");
-            return new();
-        }
+        //    Console.WriteLine("Nb Categs : null");
+        //    return new();
+        //}
         public async Task<List<Gpvar>> LoadOrgaVariabs(int inIdorg)
         {
             //var json = await _clieManager.SendRequestAsync(

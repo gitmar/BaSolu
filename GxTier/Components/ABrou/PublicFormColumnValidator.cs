@@ -1,6 +1,7 @@
-﻿using GxShared.Cols.Models;
+﻿using GxShared.Cols;
+using GxShared.Cols.Models;
 
-namespace GxTie.Components.Cols
+namespace GxTie.Components.PCols
 {
     public sealed class PublicColumnFormValidator
     {
@@ -12,12 +13,8 @@ namespace GxTie.Components.Cols
     IColumnPreferencesReader reader, int idorg,
     IEnumerable<(ColPrefContext Ctx, object Model, string Title)> items)
         {
-        //public async Task<List<string>> ValidateManyAsync(
-        //    int idorg,
-        //    IEnumerable<(ColPrefContext Ctx, object Model, string Title)> items)
-        //{
             var problems = new List<string>();
-            var loaded = new Dictionary<(int, int, int), List<LSelCol>?>();
+            var loaded = new Dictionary<(int, int, int, int), List<LSelCol>?>();
 
             static string LabelFor(List<LSelCol>? cols, string name)
                 => cols?.FirstOrDefault(c =>
@@ -28,7 +25,7 @@ namespace GxTie.Components.Cols
 
             foreach (var (ctx, model, title) in items)
             {
-                var key = (ctx.Totyp, ctx.Efrm, ctx.Styp);
+                var key = (ctx.Totyp, ctx.Efrm, ctx.Styp, ctx.Stat);
 
                 if (!loaded.TryGetValue(key, out var cols))
                 {

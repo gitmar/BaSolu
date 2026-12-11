@@ -17,7 +17,7 @@ namespace GxTie.Services
         public async Task<List<Gsedat>> LoadOrgaSessios()
         {
             //FmtPsts
-            var json = await _clieManager.SendRequestAsync("AUTHClient", HttpMethod.Get, "lgauth/allsesios");
+            var json = await _clieManager.SendRequestAsync("AuthClient", HttpMethod.Get, "lgauth/allsesios");
             var result = JsonConvert.DeserializeObject<List<Gsedat>>(json);
             if (result.Any())
             {
@@ -33,7 +33,7 @@ namespace GxTie.Services
         public async Task<List<Gpdivh>> LoadOrgaPostes()
         {
             //FmtPsts
-            var json = await _clieManager.SendRequestAsync("AUTHClient", HttpMethod.Get, "lgauth/allpostes");
+            var json = await _clieManager.SendRequestAsync("AuthClient", HttpMethod.Get, "lgauth/allpostes");
             var result = JsonConvert.DeserializeObject<List<Gpdivh>>(json);
             if (result.Any())
             {
@@ -51,7 +51,7 @@ namespace GxTie.Services
         public async Task<List<Grole>> LoadOrgaRoles()
         {
             //FmtPsts
-            var json = await _clieManager.SendRequestAsync("AUTHClient", HttpMethod.Get, "lgauth/allroles");
+            var json = await _clieManager.SendRequestAsync("AuthClient", HttpMethod.Get, "lgauth/allroles");
             var result = JsonConvert.DeserializeObject<List<Grole>>(json);
             if (result.Any())
             {
@@ -67,7 +67,7 @@ namespace GxTie.Services
         //public async Task<List<Gtabl>> LoadOrgaTables()
         //{
         //    var json = await _clieManager.SendRequestAsync(
-        //        "AUTHClient",
+        //        "AuthClient",
         //        HttpMethod.Get,
         //        "lgauth/alltables");
 
@@ -78,7 +78,7 @@ namespace GxTie.Services
         public async Task<List<Gtabl>> LoadOrgaTables(int inOrgId, int tGpeId)
         {
             var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
+                "AuthClient",
                 HttpMethod.Get,
                 $"lgauth/alltables/{inOrgId}/{tGpeId}");
 
@@ -89,7 +89,7 @@ namespace GxTie.Services
         public async Task<List<Gtabl>> LoadOrgaVgroups()
         {
             var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
+                "AuthClient",
                 HttpMethod.Get,
                 "lgauth/allvgroups");
 
@@ -100,7 +100,7 @@ namespace GxTie.Services
         public async Task<List<Gpatr>> LoadOrgaAtribs()
         {
             var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
+                "AuthClient",
                 HttpMethod.Get,
                 "lgauth/allatribs");
 
@@ -108,17 +108,17 @@ namespace GxTie.Services
 
             return result ?? new List<Gpatr>();
         }
-        public async Task<List<Gpcat>> LoadOrgaCategs()
-        {
-            var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
-                HttpMethod.Get,
-                "lgauth/allcategs");
+        //public async Task<List<Gpcat>> LoadOrgaCategs()
+        //{
+        //    var json = await _clieManager.SendRequestAsync(
+        //        "AuthClient",
+        //        HttpMethod.Get,
+        //        "lgauth/allcategs");
 
-            var result = JsonConvert.DeserializeObject<List<Gpcat>>(json);
+        //    var result = JsonConvert.DeserializeObject<List<Gpcat>>(json);
 
-            return result ?? new List<Gpcat>();
-        }
+        //    return result ?? new List<Gpcat>();
+        //}
         
         //public async Task<Acatbag> LoadOrgaTieAtrCats(int inIdorg)
         //{
@@ -134,7 +134,7 @@ namespace GxTie.Services
         //{
         //    //FmtPsts
         //    var json = await _clieManager.SendRequestAsync(
-        //        "AUTHClient", 
+        //        "AuthClient", 
         //        HttpMethod.Get, 
         //        "lgauth/allcolons");
         //    var result = JsonConvert.DeserializeObject<List<Gpcol>>(json);
@@ -152,7 +152,7 @@ namespace GxTie.Services
         public async Task<List<Gpgrid>> LoadOrgaGdata(int ipl)
         {
             var json = await _clieManager.SendRequestAsync(
-                "AUTHClient",
+                "AuthClient",
                 HttpMethod.Get,
                 $"lgauth/allgrids/{ipl}");
 
@@ -163,7 +163,7 @@ namespace GxTie.Services
         public async Task<List<Gxuser>> LoadOrgaUsers()
         {
             //FmtPsts
-            var json = await _clieManager.SendRequestAsync("AUTHClient", HttpMethod.Get, "lgauth/allusers");
+            var json = await _clieManager.SendRequestAsync("AuthClient", HttpMethod.Get, "lgauth/allusers");
             var result = JsonConvert.DeserializeObject<List<Gxuser>>(json);
             if (result.Any())
             {

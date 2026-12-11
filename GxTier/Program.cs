@@ -1,7 +1,5 @@
 ﻿using System.Net.Http.Headers;
-
 using BlazorDownloadFile;
-
 using Blazored.LocalStorage;
 
 using GxFormula;
@@ -10,12 +8,12 @@ using GxFormula.Forasource;
 
 using GxOdShared.GxGuards;
 using GxOdShared.GxMapping;
+using GxShared.Cols;
 
 using GxShared.Helpers;
 using GxShared.Sess;
 
 using GxTie;
-using GxTie.Components.Cols;
 using GxTie.Components.GxTools;
 using GxTie.Services;
 using GxTie.Services.Calculation;
@@ -62,7 +60,7 @@ builder.Services.AddTransient<AuthDelegatingHandler>();
 // --------------------------------------------
 // 1. Consolidated HttpClient Registrations (3)
 // --------------------------------------------
-builder.Services.AddHttpClient("AUTHClient", client =>
+builder.Services.AddHttpClient("AuthClient", client =>
     client.BaseAddress = new Uri($"{backendUrl}api/"))
     .AddHttpMessageHandler<AuthDelegatingHandler>();
 
@@ -72,12 +70,12 @@ builder.Services.AddHttpClient("ODataClient", client =>
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 })
 .AddHttpMessageHandler<AuthDelegatingHandler>();
-builder.Services.AddHttpClient("ODataDocuClient", client =>
-{
-    client.BaseAddress = new Uri($"{backendUrl}odata3/");
-    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-})
-.AddHttpMessageHandler<AuthDelegatingHandler>();
+//builder.Services.AddHttpClient("ODataDcClient", client =>
+//{
+//    client.BaseAddress = new Uri($"{backendUrl}odata3/");
+//    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+//})
+//.AddHttpMessageHandler<AuthDelegatingHandler>();
 
 builder.Services.AddHttpClient("LOCALClient", client =>
 {
@@ -136,12 +134,17 @@ builder.Services.AddScoped<Userbag>();
 builder.Services.AddScoped<IPuzzleSyncService, PuzzleSyncService>();
 builder.Services.AddScoped<ChildVars>();
 builder.Services.AddScoped<RendAgres>();
+builder.Services.AddScoped<RendGxAgres>();
 //builder.Services.AddScoped<RendAOlne>();
 //columns preferences and using
 builder.Services.AddScoped<ColumnPreferencesClient>();
-builder.Services.AddScoped<ColumnFormValidator>();
 builder.Services.AddScoped<PublicColumnPreferencesClient>();
-builder.Services.AddScoped<PublicColumnFormValidator>();
+builder.Services.AddScoped<ColumnFormValidator>();
+// no AddScoped<IColumnPreferencesReader, ...>: each page chooses its reader
+//builder.Services.AddScoped<ColumnPreferencesClient>();
+//builder.Services.AddScoped<ColumnFormValidator>();
+//builder.Services.AddScoped<PublicColumnPreferencesClient>();
+//builder.Services.AddScoped<PublicColumnFormValidator>();
 
 builder.Services.AddScoped<ClieAppState>();
 builder.Services.AddScoped<SessionContextService>();

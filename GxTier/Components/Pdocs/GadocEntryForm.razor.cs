@@ -5,7 +5,7 @@ using GxTie.Components.Uifrags;
 using GxShared.GxDtos;
 using GxShared.Helpers;
 
-namespace GxTie.Components.Pdocs
+namespace GxTie.Components.PDocs
 {
     public partial class GadocEntryForm : CompUICrudBase
     {
@@ -22,7 +22,7 @@ namespace GxTie.Components.Pdocs
             {
                 case EntityLevel.Doc:
                     var src = (GadocDto)entity;
-                    var target = MyGaDocs.FirstOrDefault(x => x.Rowguid == src.Rowguid);
+                    var target = CurrentDocuments.FirstOrDefault(x => x.Rowguid == src.Rowguid);
                     if (target != null) CommitDocDraft(target, src);
                     break;
                     //case EntityLevel.Gf2:
@@ -53,9 +53,9 @@ namespace GxTie.Components.Pdocs
             switch (level)
             {
                 case EntityLevel.Doc:
-                    var idxp = MyGaDocs.FindIndex(x => x.Rowguid == rowguid);
+                    var idxp = CurrentDocuments.FindIndex(x => x.Rowguid == rowguid);
                     if (idxp >= 0)
-                        MyGaDocs[idxp] = DeepClone(_edDocOriginals[rowguid]);
+                        CurrentDocuments[idxp] = DeepClone(_edDocOriginals[rowguid]);
                     draftDoc = null;
                     break;
                     //case EntityLevel.Gt2:

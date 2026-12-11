@@ -4,25 +4,26 @@
 
 @using System.Linq.Expressions
 @using GxShared.GxDtos
+@using GxShared.InDtos
 @using GxShared.Others
 @using GxShared.Sess
 @using GxShared.Helpers
 @using GxShared.Helpers.CrudHelpers
+@using GxShared.Cols
 @using GxShared.Cols.Models
 @using GxOdShared.GxGuards
 @using GxTie.Components.Paccu.Rtper
 @using GxTie.Components.Paccu.Dwnmd
 @using GxTie.Components.Uifrags
 @using GxTie.Components.PfrmHelper
-@using GxTie.Components.Cols
-@using GxTie.Components.Pdocs
 @using GxTie.Services
 @using Simple.OData.Client
-@using GxTie.Components.Apcomp
+@using GxTie.Components.PDocs
+
 
 @inject RendAgres _rendAgres
-@inject ColumnFormValidator _colValidator
 @inject ColumnPreferencesClient _prefReader
+@inject ColumnFormValidator _colValidator
 @inject IHttpClientFactory _clientFactory
 @inject IClientMatriculeOrdreService _mordService
 
@@ -39,16 +40,38 @@
 <p> @curOrga?.Sigle - @curOrga?.Raison </p>
 @if (curTiw != null && curOrga != null && isModalVisible)
 {
-    <DownTie IsVisible="@isModalVisible"
+   @*<DownTie IsVisible="@isModalVisible"
                IsVisibleChanged="@OnModalVisibilityChanged"
                Title="Chargement des documents"
+
                UploadCtx="@uploadCtx"
                Idorg="@curOrga.Idorg"
                EntyTiw="@EditTiw"
                EntyTie="null"
                LsmVars="@LsVars"
                Oparent="1">
-    </DownTie>
+    </DownTie> *@
+    @if (curOrga != null && isModalVisible == true && !string.IsNullOrEmpty(curTiw?.Zmatri))
+    {
+        <GadocEntryForm OwnerContext="@(new GadocOwnerContext
+                        {
+                            Destination = GadocDestination.CandidatePerson,
+                            InIdorg = curOrga.Idorg,
+                            OwnerId = curTiw.Id,
+                            AffiliateType = 0,
+                            DocStyps = @DocStyps,
+                            LsEtas = @LsEtas
+                        })"
+                        IsVisible="@isModalVisible"
+                        IsVisibleChanged="@OnModalVisibilityChanged"
+                        Title="Documents demandes">
+        </GadocEntryForm>
+        @* CurrentUserId = "@_UserId"
+                                                                 _guard = "@_guard"
+                                                                 @bind - NbChanges = "_nbChanges" > *@
+        @* <Gstadr @bind-NbChanges="_nbChanges" curOrga="@curOrga" _guard="@Guard"
+                                            EnsTbls="@ensTbls" Actx="@Actx" /> *@
+    }
 }
 
 <div class="my-container">
@@ -63,181 +86,173 @@
     <AuthorizeView>
         <Authorized Context="authtiwcontext">
             <div class="d-flex align-items-center gap-2">
-                @if (GtieMode == GridMode.TiersAdding || GtieMode == GridMode.TiersEditing)
-                {
-                    <Button Color="ButtonColor.Success"
+                <label>statut </label>
+                <InputSelect 
+                             @bind-Value="IMyStat">
+                    <option value="0">?statut</option>
+                    @foreach (var sta in tbStatus.TbItems ?? Enumerable.Empty<Gtvar>())
+                    {
+                        <option value="@sta.Tref">@sta.Liba</option>
+                    }
+                </InputSelect>
+            </div>
+            @if (IMyStat != 0)
+            {
+                <div class="d-flex align-items-center gap-2">
+                    @if (GtieMode == GridMode.TiersAdding || GtieMode == GridMode.TiersEditing)
+                    {
+                        <Button Color="ButtonColor.Success"
                         Size="ButtonSize.Small"
                         Class="px-2 py-1 small-btn"
                         @onclick="() => ConfirmPerson(curTiw)">
                             ✅ Confirm
-                    </Button>
-                    <Button Color="ButtonColor.Secondary"
+                        </Button>
+                        <Button Color="ButtonColor.Secondary"
                         Size="ButtonSize.Small"
                         Class="px-2 py-1 small-btn"
                         @onclick="() => CancelPerson(curTiw)">
                             ❌ Cancel
-                    </Button>
-                    <Button Color="ButtonColor.Info"
+                        </Button>
+                        <Button Color="ButtonColor.Info"
                         Size="ButtonSize.Small"
                         Class="px-2 py-1 small-btn"
                         @onclick="ShowModal">
                             pièce(s)
-                    </Button>
-                }
-            </div>
-            <div class="container">
-                <Tabs @ref="tiwTbRef">
-                    <Tab Title="Candidature" Name="CandTab" onClick="() => OnTabChanged(1)">
-                        <Content>
+                        </Button>
+                    }
+                </div>
+                <div class="container">
+                    <Tabs @ref="tiwTbRef">
+                        <Tab Title="Candidature" Name="CandTab" onClick="() => OnTabChanged(1)">
+                            <Content>
                                 <EditForm Context="invform" Model="curTiw">
                                     <DataAnnotationsValidator />
                                     <ValidationSummary />
                                     <!-- Explicit immatriculation "> first -->
                                     <RegistrationInput Sorga="@Sorga"
-                                        Ugpe="@Ugpe"
-                                        Sgpe="@Sgpe"
-                                        Saffilia="@Saffilia"
-                                        IsProvisional="true"
-                                        VientDe="1"
-                                        AjtState="@(GtieMode == GridMode.TiersAdding)"
-                                        OnAddNewTiw="StartTiwNew"
-                                        GenerationMode="MatriculeGenerationMode.Local"
-                                        @bind-Value="Zmatri"
-                                        IsBusy="@IsBusy"
-                                        ValidChanged="OnZmatriValidChanged" />
+                                    Ugpe="@Ugpe"
+                                    Sgpe="@Sgpe"
+                                    Saffilia="@Saffilia"
+                                    IsProvisional="true"
+                                    VientDe="1"
+                                    AjtState="@(GtieMode == GridMode.TiersAdding)"
+                                    OnAddNewTiw="StartTiwNew"
+                                    GenerationMode="MatriculeGenerationMode.Local"
+                                    @bind-Value="Zmatri"
+                                    IsBusy="@IsBusy"
+                                    ValidChanged="OnZmatriValidChanged" />
+
                                     <PTiwGdHelper Idorg="@curOrga.Idorg" Entity="@curTiw"
-                                        Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
-                                        PrefReader="@_prefReader"
-                                        IsEditing="@IsTiwEditing(curTiw)"
-                                        ConfState="@ConfState"
-                                        EnsTbls="@ensTbls"
-                                        EnsAtrs="@EnsAtrs"
-                                        EnsVars="@EnsVars"
-                                        Ugpe="@Ugpe"
-                                        Efrm="@FormEfrm"
-                                        OnConfirm="@ConfirmPerson"  
-                                        OnCancel="@CancelPerson"
-                                        WflItems="@WflItems"
-                                        curWfl="@curWfl"
-                                        ChildBusy="@ChildBusy"
-                                        IsEditingFn="@(a => IsWflEditing(a))"
-                                        GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
-                                        OnStartEditWfl="@StartEditWfl"
-                                        OnConfirmWfl="@ConfirmWfl"
-                                        OnCancelWfl="@CancelWfl"
-                                        OnDeleteWfl="@(a => StartRowDelete(EntityLevel.Wfl, a.Rowguid))"
-                                        GroupOptions="@ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList()"
-                                        SelectedGroup="@IMyGAfl"
-                                        ChldMatri="@ChldMatri"
-                                        SelectedGroupChanged="@(v => IMyGAfl = v)"
-                                        OnAddChild="@AddChild" />
+                                    Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
+                                    PrefReader="@_prefReader"
+                                    IsEditing="@IsTiwEditing(curTiw)"
+                                    ConfState="@ConfState"
+                                    EnsTbls="@ensTbls"
+                                    EnsAtrs="@EnsAtrs"
+                                    EnsVars="@EnsVars"
+                                    LsEtas="@LsEtas"
+                                    DocStyps="@DocStyps"
+                                    Ugpe="@Ugpe"
+                                    Efrm="@FormEfrm"
+                                    OnConfirm="@ConfirmPerson"  
+                                    OnCancel="@CancelPerson"
+                                    WflItems="@WflItems"
+                                    curWfl="@curWfl"
+                                    ChildBusy="@ChildBusy"
+                                    IsEditingFn="@(a => IsWflEditing(a))"
+                                    GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
+                                    OnStartEditWfl="@StartEditWfl"
+                                    OnConfirmWfl="@ConfirmWfl"
+                                    OnCancelWfl="@CancelWfl"
+                                    OnDeleteWfl="@(a => StartRowDelete(EntityLevel.Wfl, a.Rowguid))"
+                                    GroupOptions="@ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList()"
+                                    SelectedGroup="@IMyGAfl"
+                                    ChldMatri="@ChldMatri"
+                                    SelectedGroupChanged="@(v => IMyGAfl = v)"
+                                    OnAddChild="@AddChild" />
                                 </EditForm>
-                        </Content>
-                    </Tab>
-                    <Tab Title="Adresses" Name="AdrTab" onClick="() => OnTabChanged(2)">
-                        <Content>
-                                @if (curOrga != null && canOpenAdres && !string.IsNullOrEmpty(curTiw?.Zmatri))
-                                { 
-                                    <GadocEntryForm OwnerContext="@(new GadocOwnerContext
-                                                                            {
-                                                                                Destination = GadocDestination.Institution,
-                                                                                OwnerId = curOrga.Idorg,
-                                                                                AffiliateType = 0
-                                                                            })"
-                                                                            curOrga="@curOrga"
-                                                                            Gadocs="@curPerGadocs"
-                                                                            _InODaClient="@_InODaClient"
-                                                                            Configurations="@DocGsgfixes"
-                                                                            LsFixes="@LsFixes"
-                                                                            CurrentUserId="@_UserId"
-                                                                            _guard="@_guard"
-                                                                            @bind-NbChanges="_nbChanges">
-                                                            </GadocEntryForm>
-                                    @* <Gstadr @bind-NbChanges="_nbChanges" curOrga="@curOrga" _guard="@Guard"
-                                            EnsTbls="@ensTbls" Actx="@Actx" /> *@
-                                }
-                            @* </div> *@
-                        </Content>
-                    </Tab>
-                    <Tab Title="Vérification" Name="VerfTab" onClick="() => OnTabChanged(3)">
-                        <Content>
-                            @if (canbeVerified)
-                            {
-                                <div class="container row">
-                                    <Grid TItem="TiewelDto" Data="@WaitingTiewels" AllowSelection="true"
-                                          SelectionMode="GridSelectionMode.Multiple" Responsive="true">
-                                        <GridColumns>
-                                            <GridColumn TItem="TiewelDto" HeaderText="No">
-                                                <ChildContent Context="item">
-                                                    <span>@(item.Xedt1 == -1 ? item?.Iui : (item?.Iui == 0 ? item?.Iele : item?.Iui))</span>
-                                                </ChildContent>
-                                            </GridColumn>
-                                            <GridColumn TItem="TiewelDto" HeaderText="Dossier">
-                                                <ChildContent Context="item">@item.Zmatri</ChildContent>
-                                            </GridColumn>
-                                            <GridColumn TItem="TiewelDto" HeaderText="Nom">
-                                                <ChildContent Context="item">@item.Nom</ChildContent>
-                                            </GridColumn>
-                                            <GridColumn TItem="TiewelDto" HeaderText="Pnom">
-                                                <ChildContent Context="item">@item.Pnom</ChildContent>
-                                            </GridColumn>
-                                            <GridColumn TItem="TiewelDto" HeaderText="etat" IsVisible="true">
-                                                <ChildContent Context="item">
-                                                    <InputSelect @bind-Value="item.Eta" disabled="true">
-                                                        <option class="jchx" value=0>?choisir</option>
-                                                        @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                        {
-                                                            <option value=@tob.Elea>@tob.Liba</option>
-                                                        }
-                                                    </InputSelect>
-                                                </ChildContent>
-                                            </GridColumn>
-                                            <GridColumn TItem="TiewelDto" HeaderText="Edit" Filterable="false" Class="xcol2 actions-col">
-                                                <ChildContent Context="item">
-                                                    <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
-                                                            @onclick="() => AllEdits(EntityLevel.Tiw, item)">
-                                                        Edit
-                                                    </Button>
-                                                </ChildContent>
-                                            </GridColumn>
-                                            <GridColumn TItem="TiewelDto"
-                                                        HeaderText="Vue"
-                                                        Filterable="false"
-                                                        Class="xcol2 actions-col">
-                                                <ChildContent Context="item">
-                                                    @if (item.Id > 0)
-                                                    {
-                                                        <Button Color="ButtonColor.Secondary"
-                                                                Size="ButtonSize.Small"
-                                                                @onclick="() => VueDetails(EntityLevel.Tiw, item)">
-                                                            Vue
+                            </Content>
+                        </Tab>
+                        <Tab Title="Vérification" Name="VerfTab" onClick="() => OnTabChanged(3)">
+                            <Content>
+                                @if (canbeVerified)
+                                {
+                                    <div class="container row">
+                                        <Grid TItem="TiewelDto" Data="@WaitingTiewels" AllowSelection="true"
+                                        SelectionMode="GridSelectionMode.Multiple" Responsive="true">
+                                            <GridColumns>
+                                                <GridColumn TItem="TiewelDto" HeaderText="No">
+                                                    <ChildContent Context="item">
+                                                        <span>@(item.Xedt1 == -1 ? item?.Iui : (item?.Iui == 0 ? item?.Iele : item?.Iui))</span>
+                                                    </ChildContent>
+                                                </GridColumn>
+                                                <GridColumn TItem="TiewelDto" HeaderText="Dossier">
+                                                    <ChildContent Context="item">@item.Zmatri</ChildContent>
+                                                </GridColumn>
+                                                <GridColumn TItem="TiewelDto" HeaderText="Nom">
+                                                    <ChildContent Context="item">@item.Nom</ChildContent>
+                                                </GridColumn>
+                                                <GridColumn TItem="TiewelDto" HeaderText="Pnom">
+                                                    <ChildContent Context="item">@item.Pnom</ChildContent>
+                                                </GridColumn>
+                                                <GridColumn TItem="TiewelDto" HeaderText="etat" IsVisible="true">
+                                                    <ChildContent Context="item">
+                                                        <InputSelect @bind-Value="item.Eta" disabled="true">
+                                                            <option class="jchx" value=0>?choisir</option>
+                                                            @foreach (var tob in LsEtas)
+                                                            {
+                                                                <option value=@tob.Elea>@tob.Liba</option>
+                                                            }
+                                                        </InputSelect>
+                                                    </ChildContent>
+                                                </GridColumn>
+                                                <GridColumn TItem="TiewelDto" HeaderText="Edit" Filterable="false" Class="xcol2 actions-col">
+                                                    <ChildContent Context="item">
+                                                        <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
+                                                        @onclick="() => AllEdits(EntityLevel.Tiw, item)">
+                                                            Edit
                                                         </Button>
-                                                    }
-                                                </ChildContent>
-                                            </GridColumn>
-                                        </GridColumns>
-                                    </Grid>
-                                </div>
-                            }
-                        </Content>
-                    </Tab>
-                    <Tab Title="EnAttente" Name="Atttab" onClick="() => OnTabChanged(4)">
-                        <Content>
-                            Tiewel Onlne en attente verification
-                        </Content>
-                    </Tab>
-                    <Tab Title="Récépissé" Name="RecpTab" onClick="() => OnTabChanged(5)">
-                        <Content>
-                            <span>Recepisse</span>
-                            <RtW11Fic curOrga="@curOrga"
+                                                    </ChildContent>
+                                                </GridColumn>
+                                                <GridColumn TItem="TiewelDto"
+                                                HeaderText="Vue"
+                                                Filterable="false"
+                                                Class="xcol2 actions-col">
+                                                    <ChildContent Context="item">
+                                                        @if (item.Id > 0)
+                                                        {
+                                                            <Button Color="ButtonColor.Secondary"
+                                                            Size="ButtonSize.Small"
+                                                            @onclick="() => VueDetails(EntityLevel.Tiw, item)">
+                                                                Vue
+                                                            </Button>
+                                                        }
+                                                    </ChildContent>
+                                                </GridColumn>
+                                            </GridColumns>
+                                        </Grid>
+                                    </div>
+                                }
+                            </Content>
+                        </Tab>
+                        <Tab Title="EnAttente" Name="Atttab" onClick="() => OnTabChanged(4)">
+                            <Content>
+                                Tiewel Onlne en attente verification
+                            </Content>
+                        </Tab>
+                        <Tab Title="Récépissé" Name="RecpTab" onClick="() => OnTabChanged(5)">
+                            <Content>
+                                <span>Recepisse</span>
+                                <RtW11Fic curOrga="@curOrga"
                                 _InODaClient="@_InODaClient"
                                 toChild="@toChild"
                                 curTiw="@curTiw">
-                            </RtW11Fic>
-                        </Content>
-                    </Tab>
-                </Tabs>
-            </div>
+                                </RtW11Fic>
+                            </Content>
+                        </Tab>
+                    </Tabs>
+                </div>
+            }
         </Authorized>
     </AuthorizeView>
 }
@@ -263,8 +278,8 @@
     [Parameter] public string _UserId { get; set; }
     [Parameter] public int toMenu { get; set; }
     [Parameter] public List<Gtabl> ensTbls { get; set; }
-    [Parameter] public List<GadocDto> curPerGadocs { get; set; } = new();
-    [Parameter] public List<GsgfixDto> DocGsgfixes { get; set; } = new();  
+    //[Parameter] public List<GadocDto> curPerGadocs { get; set; } = new();
+    //[Parameter] public List<GsgfixDto> DocGsgfixes { get; set; } = new();  
     //[Parameter] public List<Gpatr> EnsAtrs { get; set; } = new();
     //[Parameter] public List<Gpcat> EnsCats { get; set; } = new();
     [Parameter] public IPendingChangesGuard _guard { get; set; }
@@ -273,7 +288,7 @@
     [Parameter] public EventCallback<int> NbChangesChanged { get; set; }
 
     //docs
-    private GadocDownModal downloadModal = default!;
+    //private GadocDownModal downloadModal = default!;
     public List<GadocDto> MyGaDocs => DocItems;
     private Dictionary<Guid, GadocDto> _edDocOriginals = new();
     private Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
@@ -285,10 +300,15 @@
 
     private List<Gplan> LsPlans = new();
     private List<Gpfixe> LsFixes = new();
+    private List<Gpfixe> LsEtas = new();
     private List<Gpvar> LsVars = new();
+    private List<Gpdivh> LsDivs = new();
 
     private List<Gpvar> GpeAfls = new();
     private List<Gpvar> ChldAfls = new();
+
+    public List<GsgfixDto> DocStyps { get; set; } = new ();
+    //public List<GsgfixDto> TiwStyps { get; set; } = new();
     //editing workflow
     private const int FormEfrm = 1;
     //adding and editing workflow
@@ -304,7 +324,7 @@
     private Olnebag _olneBag = new();
     public List<Gpatr> EnsAtrs = new();
     public List<Gpvar> EnsVars = new();
-    public List<Gpcat> EnsCats = new();
+    //public List<Gpcat> EnsCats = new();
     //private bool isOpenAdres = false;
     private bool isTiwValidate = false;
 
@@ -313,6 +333,7 @@
     private bool AllowMultipleEdits { get; set; } = false;
 
     private int IMyGAfl = 0;
+    private int IMyStat = 0;
     private int refTab = 1;
     private string UserId = "";
     private Tabs tiwTbRef = default!;
@@ -342,30 +363,35 @@
     //     return copy;
     // })
     // .ToList();
+
     private TiewelDto curTiw = new();
     private TiewelDto EditTiw => EditTarget(EntityLevel.Tiw, curTiw);
 
     private TiwaflDto curWfl = new();
     private TiwaflDto EditWfl => EditTarget(EntityLevel.Wfl, curWfl);
 
+    //private Gtabl tbStatus => ensTbls.FirstOrDefault(ut => ut.Pref == 41 && ut.Tref == 41) ?? new();
+    //private List<Gtvar> tbita => tbStatus.TbItems.Where(ut => ut.Pref == 41 && ut.Tgpe == Ugpe).ToList() ?? new();
+    //private List<Gtvar> StatItems = new();
+    private Gtabl tbStatus = new() { TbItems = [] };
     private string? Zmatri { get; set; }
     public AdrContext Actx { get; set; }
-    public UplCxtDto uploadCtx { get; set; } = new();
+    public UpldCtx uploadCtx { get; set; } = new();
 
 
     private int _nbChanges = 0;
 
     private List<TiewelDto> WaitingTiewels => TiwItems.Where(tw => tw.Xadd1 != -1).ToList();
     private bool canbeVerified => WaitingTiewels.Any();
-    private bool canOpenAdres = false;
+    //private bool canOpenAdres = false;
     //private List<TiwaflDto> WflItems => curTiw.Tiwafls.ToList();
 
     protected override async Task OnInitializedAsync()
     {
-        isLoading = false;
+        isLoading = true;
         try
         {
-            _dftClient = _clientFactory.CreateClient("AUTHClient");
+            _dftClient = _clientFactory.CreateClient("AuthClient");
             if (toChild == null || curOrga == null)
             {
                 Console.WriteLine("Missing parent data");
@@ -374,16 +400,19 @@
             LsFixes = toChild.LsFixes;
             LsVars = toChild.LsVars;
             LsPlans = toChild.LsPlans;
+            LsDivs = toChild.LsDivs;
             //Ityp:options Oui/Non
             GpeAfls = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
             ChldAfls = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 6 && uv.Ityp == 1 && uv.Elea != 0).ToList();
 
-            Console.WriteLine("✅ LoadOrgaVariabs done");
+            LsEtas = LsFixes.Where(xf => xf.Gvars == 32 && xf.Itb == 1 && xf.Elea != 0).ToList();
+            Console.WriteLine($"✅ LoadOrgaVariabs done {LsEtas.Count}");
             //limites
             _lgcdu = curOrga.Lftrub ?? 3;
             _lgfmt = curOrga.Ftrub ?? "";
             Console.WriteLine($"lsplans {LsPlans.Count} IS NULL");
-
+            
+            //Console.WriteLine($"STATUS CHILDREN : grpe 1 {Ugpe} et statut {tbStatus.Liba} et {tbStatus.TbItems?.Count}");
             //InitializeMyDaPlans();
             //InitializeMyDaRubs();  // If you have this
             //InitializeMyDaFmts();
@@ -399,10 +428,10 @@
             var bgresponse = await _dftClient.GetFromJsonAsync<Olnebag>($"lgauth/olnebag/{myIdorg}/{Ugpe}");
             if (bgresponse != null)
             {
-                Console.WriteLine($"✅ Olnebag loaded: {bgresponse.Natrs.Count} attributes, {bgresponse.Ncats.Count} categories");
+                Console.WriteLine($"✅ Olnebag loaded: {bgresponse.Natrs.Count} attributes");
                 _olneBag = bgresponse;
                 EnsAtrs = _olneBag.Natrs;
-                EnsCats = _olneBag.Ncats;
+                //EnsCats = _olneBag.Ncats;
                 EnsVars = _olneBag.Nvars;
             }
             else
@@ -413,7 +442,7 @@
             //statItems 
             //var gpeTbls
 
-            BuildHierarchy();
+            //BuildHierarchy();
             //atrTitle = "Saisie";
         }
         catch (Exception ex)
@@ -423,7 +452,8 @@
             Imessage = $"Erreur chargement: {ex.Message}";
         }
         finally
-        {            isLoading = false;
+        {            
+            isLoading = false;
             StateHasChanged();
         }
         isLoading = false;
@@ -432,6 +462,10 @@
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
+        //var tblstat = ensTbls?.FirstOrDefault(tb => tb.Pref == 41 && tb.Tenr == 1) ?? new();
+        //StatItems = tblstat.TbItems.ToList() ?? new();
+        tbStatus = ensTbls.FirstOrDefault(ut => ut.Pref == 41 && ut.Tenr == 1) ?? new();
+        //Console.WriteLine($"STATUS ITEMS Nb. {StatItems.Count}");
         Sorga = curOrga?.Idorg.ToString() ?? "";
         Saffilia = "T";
 
@@ -444,43 +478,32 @@
             5 => "5PA",
             _ => "1CB"
         };
+        var ityp = (int)GadocDestination.CandidatePerson;
+        DocStyps = curOrga?.Gsgfixes.Where(uf => uf.Gvars == 3).ToList() ?? new(); //&& uf.Totyp == ityp).ToList();
     }
 
     //protected override void SubscribeToGuard() { }
 
 
     //build hierarchy
-    private void BuildHierarchy()
-    {
-        var lookup = EnsCats.ToDictionary(c => c.Id);
+    // private void BuildHierarchy()
+    // {
+    //     var lookup = EnsCats.ToDictionary(c => c.Id);
 
-        foreach (var cat in EnsCats)
-        {
-            if (cat.Pid != null && lookup.TryGetValue(cat.Pid.Value, out var parent))
-            {
-                cat.Parent = parent;
-                parent.Children.Add(cat);
-            }
-        }
-    }
+    //     foreach (var cat in EnsCats)
+    //     {
+    //         if (cat.Pid != null && lookup.TryGetValue(cat.Pid.Value, out var parent))
+    //         {
+    //             cat.Parent = parent;
+    //             parent.Children.Add(cat);
+    //         }
+    //     }
+    // }
 
     private void OnTabChanged(int tabIndex)
     {
         refTab = tabIndex;
-        canOpenAdres = false;
-        if (refTab == 2 && curOrga != null)
-        {
-            Actx = new() 
-            { 
-                Agpe = Ugpe, //1cble 
-                Orig = 1, //enreg1tw2tie..9orga
-                Itie = 0, 
-                Itiw = curTiw.Id, 
-                Iefl = 0, 
-                Iwfl = 0 
-            };
-            canOpenAdres = true;
-        }
+        
     }
 
     private async Task StartTiwNew(string? matricule)
@@ -654,9 +677,10 @@
             items.Add((EntityLevel.Tiw, ColumnContexts.Person(Ugpe), tiw,
                        Who(tiw.Nom, tiw.Pnom, "Personne")));
 
+        //var problems = await _colValidator.ValidateManyAsync(
+        //    curOrga.Idorg, items.Select(i => (i.Ctx, i.Model, i.Title)));
         var problems = await _colValidator.ValidateManyAsync(
-            curOrga.Idorg, items.Select(i => (i.Ctx, i.Model, i.Title)));
-
+            _prefReader, curOrga.Idorg, items.Select(i => (i.Ctx, i.Model, i.Title)));   // OlneInsc: InIdorg
         // Business rules (minimum lengths...). Skipped if you don't override Validate(level, entity).
         foreach (var (level, _, model, title) in items)
             if (!Validate(level, model))
@@ -788,6 +812,26 @@
     //     }
     // }
 
-    private void ShowModal() => isModalVisible = true;
+    private void ShowModal() 
+    {
+        if (isModalVisible == false)
+        {
+            if (curOrga != null)
+            {
+                Actx = new() 
+                { 
+                    Agpe = Ugpe, //1cble 
+                    Orig = 1, //enreg1tw2tie..9orga
+                    Itie = 0, 
+                    Itiw = curTiw.Id, 
+                    Iefl = 0, 
+                    Iwfl = 0 
+                };
+                isModalVisible = true;
+            }
+        } else {
+            isModalVisible = false;
+        }
+    }
     private Task OnModalVisibilityChanged(bool isVisible) { isModalVisible = isVisible; return Task.CompletedTask; }
 }

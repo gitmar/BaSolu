@@ -24,8 +24,8 @@
 @using GxShared.Helpers
 @using GxShared.Helpers.CrudHelpers
 @using GxPilo.StaticHelpers
+@using GxShared.Cols
 @using GxPilo.Services
-@using GxPilo.Services.Cols
 @using GxPilo.Components
 @using GxPilo.Components.Rtdocs
 @using GxPilo.Components.Atabls
@@ -395,7 +395,7 @@ else if (edOrgContext != null && curOrga != null)
 
                                                     </td>
                                                 </tr>
-                                                @if (isOpenAdres)
+                                                @if (canOpenAdres)
                                                 {
                                                     <tr>
                                                         <td colspan="2">
@@ -406,7 +406,6 @@ else if (edOrgContext != null && curOrga != null)
                                                                                 AffiliateType = 0
                                                                             })"
                                                                             curOrga="@curOrga"
-                                                                            Gadocs="@currentOrgaGadocs"
                                                                             _InODaClient="@_MyODaClient"
                                                                             Configurations="@DocGsgfixes"
                                                                             LsFixes="@LsFixes"
@@ -733,7 +732,7 @@ else if (edOrgContext != null && curOrga != null)
                                                         </div>
                                                     </div>
                                                     <!-- Filiation affilies -->
-                                                    @if (selectedGfix.Totyp == 1) //only
+                                                    @if (selectedGfix.Totyp == 1 || selectedGfix.Totyp == 2) //only
                                                     {
                                                         <div class="row mt-2">
                                                             <div class="col-md-1"></div>
@@ -1035,7 +1034,7 @@ else if (edOrgContext != null && curOrga != null)
 
     //docs management
     //public GadocOwnerContext GadocOrgaContext = new();
-    public List<GadocDto> currentOrgaGadocs = new();
+    // public List<GadocDto> currentOrgaGadocs = new();
     public List<GsgfixDto> DocGsgfixes = new();
     //public List<GsgfixDto> currentGdocConfigs = new();
     //public List<GsgfixDto> DocumentTypes = new();
@@ -1151,7 +1150,7 @@ else if (edOrgContext != null && curOrga != null)
     Guid? EdAflRowguid = null;
     GsgfixDto? draftAfl = null;
     private bool isEdingAfl = false;
-    private bool isOpenAdres = false;
+    private bool canOpenAdres = false;
     private bool vueFiche = false;
     private AdrContext? Actx = null;
     //bool isDelingTfl = false;
@@ -1262,14 +1261,14 @@ else if (edOrgContext != null && curOrga != null)
         //itb = 5
         MyDaApts = orgFixes.Where(uf => uf.Gvars == 5 && uf.Itb == 5 && uf.Atyp == 1 && uf.Elea != 0).OrderBy(uo => uo.Elea).ToList();
         //itb = 6
-        MyDaAfls = orgFixes.Where(uf => uf.Gvars == 5 && uf.Itb == 6 && uf.Atyp == 1 && uf.Elea != 0).OrderBy(uo => uo.Elea).ToList();
+        MyDaAfls = orgFixes.Where(uf => uf.Gvars == 5 && uf.Itb == 6 && (uf.Atyp == 1 || uf.Atyp == 2) && uf.Elea != 0).OrderBy(uo => uo.Elea).ToList();
         //Immatriculation
         MyDaImats = orgFixes
                     .Where(uv => uv.Gvars == 9 && uv.Elea != 0)
                     .ToList();
         Segments = MyDaImats;
         //docs  
-        DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3).ToList();
+        DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList();
        
         _docCtx.Dfor = -1; //orga
         _docCtx.Did = curOrga.Idorg; //orga id
@@ -1319,7 +1318,6 @@ else if (edOrgContext != null && curOrga != null)
             curOrga = await _MyODaClient
                 .For<GxorgaDto>("Gxorgas")
                 .Key(key)
-                .Expand(o => o.Gsadrs)
                 //.Expand("Gsadrs")
                 //.Select("Idorg,RowGuid,Raison")
                 .FindEntryAsync();
@@ -1335,12 +1333,6 @@ else if (edOrgContext != null && curOrga != null)
                 .Filter(f => f.Idorg == key && (f.Gvars == 3 || f.Gvars == 5 || f.Gvars == 9 || f.Gvars == 21))
                 .FindEntriesAsync();
             orgFixes = msgs.ToList();
-            // documents database
-            var mydocs = await _MyODaClient
-                .For<GadocDto>("Gadocs")
-                .Filter(f => f.Idorg == key)
-                .FindEntriesAsync();
-            currentOrgaGadocs = mydocs.ToList();
             Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
         }
         catch (Exception ex)
@@ -1456,13 +1448,13 @@ else if (edOrgContext != null && curOrga != null)
         Actx.Itiw = 0;
         Actx.Iefl = 0;
         Actx.Iwfl = 0;
-        if (isOpenAdres)
+        if (canOpenAdres)
         {
-            isOpenAdres = false;
+            canOpenAdres = false;
         }
         else
         {
-            isOpenAdres = true;
+            canOpenAdres = true;
         }
     }
     private async Task VaOpenFiche()

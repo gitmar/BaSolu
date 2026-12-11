@@ -1,0 +1,103 @@
+﻿@inherits ColDrivenComponentBase
+
+@using GxShared.Cols.Models
+@using GxShared.Sess
+@using GxShared.Helpers
+@using GxTie.Components.PCols
+@using GxTie.Components.FrmHelper
+
+<h3>ColDrivenTable</h3>
+
+@if (IsLoading)
+{
+    <p class="no-print"><em>Chargement...</em></p>
+}
+else if (LoadError is not null)
+{
+    <div class="alert alert-danger py-1 no-print">
+        @LoadError
+    </div>
+}
+else if (Cols.Count == 0)
+{
+    <div class="alert alert-warning py-1 no-print">
+        Aucune colonne imprimable pour @PColCtx.Efrm / @PColCtx.Styp.
+    </div>
+}
+else
+{
+    <table class="print-table">
+        <thead>
+            <tr>
+                @foreach (var c in Cols)
+                {
+                    <th class="@(c.Atyp == ColAtyp.Number ? "num" : null)">
+                        @LabelOf(c)
+                    </th>
+                }
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var row in Rows)
+            {
+                <tr>
+                    @foreach (var c in Cols)
+                    {
+                        <td class="@(c.Atyp == ColAtyp.Number ? "num" : null)">
+                            @ColumnValueFormatter.Format(c, row, EnsTbls)
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+}
+
+@code
+{
+    [Parameter, EditorRequired]
+    public IEnumerable<object> Rows { get; set; } = Array.Empty<object>();
+
+    [Parameter, EditorRequired]
+    public List<Gtabl> EnsTbls { get; set; } = new();
+
+    [Parameter] public int Ugpe { get; set; } = 0;
+
+    private List<LSelCol> _cols = [];
+
+    private IReadOnlyList<LSelCol> Cols => _cols;
+
+    private (int, int, int, int)? _viewKey;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await EnsureColumnsLoadedAsync();
+        var key = (
+            PColCtx.Totyp,
+            PColCtx.Efrm,
+            PColCtx.Styp,
+            PColCtx.Stat
+        );
+        if (_viewKey == key)
+            return;
+        _viewKey = key;
+        var dto = ColumnContexts.DtoTypeOf(PColCtx);
+        _cols = dto is null
+            ? []
+            : LoadedColumns
+                .Where(c => c.IsVisible &&
+                            ModelProps.Find(dto, c.ColName) is not null)
+                .OrderBy(c => c.Col)
+                .ThenBy(c => c.ColNo)
+                .ToList();
+    }
+
+    private static string LabelOf(LSelCol c)
+        => !string.IsNullOrWhiteSpace(c.Ulabel)
+            ? c.Ulabel
+            : !string.IsNullOrWhiteSpace(c.Olabel)
+                ? c.Olabel
+                : c.ColName;
+}
