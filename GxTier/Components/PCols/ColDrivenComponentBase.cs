@@ -40,6 +40,7 @@ namespace GxTie.Components.PCols
             _loadedKey = key;
 
             await LoadColumnsAsync($"{key}");
+            Console.WriteLine($"COLUMNS CHARGEES {LoadedColumns.Count}");
         }
 
         protected async Task LoadColumnsAsync(string key)

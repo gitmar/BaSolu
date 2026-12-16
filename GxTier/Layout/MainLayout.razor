@@ -200,7 +200,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Console.WriteLine("[MainLayout] 1. Initialization started");
+        //Console.WriteLine("[MainLayout] 1. Initialization started");
 
         canAdminLog = false;
         isLoading = false;
@@ -208,38 +208,38 @@ else
         _apiClient = _httpClientFactory.CreateClient("AuthClient");
         _appState.OnChange += StateHasChanged;
 
-        Console.WriteLine("[MainLayout] 2. Before reading local storage");
+        //Console.WriteLine("[MainLayout] 2. Before reading local storage");
 
         try
         {
             var token = await _localStorage.GetItemAsync<string>("blazToken");
 
-            Console.WriteLine(
-                $"[MainLayout] 3. Local storage returned. Token exists: {!string.IsNullOrWhiteSpace(token)}");
+            //Console.WriteLine(
+            //    $"[MainLayout] 3. Local storage returned. Token exists: {!string.IsNullOrWhiteSpace(token)}");
 
             if (string.IsNullOrWhiteSpace(token))
             {
-                Console.WriteLine("[MainLayout] No token found — skipping session sync.");
+                //Console.WriteLine("[MainLayout] No token found — skipping session sync.");
                 _layoutReady = true;
                 return;
             }
 
-            Console.WriteLine("[MainLayout] 4. Before SessionContext.InitializeAsync");
+            //Console.WriteLine("[MainLayout] 4. Before SessionContext.InitializeAsync");
 
             await _sessionContext.InitializeAsync();
 
-            Console.WriteLine("[MainLayout] 5. SessionContext initialized");
+            //Console.WriteLine("[MainLayout] 5. SessionContext initialized");
 
             var authState = await _authProvider.GetAuthenticationStateAsync();
 
-            Console.WriteLine("[MainLayout] 6. Authentication state retrieved");
+            //Console.WriteLine("[MainLayout] 6. Authentication state retrieved");
 
             authUser = authState.User;
             isAuthenticated = authUser.Identity?.IsAuthenticated ?? false;
 
             if (!isAuthenticated)
             {
-                Console.WriteLine("[MainLayout] Authentication failed");
+                //Console.WriteLine("[MainLayout] Authentication failed");
                 await _authProvider.NotifyUserLogout();
             }
             else
@@ -249,7 +249,7 @@ else
                     authUser.IsInRole("Admin") ||
                     authUser.IsInRole("Developper");
 
-                Console.WriteLine("[MainLayout] Authentication succeeded");
+                //Console.WriteLine("[MainLayout] Authentication succeeded");
             }
 
             _authStateChangedHandler = task =>
@@ -259,7 +259,7 @@ else
 
             _authProvider.AuthenticationStateChanged += _authStateChangedHandler;
 
-            Console.WriteLine("[MainLayout] 7. Initialization completed");
+            //Console.WriteLine("[MainLayout] 7. Initialization completed");
         }
         catch (Exception ex)
         {
@@ -270,7 +270,7 @@ else
             _layoutReady = true;
             isLoading = false;
 
-            Console.WriteLine("[MainLayout] Initialization finished");
+            //Console.WriteLine("[MainLayout] Initialization finished");
         }
     }
 

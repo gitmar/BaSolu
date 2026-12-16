@@ -65,34 +65,33 @@ else if (edOrgContext != null && curOrga != null)
     <Authorized>
             <div class="row">
                 <div class="col-md-10 justify-content-center">
-                    <button class="navbar-brand text-left text-white bg-dark bg-opacity-75 me-2 py-0 px-1" 
-                            style="height:44px;"
-                            @onclick="NavigateBack">
-                        A24soft Gx-Solutions
-                    </button>
                     <span>
                         &nbsp; @Imessage
                     </span>
                 </div>
             </div>
-            <div class="container-fluid-fixed-top">
-                    <div class="row align-items-center">
-                        <div class="col-auto">
-                            <label style="font-weight:bold"> Package :&nbsp;</label>
-                            <label style="font-weight:bold;font-size:larger">@curOrga.Sidom</label>
-                        </div>
-                        <div class="col-auto">
-                            <label style="font-weight:bold;font-size:larger">@curOrga.Sigle</label>
-                        </div>
-                        <div class="col-auto">
-                            <button class="btn btn-outline-warning btn-sm d-flex align-items-center" 
-                                @onclick="() => VaOpenFiche()">
-                                    <i class="bi bi-printer me-1"></i>
-                                Fiche @curOrga.Sigle
-                            </button>
-                        </div>
-                        @if (vueFiche)
-                        {
+                <div class="container-fluid-fixed-top">
+                    <div class="d-flex align-items-center flex-nowrap gap-2">
+                        <!-- Logo / Home button -->
+                        <button class="btn btn-dark btn-sm d-flex align-items-center px-2 py-1"
+                                @onclick="NavigateBack">
+                            <i class="bi bi-grid-3x3-gap-fill me-1"></i>
+                            <span>A24soft Gx-Solutions</span>
+                        </button>
+
+                        <!-- Organisation -->
+                        <span class="fw-bold fs-5 text-nowrap">
+                            @curOrga.Raison
+                        </span>
+
+                        <!-- Fiche -->
+                        <button class="btn btn-outline-warning btn-sm d-flex align-items-center text-nowrap"
+                                @onclick="VaOpenFiche">
+                            <i class="bi bi-printer me-1"></i>
+                            Fiche @curOrga.Sigle
+                        </button>
+                    @if (vueFiche)
+                    {
                         <div class="col-auto">
                             <InputSelect @bind-Value="IMyFic" style="font-weight:bold">
                                 <option value="1">base</option>
@@ -102,20 +101,19 @@ else if (edOrgContext != null && curOrga != null)
                                 <option value="5">orga.geo</option>
                             </InputSelect>
                         </div>
-                        <div class="row">
-                            @switch (IMyFic)
-                            {
-                                case 1:
-                                    <Rt1aFic curOrga="@curOrga"
-                                             _InODaClient="@_MyODaClient"
-                                             ensTbls="@EnsTbls">
-                                    </Rt1aFic>
-                                    break;
-                            }
-                            
-                        </div>
+                        @switch (IMyFic)
+                        {
+                            case 1:
+                                <Rt1aFic curOrga="@curOrga"
+                                         _InODaClient="@_MyODaClient"
+                                         ensTbls="@EnsTbls">
+                                </Rt1aFic>
+                                break;
                         }
+                    }
                     </div>
+                    
+                </div>
                 <div class="row">
                     <Tabs>
                         <Tab Title="Structure" Name="StrucTab" OnClick="@(() => OnTabChanged(0))">
@@ -289,7 +287,7 @@ else if (edOrgContext != null && curOrga != null)
                                                         }
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                @* <tr>
                                                     <td>No RCM:</td>
                                                     <td class="text-right">
                                                         @if (isEdingOrg)
@@ -317,7 +315,7 @@ else if (edOrgContext != null && curOrga != null)
                                                         }
 
                                                     </td>
-                                                </tr>
+                                                </tr> *@
                                                 <tr>
                                                     <td>Pays:</td>
                                                     <td class="text-right">
@@ -550,10 +548,9 @@ else if (edOrgContext != null && curOrga != null)
                                     <DataAnnotationsValidator />
                                     <!-- Filiation base -->
                                     <div class="row mt-2">
-                                        <span style="font-weight:bold"> Filiation -> Base</span>
+                                        <span style="font-weight:bold"> G.Tiers</span>
                                     </div>
                                     <div class="row mt-2">
-                                        <p>@MyDaApts.Count</p>
                                         <Grid Data="@MyDaApts.ToList()"
                                               TItem="GsgfixDto"
                                               AllowRowClick="true"
@@ -604,7 +601,7 @@ else if (edOrgContext != null && curOrga != null)
                                                         }
                                                     </ChildContent>
                                                 </GridColumn>
-                                                <GridColumn TItem="GsgfixDto" HeaderText="Avis" Class="xcol1">
+                                                <GridColumn TItem="GsgfixDto" HeaderText="Intégr." Class="xcol1">
                                                     <ChildContent Context="item">
                                                         <div class="col-1">
                                                             @if (item.Rowguid == EdAptRowguid)
@@ -736,7 +733,7 @@ else if (edOrgContext != null && curOrga != null)
                                                     {
                                                         <div class="row mt-2">
                                                             <div class="col-md-1"></div>
-                                                            <span style="font-weight:bold"> Filiation -> Affilies Cible</span>
+                                                            <span style="font-weight:bold"> Affiliés</span>
                                                         </div>
                                                         <div class="row mt-2">
                                                             <div class="col-md-1"></div>
@@ -898,7 +895,7 @@ else if (edOrgContext != null && curOrga != null)
                         </div>
                     }
                 </div>
-            </div>
+            @* </div> *@
     </Authorized>
 </AuthorizeView>
 }

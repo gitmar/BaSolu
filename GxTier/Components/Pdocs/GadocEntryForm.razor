@@ -31,7 +31,7 @@
 @inject IMapper Mapper
 @inject IJSRuntime _jsRun
 
-  <div class="modal fade @(IsVisible ? "show" : "")"
+  @* <div class="modal fade @(IsVisible ? "show" : "")"
          tabindex="-1"
          style="display: @(IsVisible ? "block" : "none")"
          aria-modal="true"
@@ -42,7 +42,7 @@
                 <div class="modal-title"><h2>@Title</h2></div>
                 <button type="button" class="btn-close" @onclick="CloseModal" aria-label="Close"></button>
             </div>
-            <div class="modal-body bg-info bg-opacity-50 text-black">
+            <div class="modal-body bg-info bg-opacity-50 text-black"> *@
                 @* @ChildContent *@ 
                 <div class="d-flex flex-column">
 <div class="row mb-2">
@@ -66,7 +66,7 @@
     </div>
 </div>
 
-                    <div class="row">
+                    @* <div class="row"> *@
                         @if (DocGroup == 0 || DtypId == 0)
                         {
                             @if (CurrentConfiguration is null)
@@ -372,15 +372,15 @@
                                 </GridColumns>
                             </Grid>
                         }
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
+                    @* </div> *@
+                @* </div> *@
+            @* </div> *@
+            @* <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" @onclick="CloseModal">Fermer</button>
-            </div>
+            </div> *@
       </div>
-    </div>
-</div>
+    @* </div>
+</div> *@
 
 <style>
     .xcolx {
@@ -452,7 +452,7 @@
     //[Parameter] public List<Gpfixe> LsEtas { get; set; } = new();
 
 
-    [Parameter] public bool IsVisible { get; set; }
+    //[Parameter] public bool IsVisible { get; set; }
     [Parameter] public string Title { get; set; }
     [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
     
@@ -960,9 +960,9 @@
         < 1024 * 1024 => $"{bytes / 1024.0:0.#} Ko",
         _ => $"{bytes / (1024.0 * 1024.0):0.##} Mo"
     };
-    private void CloseModal()
-    {
-        IsVisible = false;
-        IsVisibleChanged.InvokeAsync(IsVisible);
-    }
+    // private void CloseModal()
+    // {
+    //     IsVisible = false;
+    //     IsVisibleChanged.InvokeAsync(IsVisible);
+    // }
 }

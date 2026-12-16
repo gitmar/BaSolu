@@ -96,7 +96,7 @@ namespace GxTie.Components.Uifrags
         // --- Unified actions (generic) ---
         protected async Task UnifiedAddAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity); // trust the entity, not the caller's guid
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity); // trust the entity, not the caller's guid
             var isNew = GetPendingOpType(level, rowguid) == PendingOpType.Insert;
             string entitySetName = GetEntitySetName(level);
             if (!isConfirm)
@@ -119,7 +119,7 @@ namespace GxTie.Components.Uifrags
                 }
                 else
                 {
-                    var key = EntityKeyHelper.GetKey(entity, level);
+                    var key = MLEntityKeyHelper.GetKey(entity, level);
                     opId = await Guard.TrackUpdate(entitySetName, key, entity);
                     ////SetPendingOpType(level, rowguid, PendingOpType.Update);
                 }
@@ -136,7 +136,7 @@ namespace GxTie.Components.Uifrags
         }
         protected async Task UnifiedEditAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity);
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity);
             string entitySetName = GetEntitySetName(level);
             if (!isConfirm)
             {
@@ -148,7 +148,7 @@ namespace GxTie.Components.Uifrags
 
             CopyDraftToGridItem(level, entity); // Assuming 2 is the tent for the child entity
 
-            var key = EntityKeyHelper.GetKey(entity, level);
+            var key = MLEntityKeyHelper.GetKey(entity, level);
             MergeAttributeValues(entity, GetDraft(level)!);
             var opId = await Guard.TrackUpdate(entitySetName, key, entity);
 
@@ -163,7 +163,7 @@ namespace GxTie.Components.Uifrags
         }
         protected async Task UnifiedDeleteAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity);
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity);
             string entitySetName = GetEntitySetName(level);
             if (!isConfirm)
             {
@@ -171,7 +171,7 @@ namespace GxTie.Components.Uifrags
                 return;
             }
 
-            var key = EntityKeyHelper.GetKey(entity, level);
+            var key = MLEntityKeyHelper.GetKey(entity, level);
             var opId = await Guard.TrackDelete(entitySetName, key, rowguid);
             ////SetPendingOpType(level, rowguid, PendingOpType.Delete);
             SetOpInfo(level, rowguid, new PendingOpInfo(opId, PendingOpType.Delete));
@@ -182,7 +182,7 @@ namespace GxTie.Components.Uifrags
         }
         protected async Task UnifiedCancelAction(EntityLevel level, object entity, PendingOpType opType)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity);
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity);
             var opInfo = GetOpInfo(level, rowguid);
             string entitySetName = GetEntitySetName(level); // You can customize this based on your entity type
             if (opInfo is not null)
@@ -242,14 +242,14 @@ namespace GxTie.Components.Uifrags
                     await Guard.TrackUpdate("Tiejatrs", v.Id, v);
             }
         }
-        // --- shared start-edit entry point ---
+        // --- Row Management ---
         protected async Task StartRowAdd<TDto>(
     EntityLevel level,
     TDto newItem,
     List<TDto> list,
     Action<TDto> setDraftField) where TDto : class
         {
-            var rowguid = EntityKeyHelper.GetRowguid(newItem);
+            var rowguid = MLEntityKeyHelper.GetRowguid(newItem);
             if (rowguid == Guid.Empty) return;
             //if (IsAnyRowEditing && !IsRowEditing(rowguid)) return;
             if (IsLevelBusy(level) && !IsRowEditing(rowguid)) return;
@@ -268,7 +268,7 @@ namespace GxTie.Components.Uifrags
             Dictionary<Guid, TDto> originalsStore,
             Action<TDto> setDraftField) where TDto : class
         {
-            var rowguid = EntityKeyHelper.GetRowguid(item);
+            var rowguid = MLEntityKeyHelper.GetRowguid(item);
             if (rowguid == Guid.Empty) return;
             if (IsLevelBusy(level) && !IsRowEditing(rowguid)) return;
             //if (IsAnyRowEditing && !IsRowEditing(rowguid)) return;

@@ -174,6 +174,55 @@ namespace GxTie.Components.Uifrags
             }
             EndRowEdit(level);
         }
+        public static object? GetKey(object entity, EntityLevel level)
+        {
+            if (entity == null) return null;
+
+            switch (level)
+            {
+                case EntityLevel.Tie:
+                    if (entity is TierspDto tie)
+                        return tie.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Tiw:
+                    if (entity is TiewelDto tiw)
+                        return tiw.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Afl:
+                    if (entity is TieaflDto afl)
+                        return afl.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Wfl:
+                    if (entity is TiwaflDto wfl)
+                        return wfl.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Act:
+                    if (entity is ActsaieDto act)
+                        return act.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Adt:
+                    if (entity is ActdetDto adt)
+                        return adt.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Res:
+                    if (entity is ResdonDto res)
+                        return res.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Rdt:
+                    if (entity is ResdetDto rdt)
+                        return rdt.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Bro:
+                    if (entity is ResbroDto bro)
+                        return bro.Id;   // or Rowguid if you prefer
+                    break;
+                case EntityLevel.Doc:
+                    if (entity is GadocDto doc)
+                        return doc.Id;   // or Rowguid if you prefer
+                    break;
+            }
+            return null; // no key found
+        }
         protected EntityEditState GetEditState(EntityLevel level)
         {
             if (!_editStates.TryGetValue(level, out var state))

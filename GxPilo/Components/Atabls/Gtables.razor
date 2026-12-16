@@ -71,10 +71,10 @@ else
                 </div>
             </div>
             <div class="btn btn-group">
-                <label class="mb-0 me-2">Groupe :</label>
+                <label class="mb-0">Groupe :</label>
                 <InputSelect @bind-Value="IMyGtbl"
                              @bind-Value:after="OuvreMGrid"
-                             class="me-3"
+                             class="me-1"
                              style="width:auto">
                     <option value=0>?chosir</option>
                     @foreach (var tob in LsFixes.Where(u => u.Gvars == 35 && u.Itb == 1 && u.Elea != 0))
@@ -85,7 +85,7 @@ else
                 <label> Base : </label>
                 <InputSelect @bind-Value="IMyBas"
                              @bind-Value:after="OuvreMGrid"
-                             class="me-3"
+                             class="me-1"
                              style="width:auto">
                     <option value=0>?base</option>
                     @foreach (var utb in LsDoms)
@@ -322,7 +322,7 @@ else
                                                                  class="me-3"
                                                                  style="width:auto">
                                                         <option value=0>?gtiers</option>
-                                                        @foreach (var tob in LsGties)
+                                                        @foreach (var tob in LsGties.Where(g => g.Gp3 == 1))
                                                         {
                                                             <option value=@tob.Elea>@tob.Liba</option>
                                                         }
@@ -447,7 +447,7 @@ else
                                                                 break;
                                                             case RowState.AddPending:
                                                                 <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                        @onclick="() => ConfirmAdd(EntityLevel.Gt2, draftGt2, true)">
+                                                                        @onclick="() => PreConfirmAdd(EntityLevel.Gt2, draftGt2, true)">
                                                                     ✅ Confirm
                                                                 </Button>
                                                                 <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
@@ -469,7 +469,7 @@ else
                                                                 @if (draftGt2 != null)
                                                                 {
                                                                     <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                    @onclick="() => ConfirmEdit(EntityLevel.Gt2, draftGt2, true)">
+                                                                    @onclick="() => PreConfirmEdit(EntityLevel.Gt2, draftGt2, true)">
                                                                         ✅ Confirm
                                                                     </Button>
                                                                     <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
@@ -483,10 +483,13 @@ else
                                                                         @onclick="() => StartGt2Edit(item)">
                                                                     ✏️ Edit
                                                                 </Button>
-                                                                <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                        @onclick="() => StartRowDelete(EntityLevel.Gt2, item.Rowguid)">
-                                                                    🗑 Delete
-                                                                </Button>
+                                                                @if (item.Eaut != 9)
+                                                                {
+                                                                    <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
+                                                                            @onclick="() => StartRowDelete(EntityLevel.Gt2, item.Rowguid)">
+                                                                        🗑 Delete
+                                                                    </Button>
+                                                                }
                                                                 break;
                                                         }
                                                     </ChildContent>
@@ -711,6 +714,7 @@ else
     private List<Gpfixe> LsDoms = new();
 
     private List<Gpfixe> LsGties = new();
+    //private List<Gpvar> GpeAfls = new();
 
     //private List<Gpvar> LsVars = new();
     // private Dictionary<int, string> LsDocs = new()
@@ -893,7 +897,7 @@ else
             CanOpenMGrid = false;
         }
     }
-    
+
     private async Task OnGtbRowClick(GridRowEventArgs<GstablDto> args)
     {
         Console.WriteLine($"OnGtbRowClick Triggered : {args.Item.Id}");
@@ -1083,6 +1087,42 @@ else
                 break;
         }
     }
+
+    private async Task PreConfirmAdd(EntityLevel level, object draft, bool isConfirm)
+    {
+        if (draft is not GstablDto dobjt)
+        {
+            Imessage = "Type de données invalide.";
+            return;
+        }
+        if (IMyGtbl == 3)
+        { //de groupe
+            if (!decimal.TryParse(dobjt.Aval, out _))
+            {
+                Imessage = "Les valeurs de groupe doivent être numériques.";
+                return;
+            }
+        }
+        await ConfirmAdd(level, draft, isConfirm);
+    }
+    private async Task PreConfirmEdit(EntityLevel level, object draft, bool isConfirm)
+    {
+        if (draft is not GstablDto dobjt)
+        {
+            Imessage = "Type de données invalide.";
+            return;
+        }
+        if (IMyGtbl == 3)
+        { //de groupe
+            if (!decimal.TryParse(dobjt.Aval, out _))
+            {
+                Imessage = "Les valeurs de groupe doivent être numériques.";
+                return;
+            }
+        }
+        await ConfirmEdit(level, draft, isConfirm);
+    }
+
     private async Task OuvreTbGroup()
     {
         if (IMyGtbl != 0 && IMyBas != 0 && IMyGtie != 0)

@@ -87,10 +87,9 @@
         <Authorized Context="authtiecontext">
             <div class="d-flex align-items-center gap-2">
                 <label>statut </label>
-                <InputSelect class="form-select"
-                             @bind-Value="IMyStat">
+                <InputSelect @bind-Value="IMyStat">
                     <option value="0">?statut</option>
-                    @foreach (var sta in tbStatus.TbItems ?? Enumerable.Empty<Gtvar>())
+                    @foreach (var sta in tbStatus?.TbItems ?? Enumerable.Empty<Gtvar>())
                     {
                         <option value="@sta.Tref">@sta.Liba</option>
                     }
@@ -130,45 +129,47 @@
                                     <ValidationSummary />
                                     <!-- Explicit immatriculation "> first -->
                                     <RegistrationInput Sorga="@Sorga"
-                                    Ugpe="@Ugpe"
-                                    Sgpe="@Sgpe"
-                                    Saffilia="@Saffilia"
-                                    IsProvisional="true"
-                                    VientDe="2"
-                                    AjtState="@(GtieMode == GridMode.TiersAdding)"
-                                    OnAddNewTie="StartTieNew"
-                                    GenerationMode="MatriculeGenerationMode.Local"
-                                    @bind-Value="Smatri"
-                                    IsBusy="@IsBusy"
-                                    ValidChanged="OnSmatriValidChanged" />
+                                        Ugpe="@Ugpe"
+                                        Sgpe="@Sgpe"
+                                        Saffilia="@Saffilia"
+                                        IsProvisional="true"
+                                        VientDe="2"
+                                        AjtState="@(GtieMode == GridMode.TiersAdding)"
+                                        OnAddNewTie="StartTieNew"
+                                        GenerationMode="MatriculeGenerationMode.Local"
+                                        @bind-Value="Smatri"
+                                        IsBusy="@IsBusy"
+                                        ValidChanged="OnSmatriValidChanged" />
 
                                     <PTieGdHelper Idorg="@curOrga.Idorg" Entity="@curTie"
-                                    Draft="@(GetDraft(EntityLevel.Tie) as TierspDto)"
-                                    PrefReader="@_prefReader"
-                                    IsEditing="@IsTieEditing(curTie)"
-                                    ConfState="@ConfState"
-                                    EnsTbls="@ensTbls"
-                                    EnsAtrs="@EnsAtrs"
-                                    EnsVars="@EnsVars"
-                                    LsEtas="@LsEtas"
-                                    DocStyps="@DocStyps"
-                                    Ugpe="@Ugpe"
-                                    Efrm="@FormEfrm"
-                                    OnConfirm="@ConfirmPerson"
-                                    OnCancel="@CancelPerson"
-                                    AflItems="@AflItems"
-                                    ChildBusy="@ChildBusy"
-                                    IsEditingFn="@(a => IsAflEditing(a))"
-                                    GetDraftFn="@(() => GetDraft(EntityLevel.Afl) as TieaflDto)"
-                                    OnStartEditAfl="@StartEditAfl"
-                                    OnConfirmAfl="@ConfirmAfl"
-                                    OnCancelAfl="@CancelAfl"
-                                    OnDeleteAfl="@(a => StartRowDelete(EntityLevel.Afl, a.Rowguid))"
-                                    GroupOptions="@ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList()"
-                                    SelectedGroup="@IMyGAfl"
-                                    ChldMatri="@ChldMatri"
-                                    SelectedGroupChanged="@(v => IMyGAfl = v)"
-                                    OnAddChild="@AddChild" />
+                                        Draft="@(GetDraft(EntityLevel.Tie) as TierspDto)"
+                                        CurStat="@IMyStat"
+                                        PrefReader="@_prefReader"
+                                        IsEditing="@IsTieEditing(curTie)"
+                                        ConfState="@ConfState"
+                                        EnsTbls="@ensTbls"
+                                        EnsAtrs="@EnsAtrs"
+                                        EnsVars="@EnsVars"
+                                        LsEtas="@LsEtas"
+                                        DocStyps="@DocStyps"
+                                        Ugpe="@Ugpe"
+                                        Efrm="@FormEfrm"
+                                        OnConfirm="@ConfirmPerson"
+                                        OnCancel="@CancelPerson"
+                                        AflItems="@AflItems"
+                                        curAfl="@curAfl"
+                                        ChildBusy="@ChildBusy"
+                                        IsEditingFn="@(a => IsAflEditing(a))"
+                                        GetDraftFn="@(() => GetDraft(EntityLevel.Afl) as TieaflDto)"
+                                        OnStartEditAfl="@StartEditAfl"
+                                        OnConfirmAfl="@ConfirmAfl"
+                                        OnCancelAfl="@CancelAfl"
+                                        OnDeleteAfl="@(a => StartRowDelete(EntityLevel.Afl, a.Rowguid))"
+                                        GroupOptions="@ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList()"
+                                        SelectedGroup="@IMyGAfl"
+                                        ChldMatri="@ChldMatri"
+                                        SelectedGroupChanged="@(v => IMyGAfl = v)"
+                                        OnAddChild="@AddChild" /> 
                                 </EditForm>
                             </Content>
                         </Tab>
@@ -386,20 +387,20 @@
     // .ToList();
     private TierspDto curTie = new();
     private TierspDto EditTie => EditTarget(EntityLevel.Tie, curTie);
-    private TiwaflDto curAfl = new();
-    private TiwaflDto EditAfl => EditTarget(EntityLevel.Afl, curAfl);
+    private TieaflDto curAfl = new();
+    private TieaflDto EditAfl => EditTarget(EntityLevel.Afl, curAfl);
 
     private Gtabl tbStatus = new() { TbItems = [] };
-    
+
     private string? Smatri { get; set; }
 
     public AdrContext Actx { get; set; }
     public UpldCtx uploadCtx { get; set; } = new();
-    
+
     private int _nbChanges = 0;
     private List<TierspDto> WaitingTiersps => TieItems.Where(tie => tie.Xadd1 != -1).ToList();
 
-    
+
 
     private bool canbeVerified => WaitingTiersps.Any();
     private bool canOpenAdres = false;
@@ -566,7 +567,10 @@
         => await StartRowEdit(EntityLevel.Tie, item, _edTieOriginals, d => SetDraft(EntityLevel.Tie, d));
 
     private async Task StartEditAfl(TieaflDto item)
-        => await StartRowEdit(EntityLevel.Afl, item, _edAflOriginals, d => SetDraft(EntityLevel.Afl, d));
+    {
+        await StartRowEdit(EntityLevel.Afl, item, _edAflOriginals, d => SetDraft(EntityLevel.Afl, d));
+        curAfl = item;
+    } 
     // Affiliates of a saved person are tracked on their own; those of a new person ride in its insert.
     protected override bool TrackOnItsOwn(EntityLevel level, object entity)
     {
@@ -671,43 +675,56 @@
             Datc = DateTime.Now,
             Eta = 1
         };
+        curAfl = newAfl;
         GaflMode = GridMode.AflsAdding;
         //curTie.Tieafls.Add(newAfl); // Add the new child to the parent collection
         await StartRowAdd(EntityLevel.Afl, newAfl, AflItems, d => SetDraft(EntityLevel.Afl, d));
         // no curTie.Tieafls.Add here: the hook adds it when the affiliate is confirmed
         Console.WriteLine($"[AddChild] AflItems={AflItems.Count}, add-state={GetEditState(EntityLevel.Afl).IsAdd}");
     }
+    private sealed record ValidationItem(EntityLevel Level, ColPrefContext Ctx, object Model, string Title);
+
+    private static string Who(string? nom, string? pnom, string fallback)
+    {
+        var name = $"{nom} {pnom}".Trim();
+        return name.Length == 0 ? fallback : name;
+    }
+
+    // Only inserts and updates need checking; a pending delete must not be blocked.
+    private bool NeedsCheck(EntityLevel level, Guid rowguid)
+        => GetOpInfo(level, rowguid)?.OpType is PendingOpType.Insert or PendingOpType.Update;
+
+    private bool ShouldValidate(EntityLevel level, object entity, Guid rowguid)
+        => !TrackOnItsOwn(level, entity) || NeedsCheck(level, rowguid);
+
+    private IEnumerable<ValidationItem> BuildValidationItems()
+    {
+        foreach (var tie in TieItems.Where(t => ShouldValidate(EntityLevel.Tie, t, t.Rowguid)))
+            yield return new(EntityLevel.Tie,
+                 ColumnContexts.Person(Ugpe, FormEfrm, IMyStat),
+                 EditTarget(EntityLevel.Tie, tie),
+                 Who(tie.Nom, tie.Pnom, "Personne"));
+
+        foreach (var afl in AflItems.Where(a => ShouldValidate(EntityLevel.Afl, a, a.Rowguid)))
+            yield return new(EntityLevel.Afl,
+                             ColumnContexts.Affiliate(Ugpe, afl.Tyafl),
+                             EditTarget(EntityLevel.Afl, afl),
+                             $"Affilié {Who(afl.Nom, afl.Pnom, "")}".Trim());
+    }
+
     public async Task<List<string>> ValidateForSaveAsync()
     {
-        static string Who(string? nom, string? pnom, string fallback)
-            => string.IsNullOrWhiteSpace($"{nom} {pnom}") ? fallback : $"{nom} {pnom}".Trim();
+        var items = BuildValidationItems().ToList();
 
-        // Only inserts and updates need checking; a pending delete must not be blocked.
-        bool NeedsCheck(EntityLevel level, Guid rowguid)
-            => GetOpInfo(level, rowguid)?.OpType is PendingOpType.Insert or PendingOpType.Update;
-
-        bool Include(EntityLevel level, object e, Guid rowguid)
-            => !TrackOnItsOwn(level, e) || NeedsCheck(level, rowguid);
-       
-        var items = new List<(EntityLevel Level, ColPrefContext Ctx, object Model, string Title)>();
-        foreach (var tie in TieItems.Where(t => Include(EntityLevel.Tie, t, t.Rowguid)))
-            items.Add((EntityLevel.Tie, ColumnContexts.Person(Ugpe), EditTarget(EntityLevel.Tie, tie), Who(tie.Nom, tie.Pnom, "Personne")));
-
-        foreach (var afl in AflItems.Where(w => Include(EntityLevel.Afl, w, w.Rowguid)))
-            items.Add((EntityLevel.Afl, ColumnContexts.Affiliate(Ugpe, afl.Tyafl), EditTarget(EntityLevel.Afl, afl), "Affilié " + Who(afl.Nom, afl.Pnom, "")));
-        foreach (var tie in TieItems.Where(t => NeedsCheck(EntityLevel.Tie, t.Rowguid)))
-            items.Add((EntityLevel.Tie, ColumnContexts.Person(Ugpe), tie,
-                       Who(tie.Nom, tie.Pnom, "Personne")));
-        
-        //var problems = await _colValidator.ValidateManyAsync(
-        //    curOrga.Idorg, items.Select(i => (i.Ctx, i.Model, i.Title)));
+        // Required columns, from the saved column preferences
         var problems = await _colValidator.ValidateManyAsync(
-            _prefReader, curOrga.Idorg, items.Select(i => (i.Ctx, i.Model, i.Title)));   // OlneInsc: InIdorg
+            _prefReader, curOrga.Idorg,            // OlneInsc: InIdorg
+            items.Select(i => (i.Ctx, i.Model, i.Title)));
 
-        // Business rules (minimum lengths...). Skipped if you don't override Validate(level, entity).
-        foreach (var (level, _, model, title) in items)
-            if (!Validate(level, model))
-                problems.Add($"{title} : {Imessage}");
+        // Business rules (minimum lengths...). Skipped if Validate(level, entity) isn't overridden.
+        foreach (var i in items)
+            if (!Validate(i.Level, i.Model))
+                problems.Add($"{i.Title} : {Imessage}");
 
         return problems;
     }
@@ -750,7 +767,7 @@
                 return;
 
             curTie.Xedt1 = -1;
-            curTie.Iui = curTie.Iele ?? 0;
+            curTie.Iui = curTie.Iele;
 
             await StartEditTie(curTie);
             await tieTbRef.ShowTabByNameAsync("CandTab");
@@ -851,9 +868,9 @@
                 Actx = new()
                 {
                     Agpe = Ugpe, //1cble
-                    Orig = 1, //enreg1tw2tie..9orga
-                    Itie = 0,
-                    Itiw = curTie.Id,
+                    Orig = 2, //enreg1tw2tie..9orga
+                    Itie = curTie.Id,
+                    Itiw = 0,
                     Iefl = 0,
                     Iwfl = 0
                 };

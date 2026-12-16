@@ -41,7 +41,7 @@ namespace GxPilo.Components.Uifrags
         protected abstract void ClearEditRow(EntityLevel level, Guid rowguid);
         protected override async Task ConfirmAdd(EntityLevel level, object draft, bool isConfirm)
         {
-
+            //numeric si de groupe
             //var rowguid = EntityKeyHelper.GetRowguid(draft!); // get it from the draft
             await UnifiedAddAction(level, draft, PendingOpType.Insert, isConfirm);
             //var soe = curRubr.Rubfmts.ToList();
@@ -52,7 +52,7 @@ namespace GxPilo.Components.Uifrags
         protected override async Task ConfirmEdit(EntityLevel level, object draft, bool isConfirm)
         {
             if (draft is null) return;
-            await UnifiedEditAction(level, draft, PendingOpType.Insert, isConfirm);
+            await UnifiedEditAction(level, draft, PendingOpType.Update, isConfirm);
             EndRowEdit(level); //
             BumpRenderKey(level);                 // <-- add this
             await InvokeAsync(StateHasChanged);
@@ -94,7 +94,7 @@ namespace GxPilo.Components.Uifrags
         // --- Unified actions (generic) ---
         protected async Task UnifiedAddAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity); // trust the entity, not the caller's guid
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity); // trust the entity, not the caller's guid
             var isNew = GetPendingOpType(level, rowguid) == PendingOpType.Insert;
             string entitySetName = GetEntitySetName(level);
             if (!isConfirm)
@@ -115,7 +115,7 @@ namespace GxPilo.Components.Uifrags
             }
             else
             {
-                var key = EntityKeyHelper.GetKey(entity, level);
+                var key = MLEntityKeyHelper.GetKey(entity, level);
                 opId = await Guard.TrackUpdate(entitySetName, key, entity);
                 ////SetPendingOpType(level, rowguid, PendingOpType.Update);
             }
@@ -132,7 +132,7 @@ namespace GxPilo.Components.Uifrags
         }
         protected async Task UnifiedEditAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity);
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity);
             string entitySetName = GetEntitySetName(level);
             if (!isConfirm)
             {
@@ -144,7 +144,7 @@ namespace GxPilo.Components.Uifrags
 
             CopyDraftToGridItem(level, entity); // Assuming 2 is the tent for the child entity
 
-            var key = EntityKeyHelper.GetKey(entity, level);
+            var key = MLEntityKeyHelper.GetKey(entity, level);
             var opId = await Guard.TrackUpdate(entitySetName, key, entity);
             ////SetPendingOpType(level, rowguid, PendingOpType.Update);
             SetOpInfo(level, rowguid, new PendingOpInfo(opId, PendingOpType.Update));
@@ -153,31 +153,9 @@ namespace GxPilo.Components.Uifrags
 
             FinalizeConfirmedState(level, entity, $"✅ {entitySetName} tracked");
         }
-        protected override async Task CancelDelete(
-            EntityLevel level,
-            object entity)
-        {
-            if (entity is null)
-                return;
-
-            var rowguid = EntityKeyHelper.GetRowguid(entity);
-
-            SetRowState(level, rowguid, RowState.Default);
-
-            BumpRenderKey(level);
-            await InvokeAsync(StateHasChanged);
-        }
-
-        protected void ClearDeleteUiState(
-            EntityLevel level,
-            Guid rowguid)
-        {
-            _rowStates.Remove((level, rowguid));
-            _rowPendingOpTypeByRow.Remove(rowguid);
-        }
         protected async Task UnifiedCancelAction(EntityLevel level, object entity, PendingOpType opType)
         {
-            var rowguid = EntityKeyHelper.GetRowguid(entity);
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity);
             var opInfo = GetOpInfo(level, rowguid);
             string entitySetName = GetEntitySetName(level); // You can customize this based on your entity type
             if (opInfo is not null)
@@ -220,7 +198,7 @@ namespace GxPilo.Components.Uifrags
             }
 
             var entitySetName = GetEntitySetName(level);
-            var key = EntityKeyHelper.GetKey(entity, level);
+            var key = MLEntityKeyHelper.GetKey(entity, level);
 
             var opId = await Guard.TrackDelete(
                 entitySetName,
@@ -247,7 +225,7 @@ namespace GxPilo.Components.Uifrags
         Action<TDto> setDraftField)
         where TDto : class
         {
-            var rowguid = EntityKeyHelper.GetRowguid(newItem);
+            var rowguid = MLEntityKeyHelper.GetRowguid(newItem);
 
             if (rowguid == Guid.Empty)
                 return;
@@ -266,7 +244,28 @@ namespace GxPilo.Components.Uifrags
             BumpRenderKey(level);
             await InvokeAsync(StateHasChanged);
         }
+        protected override async Task CancelDelete(
+            EntityLevel level,
+            object entity)
+        {
+            if (entity is null)
+                return;
 
+            var rowguid = MLEntityKeyHelper.GetRowguid(entity);
+
+            SetRowState(level, rowguid, RowState.Default);
+
+            BumpRenderKey(level);
+            await InvokeAsync(StateHasChanged);
+        }
+
+        protected void ClearDeleteUiState(
+            EntityLevel level,
+            Guid rowguid)
+        {
+            _rowStates.Remove((level, rowguid));
+            _rowPendingOpTypeByRow.Remove(rowguid);
+        }
         protected async Task StartRowEdit<TDto>(
             EntityLevel level,
             TDto item,
@@ -274,7 +273,7 @@ namespace GxPilo.Components.Uifrags
             Action<TDto> setDraftField)
             where TDto : class
         {
-            var rowguid = EntityKeyHelper.GetRowguid(item);
+            var rowguid = MLEntityKeyHelper.GetRowguid(item);
 
             if (rowguid == Guid.Empty)
                 return;

@@ -1,9 +1,9 @@
-﻿using GxPilo.Components.Uifrags;
-
-using GxShared.GxDtos;
+﻿using GxShared.GxDtos;
 using GxShared.Helpers;
 
 using GxOdShared.GxGuards;
+
+using GxPilo.Components.Uifrags;
 
 namespace GxPilo.Components.Atabls
 {
@@ -21,17 +21,19 @@ namespace GxPilo.Components.Atabls
             switch (level)
             {
                 case EntityLevel.Gfx:
-                    var src = (GsgfixDto)entity;
-                    var target = MyDaDocus.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                    if (target != null) CommitGfxDraft(target, src);
-                    break;
-                    //case EntityLevel.Gf2:
-                    //    {
-                    //        var src = (GsgfixDto)entity;
-                    //        var target = MyDaGt2s.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                    //            if (target != null) CommitGt2Draft(target, src);
-                    //        break;
-                    //    }
+                    {
+                        var src = (GsgfixDto)entity;
+                        var target = MyDaGfxs.FirstOrDefault(x => x.Rowguid == src.Rowguid);
+                        if (target != null) CommitGfxDraft(target, src);
+                        break;
+                    }
+                case EntityLevel.Gf2:
+                    {
+                        var src = (GsgfixDto)entity;
+                        var target = MyDaGf2s.FirstOrDefault(x => x.Rowguid == src.Rowguid);
+                        if (target != null) CommitGf2Draft(target, src);
+                        break;
+                    }
             }
         }
 
@@ -43,9 +45,9 @@ namespace GxPilo.Components.Atabls
                     draftGfx = null;
                     break;
 
-                    //case EntityLevel.Gt2:
-                    //    draftGt2 = null;
-                    //    break;
+                case EntityLevel.Gf2:
+                    draftGf2 = null;
+                    break;
             }
         }
         protected override void ClearEditRow(EntityLevel level, Guid rowguid)
@@ -58,12 +60,12 @@ namespace GxPilo.Components.Atabls
                         GfxItems[idxp] = DeepClone(_edGfxOriginals[rowguid]);
                     draftGfx = null;
                     break;
-                    //case EntityLevel.Gt2:
-                    //    var idxr = Gt2Items.FindIndex(x => x.Rowguid == rowguid);
-                    //    if (idxr >= 0)
-                    //        Gt2Items[idxr] = DeepClone(_edGt2Originals[rowguid]);
-                    //    draftGt2 = null;
-                    //    break;
+                case EntityLevel.Gf2:
+                    var idxr = Gf2Items.FindIndex(x => x.Rowguid == rowguid);
+                    if (idxr >= 0)
+                        Gf2Items[idxr] = DeepClone(_edGf2Originals[rowguid]);
+                    draftGf2 = null;
+                    break;
             }
         }
     }

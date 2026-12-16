@@ -11,6 +11,8 @@
 @using GxTie.Components.Paccu.Dwnmd
 @using Newtonsoft.Json
 
+@inject ColumnPreferencesClient PrefClient
+
 @* @if (curAfl != null && Idorg > 10000 && isAflModalVisible)
 { *@
     @* <DownAfl IsVisible="@isAflModalVisible"
@@ -45,6 +47,13 @@
 @bind-NbChanges="_nbChanges" *@
 @* }
  *@
+@if (isLoading)
+{
+    <div class="text-center">
+        <Spinner Color="SpinnerColor.Primary" Size="SpinnerSize.Small" />
+        <p>@LoadLabel</p>
+    </div>
+}
 <!-- Person -->
 <div class="card mb-3">
     <div class="card-body p-3">
@@ -62,10 +71,12 @@
                 <div>@a.Totyp et @a.Liba</div>
             } *@
         </div>
-        <PlusAttributeFields Definitions="@EnsAtrs.AttributesFor((int)Ugpe)"
-                             Values="@CurrentPerson.Tiejatrs" Ugpe="@Ugpe"
-                             EnsTbls="@EnsTbls" IsEditing="@IsEditing" />
-
+        @if (EnsAtrs.AttributesFor((int)Ugpe).Count > 0)
+        {
+            <PlusAttributeFields Definitions="@EnsAtrs.AttributesFor((int)Ugpe)"
+                     Values="@CurrentPerson.Tiejatrs" Ugpe="@Ugpe"
+                        EnsTbls="@EnsTbls" IsEditing="@IsEditing" />
+        }
         @if (_error is not null)
         {
             <div class="alert alert-danger py-1">@_error</div>
@@ -173,6 +184,7 @@ else
 
 @code {
     // --- Person-level ---
+    [Parameter] public RenderFragment ChildContent { get; set; }
     [Parameter] public int Efrm { get; set; } = ColumnContexts.TiewelEfrm;
     [Parameter, EditorRequired] public int Idorg { get; set; }
     [Parameter, EditorRequired] public TierspDto Entity { get; set; } = default!;
@@ -188,6 +200,7 @@ else
     [Parameter, EditorRequired] public List<GsgfixDto> DocStyps { get; set; } = new();
 
     [Parameter] public int Ugpe { get; set; }
+    [Parameter] public int CurStat { get; set; }
     [Parameter] public bool IsEditing { get; set; }
     [Parameter] public bool ChildBusy { get; set; }
 
@@ -224,10 +237,14 @@ else
     private async Task OnGroupChanged(int value) => await SelectedGroupChanged.InvokeAsync(value);
     private ColDrivenFields _fields = default!;
     private string? _error;
-    private int Stat => ColumnContexts.StatusOf(Entity, EnsTbls);
+    private string? LoadLabel;
+    private bool isLoading = true;
+    //private int Stat => ColumnContexts.StatusOf(Entity, EnsTbls);
     private TierspDto CurrentPerson => IsEditing ? (Draft ?? Entity) : Entity;
+    
+    private List<LSelCol> _mainColumns = new();
     //private ColPrefContext Ctx => ColumnContexts.Person(Ugpe);
-    private ColPrefContext Ctx => ColumnContexts.Person(Ugpe, Efrm, Stat);
+    private ColPrefContext Ctx => ColumnContexts.Person(Ugpe, Efrm, CurStat);
     //private string ASorga = "";
     //private string ASafilia = "";
     //private string ASgpe = "";
@@ -252,6 +269,13 @@ else
     public UpldCtx uploadCtx { get; set; } = new();
     //private TieaflDto SelectedAfil = new();
 
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        LoadLabel = "preparation du formulaire....";
+        await LoadWorkColumnsAsync();
+        isLoading = false;
+    }
     private async Task ConfirmAsync()
     {
         if (!_fields.Validate())
@@ -291,6 +315,40 @@ else
             isAflModalVisible = false;
         }
     }
-
+    private async Task LoadWorkColumnsAsync()
+    {
+        //IsLoading = true;
+        //IMessage = null;
+        try
+        {
+            // Server returns custom order; Tab 1 shows the natural order.
+            _mainColumns = (await PrefClient.LoadAsync(Idorg, BuildContext()))
+                .OrderBy(c => c.ColNo)
+                .ToList();
+            var dto = ColumnContexts.DtoTypeOf(Ugpe, 1, (Ugpe == 1 || Ugpe == 2) ? Ugpe : 1);
+            //_sampleModel = dto is null ? new object() : Activator.CreateInstance(dto)!;
+        }
+        catch (HttpRequestException ex)
+        {
+            _mainColumns = new();
+            //statusOk = false;
+            //statusMessage = $"Chargement impossible ({(int?)ex.StatusCode}).";
+        }
+        finally
+        {
+            //isLoading = false;
+        }
+    }
+    private ColPrefContext BuildContext() => new()
+    {
+        //Totyp = selTotyp,
+        //Efrm = selTotyp is 1 or 6 ? selEfrm : 1,
+        //Styp = selTotyp == 1 ? selStyp : 1
+        Totyp = Ugpe, //selTotyp
+        Efrm = 2, //selEfrm,
+        //Styp = ColumnContexts.IsSupported(Ugpe, selEfrm, selStyp) ? selStyp : 1,
+        Styp = 1, //ColumnContexts.IsSupported(Ugpe, 1, selStyp) ? selStyp : 1,
+        Stat = CurStat //selStyp == 1 && Ugpe is >= 1 and <= 5 ? selStat : 0
+    };
     private Task OnAflModalVisibilityChanged(bool isVisible) { isAflModalVisible = isVisible; return Task.CompletedTask; }
 }

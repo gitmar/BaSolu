@@ -1,0 +1,31 @@
+﻿@using GxShared.Sess
+
+@switch (Mode)
+{
+    case RowMode.Idle:
+        <Button Size="ButtonSize.Small" Disabled="@Locked" Color="ButtonColor.Primary"
+                @onclick="OnEdit">Modifier</Button>
+        <Button Size="ButtonSize.Small" Disabled="@Locked" Color="ButtonColor.Danger"
+                @onclick="OnDelete">Supprimer</Button>
+        break;
+    case RowMode.Adding:
+    case RowMode.Editing:
+        <Button Size="ButtonSize.Small" Color="ButtonColor.Success" @onclick="OnConfirm">Confirmer</Button>
+        <Button Size="ButtonSize.Small" Color="ButtonColor.Secondary" @onclick="OnCancel">Annuler</Button>
+        break;
+    case RowMode.Deleting:
+        <Button Size="ButtonSize.Small" Color="ButtonColor.Danger" @onclick="OnConfirmDelete">Confirmer la suppression</Button>
+        <Button Size="ButtonSize.Small" Color="ButtonColor.Secondary" @onclick="OnCancelDelete">Annuler</Button>
+        break;
+}
+
+@code {
+    [Parameter] public RowMode Mode { get; set; }
+    [Parameter] public bool Locked { get; set; }
+    [Parameter] public EventCallback OnEdit { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnConfirmDelete { get; set; }
+    [Parameter] public EventCallback OnCancelDelete { get; set; }
+}

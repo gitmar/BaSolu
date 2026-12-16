@@ -190,6 +190,8 @@ namespace GxPilo.Components.Uifrags
                     break;
                 case EntityLevel.Doc:
                     DocItems.RemoveAll(x => x.Rowguid == rowguid);
+                    break;
+                default:
                     throw new ArgumentOutOfRangeException(nameof(level));
             }
             EndRowEdit(level);

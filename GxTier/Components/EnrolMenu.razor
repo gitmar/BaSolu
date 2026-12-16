@@ -55,40 +55,35 @@ else
                            GroupSelected="@Ugpe"
                            GroupSelectedChanged="@SelGpe"
                            OnBack="@NavigateBack" />
+
                 <div class="row">
                     <div class="col-md-12 input-group align-middle">
-                        <span class="text-uppercase text- text-success"><b>@strComp</b></span>
-                        @if (!String.IsNullOrEmpty(Jmessage))
+                        <span class="text-uppercase text-success"><b>@strComp</b></span>
+                        @if (!string.IsNullOrEmpty(Jmessage))
                         {
                             <span class="bg-info bg-opacity-10" style="font-style:italic;color:red">&nbsp;--> @Jmessage</span>
                         }
                     </div>
                 </div>
-                <!-- Main Content -->
+
                 <div class="row">
                     @if (_chxMenu != 0 && LsFixes.Any() && curOrga != null)
                     {
                         if (_chxMenu == 1 && Ugpe != 0)
                         {
                             <InscTiw @ref="myetiw"
+                                     @key="@($"{Ugpe}-{_reloadKey}")"
                                      curOrga="@curOrga"
                                      Ugpe="@Ugpe"
-                                     Tgpe="@Tgpe"
-                                     @bind-NbChanges="_nbChanges"
                                      toChild="@toChild"
                                      orgTwels="@orgTwels"
-                                     _guard="@_guard"
-                                     _UserId="@_UserId"
                                      EnsTbls="@ensTbls"
-                                     _InODaClient="@_MyODaClient">
-                                     <ChildContent>
-                                        @* <h2 class="child-box">Hello INTEGRATION</h2> *@
-                                    </ChildContent>
-                            </InscTiw>
-                       }
-                        else if (_chxMenu == 2 && Ugpe != 0) // && Tgpe != 0 && ParentOK)
+                                     _InODaClient="@_MyODaClient" />
+                        }
+                        else if (_chxMenu == 2 && Ugpe != 0)
                         {
                             <VldeTie @ref="mygvld"
+                                     @key="@($"{Ugpe}-{_reloadKey}")"
                                      curOrga="@curOrga"
                                      Ugpe="@Ugpe"
                                      Tgpe="@Tgpe"
@@ -98,39 +93,26 @@ else
                                      _guard="@_guard"
                                      _UserId="@_UserId"
                                      EnsTbls="@ensTbls"
-                                     _InODaClient="@_MyODaClient">
-                                <ChildContent>
-                                    @* <h2 class="child-box">Hello INTEGRATION</h2> *@
-                                </ChildContent>
-                            </VldeTie>
-                        }
-                        else if (_chxMenu == 3)
-                        {
-                            @* <InvOper @ref="myginv"
-                                     curOrga="@curOrga"
-                                     allEnable="@allEnable"
-                                     _InODaClient="@ODataClient">
-                                <ChildContent>
-                                    <h2 class="child-box">Hello ACCUEIL</h2>
-                                </ChildContent>
-                            </InvOper> *@
+                                     _InODaClient="@_MyODaClient" />
                         }
                     }
-                 }
+                </div>
             </div>
         </div>
     </div>
-</div>
+
     <div class="row mt-3">
         <div class="alert alert-warning d-flex justify-content-between align-items-center py-1 px-2 position-fixed bottom-0 end-0"
              style="background-color: transparent; z-index: 1050; max-width: 400px;">
             <div class="d-flex gap-2 align-items-center">
-                <Button class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Info" @onclick="SaveAllChanges"
-                        Enabled="@_guard.HasPendingChanges()">
+                <Button Class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Info"
+                        Disabled="@(!_guard.HasPendingChanges())"
+                        @onclick="SaveAllChanges">
                     Save All (@_guard.GetPendingChangesCount() changes)
                 </Button>
-                <Button class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Secondary" @onclick="CancelAllChanges"
-                        Enabled="@_guard.HasPendingChanges()">
+                <Button Class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Secondary"
+                        Disabled="@(!_guard.HasPendingChanges())"
+                        @onclick="CancelAllChanges">
                     Cancel All
                 </Button>
             </div>
@@ -138,129 +120,75 @@ else
     </div>
 }
 @code {
+    // ---- State ----
     private bool isLoading = true;
+    public string LoadLabel = "";
+    private string Jmessage = "";
+    private string strComp = "Accueil/SITE";
+    private string gpeLiba = "";
+
     public GxorgaDto curOrga = new();
     public ChildVars toChild = new();
-
-    private VldeTie mygvld;
-    private InscTiw myetiw;
-    //private InvOper myginv = new();
-
-    //private MyAuthStateProvider _authProvider { get; set; }
-    private bool isAuthenticated = false;
-    private ClaimsPrincipal authUser;
     public Userbag _usrBag = new();
+    private ClaimsPrincipal? authUser;
+    private bool isAuthenticated;
 
-    [Parameter]
-    public RenderFragment ValdTie { get; set; }
-    [Parameter]
-    public RenderFragment EnrolTiw { get; set; }
-    [Parameter]
-    public RenderFragment InviTiw { get; set; } 
+    private VldeTie? mygvld;
+    private InscTiw? myetiw;
 
-    // [CascadingParameter]
-    // private Task<AuthenticationState>? AuthState { get; set; }
-
-    // private ClaimsPrincipal authUser;
-    // private bool isAuthenticated = false;
-
-    //Guard
-    private int _nbChanges = 0;
+    // Navigation
+    private int _chxMenu = 1;
+    public int Ugpe = 0, Tgpe = 0;       // Ugpe: group 1..6, Tgpe: tiers type 6..7
+    public string _UserId = "";
+    private int _reloadKey = 0;           // bump to force children to rebuild after a reload
+    private int _nbChanges = 0;           // still bound by VldeTie
     private IDisposable? _locationHandler;
-    private int pendingCount => _guard.GetPendingChangesCount();
-    private int insertCount => _guard.GetInsertCount();
-    private int updateCount => _guard.GetUpdateCount();
-    private int deleteCount => _guard.GetDeleteCount();
 
-    // private async Task SaveAllChanges()
-    // {
-    //     await _guard.FlushAsync();  // 🔥 AWAIT - blocks until done
-    //     _messageService.Show("✅ Saved successfully", ToastType.Success);
-    //     StateHasChanged();
-    // }
-    //menus
     public List<GxMenuItem> MenuItems = new()
     {
         new GxMenuItem { Id = 1, Text = "Accueil/SITE", Icon = "bi bi-box-arrow-in-down" },
-        new GxMenuItem { Id = 2, Text = "Integration", Icon = "bi bi-house-door" },
-        //new GxMenuItem { Id = 2, Text = "Accueil/Online", Icon = "bi bi-house-door" },
-        //new GxMenuItem { Id = 3, Text = "Invite/Online", Icon = "bi bi-envelope-paper" },
-        //new GxMenuItem { Id = 4, Text = "ATest", Icon = "bi bi-envelope-paper" }
-        //new MenuItem { Id = 4, Text = "Mutation", Icon = "bi bi-arrow-repeat" },
+        new GxMenuItem { Id = 2, Text = "Integration",  Icon = "bi bi-house-door" },
     };
     public List<GxGroupe> Groupes = new();
 
-    //public int _UorgId = 0;
-    public string _strOrga = "", _curSigle = "", LoadLabel = "", strmeta = "", strmeta2 = "";
-    private string Jmessage = "";
-    //entities load
-    private IEnumerable<GxorgaDto> _lsOrgas = new List<GxorgaDto>();
+    // Data
     public List<TiewelDto> orgTwels = new();
     public List<TierspDto> orgTiers = new();
-    public IEnumerable<TiewelDto> ResTiw;
-    public IEnumerable<TierspDto> ResTie;
-    public TiewelDto opTwel = new();
-    public TierspDto opTier = new();
-
     public List<Gpfixe> LsFixes = new();
     public List<Gpvar> LsGties = new();
     public List<Gpdivh> LsDivs = new();
-    //public List<Rubpst> LsPsts = new();
     public List<Gpvar> LsVars = new();
     public List<Gplan> LsPlans = new();
     public List<Grole> Uroles = new();
-
     private List<Grole> LsRoles = new();
     private List<Gtabl> ensTbls = new();
-    //private List<Gpatr> EnsAtrs = new();
-    //private List<Gpcat> EnsCats = new();
-    //public List<GadocDto> curPerGadocs = new();
-    //public List<GsgfixDto> DocGsgfixes = new();
-    //Navigation
-    private int _gIdTie = 0, _chxGpe = 0, _chxMenu = 1;
-    public string _UserId = "";
-    private string strComp = $"Accueil/SITE";
-    string gpeLiba = "";
-    public int Ugpe = 0, Tgpe = 0; //gpe ref1..6/tiers type6..7
-    //modal management
-    private string SidebarStyle = "width: 200px;";
-    private bool IsOpen = true;
-    private bool FirstLoadCompleted = false;
-    private bool ContentLoaded = false;
 
+    // ---- Lifecycle ----
     protected override async Task OnInitializedAsync()
     {
         isLoading = true;
         LoadLabel = "data is loading";
-        //LoadLabel = "RH/ENROLLEMENT Loading...";
         try
         {
             await SetLoadingState();
-            Console.WriteLine("✅ SetLoadingState done");
 
             var authState = await _authProvider.GetAuthenticationStateAsync();
-            Console.WriteLine("✅ GetAuthenticationStateAsync done");
-
             isAuthenticated = authState.User.Identity?.IsAuthenticated ?? false;
             authUser = authState.User;
             if (!isAuthenticated)
             {
-                Console.WriteLine("Authentication FAILED");
-                return; // ⚠️ see note below
+                Jmessage = "Authentification requise.";
+                return;
             }
 
             _usrBag = await _sessionContext.GetUserbagAsync();
-            Console.WriteLine("✅ GetUserbagAsync done");
-
             LsFixes = _usrBag.Ufixes.ToList();
             LsVars = _usrBag.Usorga.Uvars.ToList();
             Uroles = _usrBag.Uroles.ToList();
             LsPlans = _usrBag.Usorga.Uplns.ToList();
-
             LsDivs = await _rendAgres.LoadOrgaPostes();
-            Console.WriteLine("✅ LoadOrgaPostes done");
             _UserId = _usrBag.Userid;
-            //docs in laodTieAplAsync
+
             toChild = new ChildVars
             {
                 authUser = authState.User,
@@ -271,34 +199,18 @@ else
                 LsFixes = LsFixes.ToList(),
                 LsPlans = LsPlans.ToList(),
             };
-            //LsGties = _usrBag.Ufixes
-            //    .Where(ut => ut.Gvars == 36 && ut.Elea != 0 && ut.Elea != 9)
-            //    .ToList();
-            LsGties = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
+
+            LsGties = LsVars.Where(v => v.Gvars == 5 && v.Itb == 5 && v.Ityp == 1 && v.Elea != 0).ToList();
             Groupes.Clear();
-            //foreach(var gr in LsGties.Where(gr => gr.Gp1 == 1 && gr.Itb == 6))
-            foreach (var gr in LsGties.Where(gr => gr.Itb == 5))
-            {
+            foreach (var gr in LsGties.Where(g => g.Itb == 5))
                 Groupes.Add(new GxGroupe { Itb = gr.Itb, Elea = gr.Elea, Liba = gr.Liba });
-            };
+
             LsRoles = await _rendAgres.LoadOrgaRoles();
-            Console.WriteLine("✅ LoadOrgaRoles done");
 
-            // ... etc, one log line after every await ...
-            //ensTbls = await _rendAgres.LoadOrgaVTables(Ugpe);
-            
-
-            await LoadTieAplAsync(_usrBag.Idorg);
-            Console.WriteLine("✅ LoadTieAplAsync done");
-
-            //EnsAtrs = await _rendAgres.LoadOrgaAtribs();
-            //Console.WriteLine("✅ LoadOrgaAtribs done");
-
-            //EnsCats = await _rendAgres.LoadOrgaCategs();
-            //Console.WriteLine("✅ LoadOrgaCategs done");
+            await LoadTieAplAsync(_usrBag.Idorg, resetSelection: true);
+            ensTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
 
             strComp = $"Accueil/Site {gpeLiba}";
-
             Jmessage = $"charged : {curOrga.Idorg}";
         }
         catch (Exception ex)
@@ -308,169 +220,108 @@ else
         }
         finally
         {
-            isLoading = false; // ⚠️ moved into finally — see note below
-            StateHasChanged();
+            isLoading = false;
         }
-        isLoading = false;
     }
-    protected override async Task OnParametersSetAsync()
+
+    protected override void OnAfterRender(bool firstRender)
     {
-        ensTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
-        //Console.WriteLine($"✅ LoadOrgaTables done: {ensTbls.Count}");
+        if (!firstRender) return;
+        _locationHandler = _navManager.RegisterLocationChangingHandler(OnLocationChangingAsync);
+        _guard.OnChanges += OnGuardChanged;
     }
-    private async Task LoadTieAplAsync(int key)
+
+    private void OnGuardChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
     {
-        // Create context
-        // curODContext = await _contextFactory.CreateAsync();
-        // _guard.AttachContext(curODContext);
+        _locationHandler?.Dispose();
+        _guard.OnChanges -= OnGuardChanged;
+    }
+
+    // ---- Data load ----
+    private async Task LoadTieAplAsync(int key, bool resetSelection)
+    {
         try
         {
-            Console.WriteLine($"key : {key}");
             curOrga = await _MyODaClient
                 .For<GxorgaDto>("Gxorgas")
-                //.Expand("Gsgfixes($filter=Gvars eq 9 and Itb eq 1)")
                 .Expand("Gsgfixes($filter=Gvars in (3,5,9,21))")
                 .Key(key)
                 .FindEntryAsync();
-            var msgsiw = await _MyODaClient
-            .For<TiewelDto>("Tiewels")
-            .Filter(f => f.Idorg == key)
-            .Expand("Tiwafls")
-            .Expand("Tiejatrs")
-            .Expand("Tiegcats")
-            .FindEntriesAsync();
 
-            orgTwels = msgsiw.ToList();
+            orgTwels = (await _MyODaClient
+                .For<TiewelDto>("Tiewels")
+                .Filter(f => f.Idorg == key)
+                .Expand("Tiwafls")
+                .Expand("Tiejatrs")
+                .FindEntriesAsync()).ToList();
 
-            var msgsie = await _MyODaClient
+            orgTiers = (await _MyODaClient
                 .For<TierspDto>("Tiersps")
                 .Filter(f => f.Idorg == key)
                 .Expand("Tieafls")
                 .Expand("Tiejatrs")
-                .Expand("Tiegcats")
-                .FindEntriesAsync();
+                .FindEntriesAsync()).ToList();
 
-            orgTiers = msgsie.ToList();
             var matgsg = curOrga.Gsgfixes.Where(g => g.Gvars == 9 && g.Itb == 1).ToList();
             ImmatHelper.MapFromConfig(matgsg);
-            // documents database
-            // var mydocs = await _MyODaClient
-            //     .For<GadocDto>("Gadocs")
-            //     .Filter(f => f.Idorg == key)
-            //     .FindEntriesAsync();
-            // curPerGadocs = mydocs.ToList();
-            //DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList(); DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList();
-            //DocGsgfixes = curOrga.Gsgfixes.Where(uf => uf.Gvars == 3).ToList();
-            Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
-            Console.WriteLine($"Nb. Tiersps {orgTiers.Count} Nb. Tiewels : {orgTiers.Count}");
+
+            Console.WriteLine($"✅ Loaded: Tiersps={orgTiers.Count}, Tiewels={orgTwels.Count}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Load error: {ex.Message} et trace : {ex.StackTrace}");
+            Console.WriteLine($"Load error: {ex.Message}\n{ex.StackTrace}");
+            Jmessage = $"Erreur de chargement des données: {ex.Message}";
         }
-        Ugpe = 1; //cible
-        Tgpe = 6; //tiers 7matiere
-        _chxMenu = 1;
-        Console.WriteLine($"✅ COMPLETE: Tiersps={orgTiers?.Count ?? 0}");
-    }
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _locationHandler = _navManager.RegisterLocationChangingHandler(OnLocationChangingAsync);
-            _guard.OnChanges += StateHasChanged;
-        }
-    }
-    private async ValueTask OnLocationChangingAsync(LocationChangingContext context)
-    {
-        Console.WriteLine($"🌐 Intercepted: {context.TargetLocation}");
 
-        if (!_guard.HasPendingChanges())
+        if (resetSelection)
         {
-            Console.WriteLine("✅ Clean - allowing navigation");
+            Ugpe = 1;      // cible
+            Tgpe = 6;      // tiers
+            _chxMenu = 1;
+        }
+    }
+
+    // ---- Selections ----
+    private async Task SelMenu(int noM)
+    {
+        if (noM == _chxMenu) return;
+        if (_guard.HasPendingChanges())
+        {
+            _messageService.Show("Enregistrez ou annulez les changements avant de changer de menu.", ToastType.Warning);
             return;
         }
 
-        context.PreventNavigation();  // BLOCK navigation
-        Console.WriteLine($"🚫 Showing confirm dialog {context.TargetLocation}");
-
-        try
-        {
-            var save = await _JsRUN.InvokeAsync<bool>("confirm", "Save changes before leaving?");
-
-            // if (save)
-            // {
-            //     // 🔥 YES: SaveAllChanges() → Navigate away
-            //     await SaveAllChanges();
-            //     Console.WriteLine("💾 Saved - navigating away");
-            //     _navManager.NavigateTo(context.TargetLocation, forceLoad: false);
-            // }
-            if (save)
-            {
-                if (await TrySaveAllAsync())
-                    _navManager.NavigateTo(context.TargetLocation, forceLoad: false);
-                // otherwise stay: the toast says what's missing
-            }
-            else
-            {
-                // 🔥 NO: STAY on page - NO CancelAllChanges()
-                Console.WriteLine("❌ User chose NO - staying on page");
-                // User stays - sees SaveAllChanges() / CancelAllChanges() buttons ENABLED
-                // They can now manually: SaveAllChanges() OR CancelAllChanges()
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"❌ Error: {ex.Message}");
-            // Safety: stay on page
-        }
-    }
-    
-    //changes des selections
-    void ChxGpeTiers(Gpfixe mygpe)
-    {
-        gpeLiba = "";
-        //colonnes parent et elements
-
-    }
-    private async Task SelMenu(int noM)
-    {
         _chxMenu = noM;
-        if (_chxMenu == 1) 
+        strComp = noM switch
         {
-            //_guardVisible = true;
-            strComp = $"Accueil/SITE {gpeLiba}";
-        }
-        if (_chxMenu == 2)
-        {
-            //_guardVisible = true;
-            strComp = $"Integration  {gpeLiba}";
-        }
-        if (_chxMenu == 3)
-        {
-            //_guardVisible = true;
-            //strComp = $"Accueil/Online  {gpeLiba}";
-        }
-        StateHasChanged();
-        await Task.Delay(1);
+            1 => $"Accueil/SITE {gpeLiba}",
+            2 => $"Integration {gpeLiba}",
+            _ => strComp
+        };
+        await Task.CompletedTask;
     }
+
     private async Task SelGpe(int noG)
     {
-        gpeLiba = "";
-        if (noG == 0) return;
-        var mygpe = LsGties.Where(gt => gt.Itb == 6 && gt.Elea == noG).FirstOrDefault();
+        if (noG == 0 || noG == Ugpe) return;
+        if (_guard.HasPendingChanges())
+        {
+            _messageService.Show("Enregistrez ou annulez les changements avant de changer de groupe.", ToastType.Warning);
+            return;
+        }
+
+        var mygpe = LsGties.FirstOrDefault(gt => gt.Itb == 5 && gt.Elea == noG);
+        if (mygpe is null) return;
+
         Ugpe = noG;
-        //Tgpe = mygpe.Gp2;
-        gpeLiba = mygpe.Liba.ToUpperInvariant(); //LsGties.Where(ut => ut.Elea == mygpe.Elea).FirstOrDefault().Liba.ToUpperInvariant();
-        StateHasChanged();
-        Console.WriteLine("PAS 2");
-        await Task.Delay(1);
+        gpeLiba = mygpe.Liba.ToUpperInvariant();
+        ensTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
+        strComp = _chxMenu == 2 ? $"Integration {gpeLiba}" : $"Accueil/Site {gpeLiba}";
     }
-    
-    // async void InitChildData()
-    // {
-    //     StateHasChanged();
-    // }
+
+    // ---- Guard: save / cancel / navigation ----
     private async Task<bool> TrySaveAllAsync()
     {
         if (_chxMenu == 1 && myetiw is not null)
@@ -485,39 +336,47 @@ else
 
         await _guard.FlushAsync();
         _messageService.Show("✅ Saved successfully", ToastType.Success);
-        myetiw.GtieMode = GridMode.None;
-        myetiw.GaflMode = GridMode.None;
-        StateHasChanged();
+
+        // refresh so saved rows carry their server ids, keeping group and menu
+        await LoadTieAplAsync(_usrBag.Idorg, resetSelection: false);
+        _reloadKey++;
         return true;
     }
 
-    private async Task SaveAllChanges() => await TrySaveAllAsync();   // for the button
-    
+    private async Task SaveAllChanges() => await TrySaveAllAsync();
+
     private async Task CancelAllChanges()
     {
-        Console.WriteLine("🗑️ CancelAllChanges START");
-        await _guard.CancelChanges();  // 🔥 AWAIT - blocks until done
+        await _guard.CancelChanges();
         _messageService.Show("✅ CancelAllChanges successfully", ToastType.Success);
-        myetiw.GtieMode = GridMode.None;
-        myetiw.GaflMode = GridMode.None;
-        StateHasChanged();
-        Console.WriteLine($"✅ CancelAllChanges END - Pending: {_guard.GetPendingChangesCount()}");
+        myetiw?.ResetModes();
+        _reloadKey++;
     }
 
-    public void Dispose()
+    private async ValueTask OnLocationChangingAsync(LocationChangingContext context)
     {
-        _locationHandler?.Dispose();
+        if (!_guard.HasPendingChanges()) return;
+
+        context.PreventNavigation();
+        try
+        {
+            var save = await _JsRUN.InvokeAsync<bool>("confirm", "Save changes before leaving?");
+            if (save && await TrySaveAllAsync())
+                _navManager.NavigateTo(context.TargetLocation, forceLoad: false);
+            // otherwise stay: the Save All / Cancel All buttons remain enabled
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Navigation guard error: {ex.Message}");
+        }
     }
 
-    void NavigateBack()
-    {
-        _navManager.NavigateTo("/");
-    }
-    
+    void NavigateBack() => _navManager.NavigateTo("/");
+
     private async Task SetLoadingState()
     {
         await _JsRUN.InvokeVoidAsync("eval",
-        "document.documentElement.style.setProperty('--blazor-load-percentage', '100');" +
-        "document.documentElement.style.setProperty('--blazor-load-percentage-text', '\"Loading data...\"');");
+            "document.documentElement.style.setProperty('--blazor-load-percentage', '100');" +
+            "document.documentElement.style.setProperty('--blazor-load-percentage-text', '\"Loading data...\"');");
     }
 }
