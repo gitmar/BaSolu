@@ -1,6 +1,6 @@
 ﻿@page "/olnemenu"
-@inherits LayoutComponentBase
-@layout OlneLayout
+@* @inherits LayoutComponentBase *@
+@layout PublicLayout
 
 @using System.Security.Claims
 @using BlazorBootstrap
@@ -129,21 +129,22 @@ else
         </div>
     </div>
 </div>
-    <div class="row mt-3">
-        <div class="alert alert-warning d-flex justify-content-between align-items-center py-1 px-2 position-fixed bottom-0 end-0"
-             style="background-color: transparent; z-index: 1050; max-width: 400px;">
-            <div class="d-flex gap-2 align-items-center">
-                <Button class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Info" @onclick="SaveAllChanges"
-                        Enabled="@_guard.HasPendingChanges()">
-                    Save All (@_guard.GetPendingChangesCount() changes)
-                </Button>
-                <Button class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Secondary" @onclick="CancelAllChanges"
-                        Enabled="@_guard.HasPendingChanges()">
-                    Cancel All
-                </Button>
-            </div>
-        </div>
+    <div class="alert alert-warning save-bar d-flex justify-content-between align-items-center py-1 px-2">
+        <div class="d-flex gap-2 align-items-center">
+            <Button Class="w-auto flex-grow-0 flex-shrink-0"
+                    Color="ButtonColor.Info"
+                    Disabled="@(!_guard.HasPendingChanges())"
+                    @onclick="SaveAllChanges">
+                Save All (@_guard.GetPendingChangesCount() changes)
+            </Button>
 
+            <Button Class="w-auto flex-grow-0 flex-shrink-0"
+                    Color="ButtonColor.Secondary"
+                    Disabled="@(!_guard.HasPendingChanges())"
+                    @onclick="CancelAllChanges">
+                Cancel All
+            </Button>
+        </div>
     </div>
 }
 @code {
@@ -306,8 +307,10 @@ else
 
             EnsTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
             Console.WriteLine($"✅ LoadOrgaTables done: {EnsTbls.Count}");
-
-            await LoadTieAplAsync(_usrBag.Idorg);
+            if (_chxOlne != 1 && Ugpe != 0)
+            {
+                await LoadTieAplAsync(_usrBag.Idorg);
+            }
             Console.WriteLine("✅ LoadTieAplAsync done");
 
             EnsAtrs = await _rendAgres.LoadOrgaAtribs();
@@ -418,6 +421,7 @@ else
     //     StateHasChanged();
     //     isLoading = false;
     // }
+
     private async Task LoadTieAplAsync(int key)
     {
         // Create context

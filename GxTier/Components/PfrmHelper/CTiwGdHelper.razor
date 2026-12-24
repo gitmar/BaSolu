@@ -6,8 +6,14 @@
 @using GxShared.Cols.Models
 @using GxTie.Components
 @using GxTie.Components.PCols
-@using Newtonsoft.Json
-
+@using GxTie.Components.PDocs
+@using Newtonsoft.Json@* Candidate affiliate *@
+@* <GadocEntryForm @key="wfl.Rowguid"
+                OwnerContext="@CtxFor(xwfl)"
+                Items="@DocItemsFor(xwfl).ToList()"
+                CanAdd="@CanAddDocFor(xwfl)"
+                Docs="@Docs"
+                Title="Documents affilié" /> *@
 @* @inject ColumnPreferencesClient PrefClient *@
 
 @if (isLoading)
@@ -24,32 +30,41 @@
             <div class="alert alert-danger py-1">@_error</div>
         }
 
-        @foreach (var wfl in SubAfls)
+        @if (SubAfls.Count > 1 || SubAfls.Any())
         {
-            @* var editing = IsEditingFn(wfl);
-            var model = editing ? (GetDraftFn() ?? wfl) : wfl;
-            int styp = model.Tyafl > 0
-    ? model.Tyafl
-    : (SelectedGroup ?? 0);
-            var itemCtx = ColumnContexts.Affiliate(Ugpe, styp, Efrm); *@
+            <ul class="nav nav-tabs mb-2">
+                @foreach (var (w, label) in AflTabs)
+                {
+                    <li class="nav-item" @key="w.Rowguid">
+                        <button type="button"
+                                class="nav-link @(w.Rowguid == ActiveRow ? "active" : "")"
+                                disabled="@(IsAnyEditing && !IsEditingFn(w))"
+                                @onclick="() => _activeRow = w.Rowguid">
+                            <span class="fw-bold bg-warning bg-opacity-25">@label</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+
+        @foreach (var wfl in SubAfls.Where(w => w.Rowguid == ActiveRow))
+        {
             var editing = IsEditingFn(wfl);
             var model = editing ? (GetDraftFn() ?? wfl) : wfl;
-
             int? stypValue = model.Tyafl > 0
                 ? model.Tyafl
                 : SelectedGroup;
-
             int styp = stypValue ?? 0;
-
             var itemCtx = ColumnContexts.Affiliate(Ugpe, styp, Efrm);
 
+
             <div class="border-bottom pb-2 mb-2" @key="wfl.Rowguid">
-                <p>nb. Afil columns : @ColsFor(styp).Count()</p>
+                @* <p>nb. Afil columns : @ColsFor(styp).Count()</p> *@
                 @if (editing)
                 {
                     <ColDrivenFields @ref="_editingFields" PrefReader="@PrefReader" Idorg="@Idorg"
                                      PColCtx="@itemCtx" Columns="@ColsFor(styp)" Model="@model"
-                                     EnsTbls="@EnsTbls" Ugpe="@Ugpe" IsEditing="true" />
+                                     EnsTbls="@EnsTbls" IsEditing="true" />
                     <div class="d-flex gap-2 mt-1">
                         <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
                                 @onclick="() => ConfirmAsync(wfl)">✅ Confirm</Button>
@@ -61,7 +76,7 @@
                 {
                     <ColDrivenFields PrefReader="@PrefReader" Idorg="@Idorg" PColCtx="@itemCtx"
                                      Columns="@ColsFor(styp)" Model="@model"
-                                     EnsTbls="@EnsTbls" Ugpe="@Ugpe" IsEditing="false" />
+                                     EnsTbls="@EnsTbls" IsEditing="false" />
                     <div class="d-flex gap-2 mt-1">
                         <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
                                 @onclick="() => OnConfirmDelete.InvokeAsync(wfl)">⚠️ Confirmer la suppression</Button>
@@ -71,17 +86,53 @@
                 }
                 else
                 {
+                    <small class="text-muted">Docs: @(Docs is null ? "NULL" : $"ready={Docs.Ready(null)}")</small>
                     <ColDrivenFields PrefReader="@PrefReader" Idorg="@Idorg" PColCtx="@itemCtx"
                                      Columns="@ColsFor(styp)" Model="@model"
-                                     EnsTbls="@EnsTbls" Ugpe="@Ugpe" IsEditing="false" />
-                    <div class="d-flex gap-2 mt-1">
-                        <Button Color="ButtonColor.Primary" Size="ButtonSize.Small"
-                                Disabled="@IsAnyEditing"
-                                @onclick="() => OnStartEdit.InvokeAsync(wfl)">✏️ Modifier</Button>
-                        <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                Disabled="@IsAnyEditing"
-                                @onclick="() => OnDelete.InvokeAsync(wfl)">🗑 Supprimer</Button>
-                    </div>
+                                     EnsTbls="@EnsTbls" IsEditing="false" />
+                    @if (Docs?.Ready(wfl) == true)
+                    {
+                        @foreach (var xwfl in WflItems)
+                        {
+                            @if (_docOpen == xwfl.Rowguid)
+                            {
+                                @* Candidate affiliate *@
+                                <GadocEntryForm @key="xwfl.Rowguid"
+                                                OwnerContext="@Docs.CandidateAffiliateCtx(xwfl)"
+                                                CanAdd="@Docs.CanAdd(xwfl)"
+                                                Docs="@Docs"
+                                                Title="Documents affilié"
+                                                OnDocsChanged="@(() => InvokeAsync(StateHasChanged))" />
+                            }
+                        }
+                    }
+                     <div class="d-flex gap-2 mt-1">
+                        <button class="btn btn-outline-secondary btn-sm"
+                                @onclick="() => _docOpen = (_docOpen == wfl.Rowguid ? null : wfl.Rowguid)">
+                            📄 Documents
+                        </button>
+                            @* @if (DocOwnerFor is not null)
+                            {
+                                <button class="btn btn-link btn-sm p-0"
+                                    @onclick="() => _docOpen = _docOpen == wfl.Rowguid ? null : wfl.Rowguid">
+                                📎       Documents
+                                </button>
+                                @if (_docOpen == wfl.Rowguid)
+                                {
+                                    <GadocEntryForm @key="wfl.Rowguid"
+                                        OwnerContext="@DocOwnerFor(wfl)"
+                                        Items="@DocItemsFor(wfl).ToList()"
+                                        CanAdd="@CanAddDocFor(wfl)"
+                                        Title="Documents affilié" />
+                                }
+                            } *@
+                            <Button Color="ButtonColor.Primary" Size="ButtonSize.Small"
+                                    Disabled="@IsAnyEditing"
+                                    @onclick="() => OnStartEdit.InvokeAsync(wfl)">✏️ Modifier</Button>
+                            <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
+                                    Disabled="@IsAnyEditing"
+                                    @onclick="() => OnDelete.InvokeAsync(wfl)">🗑 Supprimer</Button>
+                        </div>
                 }
             </div>
         }
@@ -119,14 +170,66 @@
         .Where(w => w.Prowguid == CurTiw.Rowguid || (CurTiw.Id > 0 && w.Itiw == CurTiw.Id))
         .ToList();
 
+    //[Parameter] public Func<TiwaflDto, GadocOwnerContext>? DocOwnerFor { get; set; }
+    //[Parameter] public Func<TiwaflDto, bool> CanAddDocFor { get; set; } = _ => false;
+    //[Parameter] public Func<TiwaflDto, IEnumerable<GadocDto>> DocItemsFor { get; set; } = _ => Enumerable.Empty<GadocDto>();
+    [Parameter] public Func<int, string> TypeLabel { get; set; } = t => $"Afil {t}";
+    
+    //[Parameter] public DocHost? Docs { get; set; }
+    
+    private Guid _activeRow;
+    private Guid? _docOpen;
+
     private List<LSelCol> ColsFor(int styp) =>
         _colsByStyp.GetValueOrDefault(styp) ?? new();
 
     private readonly Dictionary<int, List<LSelCol>> _colsByStyp = new();
     private readonly Dictionary<int, Task> _loads = new();
 
+    //private readonly Dictionary<(GadocDestination, int, int), GadocOwnerContext> _ctx = new();
+    
+    // --- docs management
+    [Parameter] public List<GsgfixDto> DocStyps { get; set; } = new();
+    [Parameter] public List<Gpfixe> LsEtas { get; set; } = new();
+    [Parameter] public Func<TiwaflDto, GadocOwnerContext>? DocOwnerFor { get; set; }
+    [Parameter] public Func<TiwaflDto, bool> CanAddDocFor { get; set; } = _ => false;
+    [Parameter]
+    public Func<TiwaflDto, IEnumerable<GadocDto>> DocItemsFor { get; set; }
+        = _ => Enumerable.Empty<GadocDto>();
+    
+    // --- docs management
+    [Parameter] public DocHost? Docs { get; set; }
+    [Parameter] public EventCallback OnDocsChanged { get; set; }
+    
+    private readonly Dictionary<Guid, GadocOwnerContext> _ctx = new();
+    private GadocOwnerContext CtxFor(TiwaflDto wfl)
+    {
+        if (!_ctx.TryGetValue(wfl.Rowguid, out var c))
+        {
+            c = DocOwnerFor?.Invoke(wfl) ?? new GadocOwnerContext
+            {
+                Destination = GadocDestination.CandidateAffiliate,
+                OwnerId = wfl.Id,
+                InIdorg = Idorg,
+                AffiliateType = wfl.Atyp ?? 0
+            };
+            _ctx[wfl.Rowguid] = c;
+        }
+        c.DocStyps = DocStyps;
+        c.LsEtas = LsEtas;
+        return c;
+    }
+
+    // typed shortcuts, one per case
+   
+    //public GadocOwnerContext OwnerCtx(GadocDestination dest, TiwaflDto a)
+    //=> OwnerCtx(dest, a.Id, a.Atyp);
+   
     protected override async Task OnParametersSetAsync()
     {
+        if (SubAfls.FirstOrDefault(IsEditingFn) is { } open)
+            _activeRow = open.Rowguid;
+
         if (_lastUgpe != Ugpe || _lastEfrm != Efrm)
         {
             _colsByStyp.Clear();
@@ -165,7 +268,7 @@
         {
             _colsByStyp[styp] = (await PrefReader.LoadAsync(Idorg, BuildContext(styp)))
                                   .OrderBy(c => c.ColNo).ToList();
-            
+
         }
         catch (HttpRequestException)
         {
@@ -180,58 +283,37 @@
         Styp = styp,
         Stat = 0
     };
-
-    // protected override async Task OnParametersSetAsync()
-    // {
-    //     if (_lastUgpe != Ugpe || _lastEfrm != Efrm)
-    //     {
-    //         _colsByStyp.Clear();
-    //         _lastUgpe = Ugpe;
-    //         _lastEfrm = Efrm;
-    //     }
-    //     var needed = SubAfls
-    //         .Select(w => w.Tyafl)
-    //         .Append(SelectedGroup)
-    //         .Where(s => s.HasValue && s.Value > 0)
-    //         .Select(s => s.Value)
-    //         .Distinct()
-    //         .Where(s => !_colsByStyp.ContainsKey(s))
-    //         .ToList();
-
-    //     if (needed.Count == 0)
-    //         return;
-
-    //     isLoading = true;
-    //     LoadLabel = "preparation du formulaire....";
-    //     foreach (var s in needed)
-    //     {
-    //         try
-    //         {
-    //             _colsByStyp[s] = (await PrefClient.LoadAsync(Idorg, BuildContext(s)))
-    //                                .OrderBy(c => c.ColNo).ToList();
-    //         }
-    //         catch (HttpRequestException)
-    //         {
-    //             _colsByStyp[s] = new();
-    //         }
-    //     }
-    //     isLoading = false;
-    // }
-
     private async Task ConfirmAsync(TiwaflDto wfl)
     {
+        var draft = GetDraftFn() ?? wfl;
+
         if (_editingFields is not null && !_editingFields.Validate())
         {
             _error = "Champs obligatoires : " + string.Join(", ", _editingFields.MissingLabels);
             return;
         }
-        _error = null;
-        await OnConfirm.InvokeAsync(wfl);
-    }
+        if (string.IsNullOrWhiteSpace(draft.Nom))
+        {
+            _error = "Le nom est obligatoire.";
+            return;
+        }
 
+        _error = null;
+        await OnConfirm.InvokeAsync(draft);
+    }
     private async Task CancelAsync(TiwaflDto wfl)
     {
         _error = null;
         await OnCancel.InvokeAsync(wfl);
     }
+    
+private List<(TiwaflDto W, string Label)> AflTabs =>
+    SubAfls.GroupBy(w => w.Tyafl ?? 0)
+           .OrderBy(g => g.Key)
+           .SelectMany(g => g.Select((w, i) => (w, $"{TypeLabel(g.Key)}/{i + 1}")))
+           .ToList();
+
+private Guid ActiveRow =>
+    SubAfls.Any(w => w.Rowguid == _activeRow) ? _activeRow
+    : SubAfls.FirstOrDefault()?.Rowguid ?? Guid.Empty;
 }

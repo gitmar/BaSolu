@@ -1,5 +1,5 @@
 ﻿@page "/olnelink"
-@layout OlneLayout
+@layout MainLayout
 
 @using BlazorBootstrap
 @using Blazored.LocalStorage
@@ -40,81 +40,92 @@
            GroupSelected="0"
            OnBack="@NavigateBack" />
 </div>
-<div class="card mb-3">
-    <div class="card-header d-flex align-items-center">
-    </div>
-    <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <select class="form-select" @bind="_inUgpe">
-                    <option value="">Select groupe...</option>
-                    @foreach (var ugp in _groupes)
-                    {
-                        <option value="@ugp.Elea">
-                            @ugp.Liba
-                        </option>
-                    }
-                </select>
-            </div>
-        </div>
-        <div>
-            <label class="fw-bold">Statut :</label>
-            <InputSelect @bind-Value="_isStat">
-                <option value="0">Tous (par défaut)</option>
-                @foreach (var s in StatusItems.Where(st => st.Tgpe == _inUgpe).ToList())
-                {
-                    <option value="@s.Tref">@s.Liba</option>
-                }
-            </InputSelect>
-        </div>
-       <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label>Date Expiration :</label>
-                <InputDate TValue="DateTime" @bind-Value="_expDate" class="form-control" />
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label>Affectation? :</label>
-                <input type="checkbox" checked="@_isDiv"
-                   @onchange="@(e => { _isDiv = (bool)e.Value!; })" />
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label>Profil? :</label>
-                <input type="checkbox" checked="@_isAdr"
-                       @onchange="@(e => { _isAdr = (bool)e.Value!; })" />
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <button class="btn btn-primary" @onclick="CreateInviteLink" disabled="@(_inUgpe == 0)">
-                    Generate invitation link
-                </button>
-            </div>
-        </div>
-        <div class="row g-2 align-items">
-            <div>
-                @if (!string.IsNullOrEmpty(_cdlink))
-                {
-                    <div class="input-group mt-2">
-                        <input class="form-control" value="@_cdlink" readonly />
-                    </div>
-                }
-            </div>
-        </div>
-        <div class="row g-2 align-items">
-            <div>
-                <button class="btn btn-outline-secondary"
-                        @onclick="CopyInviteLink" disabled="@(string.IsNullOrEmpty(_cdlink) || _inUgpe == 0)">
-                    Copy invitation link
-                </button>
-            </div>
-        </div>
-    </div>
+<div class="d-flex align-items-center gap-1 mt-2">
+    <label class="fw-bold">Groupe :</label>
+    <InputSelect @bind-Value="_inUgpe">
+        <option value="0">Select groupe...</option>
+        @foreach (var ugp in _groupes)
+        {
+            <option value="@ugp.Elea">
+                @ugp.Liba
+            </option>
+        }
+    </InputSelect>
+</div>
+<div class="d-flex align-items-center gap-1 mt-2">
+    <label class="fw-bold">Statut :</label>
+    <InputSelect @bind-Value="_isStat">
+        <option value="0">Tous (par défaut)</option>
+        @foreach (var s in StatusItems.Where(st => st.Tgpe == _inUgpe).ToList())
+        {
+            <option value="@s.Tref">@s.Liba</option>
+        }
+    </InputSelect>
+</div>
+<div class="d-flex align-items-center gap-1 mt-2">
+    <label class="fw-bold">Date Expiration :</label>
+    <InputDate TValue="DateTime" @bind-Value="_expDate" />
 </div>
 
+<div class="d-flex align-items-center gap-1 mt-2">
+    <label class="fw-bold">Affectation? :</label>
+    <input type="checkbox" checked="@_isDiv"
+           @onchange="@(e => { _isDiv = (bool)e.Value!; })" />
+</div>
+@if (_isDiv)
+{
+    <div class="d-flex align-items-center gap-1 mt-2">
+        <InputSelect @bind-Value="_chxPln">
+            <option value="0">?choisir</option>
+            @foreach (var pl in LsPlans.ToList())
+            {
+                <option value="@pl.Id">@pl.Liba</option>
+            }
+        </InputSelect>
+        @if (_chxPln != 0)
+        {
+            <InputSelect @bind-Value="_chxNiv" @onchange="OnNivChange">
+                <option value="0">Tous (par défaut)</option>
+                @foreach (var d in DivsItems.Where(un => un.Ipln == _chxPln).ToList())
+                {
+                    <option value="@d.Ihie">@d.Liba</option>
+                }
+            </InputSelect>
+        }
+    </div>
+}
+
+@* <div class="d-flex align-items-center gap-1 mt-2">
+    <label class="fw-bold">Profil? :</label>
+    <input type="checkbox" checked="@_isAdr"
+           @onchange="@(e => { _isAdr = (bool)e.Value!; })" />
+</div> *@
+@if (_isStat != 0 && _inUgpe != 0)
+{
+    <div class="d-flex align-items-center mt-2">
+        <button class="btn btn-primary" @onclick="CreateInviteLink" disabled="@(_inUgpe == 0)">
+            Generate invitation link
+        </button>
+    </div>
+    <div class="d-flex align-items-center mt-2">
+        @if (!string.IsNullOrEmpty(_cdlink))
+        {
+            <input class="form-control" value="@_cdlink" readonly />
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(_cdlink))
+    {
+        <div class="d-flex align-items-center gap-2 mt-3">
+            <button class="btn btn-primary" @onclick="TestInviteLink" disabled="@(_inUgpe == 0)">
+                Tester
+            </button>
+            <button class="btn btn-outline-secondary"
+            @onclick="CopyInviteLink" disabled="@(string.IsNullOrEmpty(_cdlink) || _inUgpe == 0)">
+                Copy invitation link
+            </button>
+        </div>
+    }
+}
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
@@ -132,13 +143,16 @@
     private List<LkGroupe> _groupes = new();
     public List<Gpvar> LsGties = new();
     public List<Gpvar> LsVars = new();
+    public List<Gplan> LsPlans = new();
     public List<Gtabl> EnsTbls { get; set; } = new();
 
     private List<Gtvar> StatusItems = new();
+    private List<Gpdivh> DivsItems = new();
     private int _isStat = 0;
+    private int _chxNiv = 0, _chxPln = 0;
     private bool _isDiv = false;
     private bool _isAdr = false;
-        
+
     private HttpClient _apiClient = default!;
 
     private bool isSuccess = false;
@@ -169,10 +183,12 @@
         //        .Where(ut => ut.Gvars == 36 && ut.Elea != 0 && ut.Elea != 9)
         //        .ToList();
         LsVars = _usrBag?.Usorga.Uvars.ToList() ?? new();
+        LsPlans = _usrBag?.Usorga.Uplns.ToList();
         LsGties = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
         EnsTbls = await _rendGxAgres.LoadGxOrgaTables();
-        
+
         StatusItems = EnsTbls.FirstOrDefault(t => t.Tref == 41).TbItems?.ToList();
+        DivsItems = await _rendGxAgres.LoadOrgaPostes();
         _groupes.Clear();
         foreach (var gr in LsGties.Where(gr => gr.Itb == 5))
         {
@@ -182,25 +198,47 @@
     public async Task CreateInviteLink()
     {
         //await _clieManager.SetAuthorizationHeaderAsync("AuthClient");
+        if (_isStat == 0)
+        {
+            Imessage = "statut obligatoire";
+            return;
+        }
         var myDto = new InviteLinkData
         {
             Idorg = _usrBag.Idorg,
             Utyp = _inUgpe, //1cible2soutien3client4fournis5parter
             ChxOlne = _inUgpe,
             Expires = _expDate,
-            Istat = _isStat,
-            SiDiv = _isDiv == true ? 1 : 0,
+            Istat = _isStat, //statut
+            SiDiv = _isDiv == true ? 1 : 0, //affects
+            Ihie = _chxNiv, //affectation noeud
+            Ipln = _chxPln, //plan affection
             SiAdr = _isAdr == true ? 1 : 0
         };
         string baseUrl = _apiClient.BaseAddress?.ToString().TrimEnd('/');
         //encode et generate link
         _cdlink = _linkSerialiser.GenerateLink<InviteLinkData>(myDto, baseUrl, "olneinsc");
     }
+    private async Task OnNivChange()
+    {
+        _chxPln = 0;
+        if (_chxNiv != 0)
+        {
+            var selHie = DivsItems.FirstOrDefault(ud => ud.Ihie == _chxNiv) ?? new();
+            if (selHie != null)
+            {
+                _chxPln = selHie.Ipln;
+            }
+        }
+    }
     private async Task CopyInviteLink()
     {
         await _jsRun.InvokeVoidAsync("navigator.clipboard.writeText", _cdlink);
     }
-
+    private async Task TestInviteLink()
+    {
+        _navManager.NavigateTo(_cdlink);
+    }
     void NavigateBack()
     {
         _navManager.NavigateTo("/");

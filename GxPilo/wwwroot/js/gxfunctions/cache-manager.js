@@ -1,196 +1,140 @@
 ﻿window.checkAndClearGxPiloCache = async function () {
-
     try {
-
         console.log("Checking GxPilo versions...");
 
-        // Configuration
         const appVersionKey = "appVersion";
         const schemaVersionKey = "schemaVersion";
+        const databaseNames = ["MyAppDb"];            // PouchDB names, without the _pouch_ prefix
+        const preserveKeyPrefixes = ["oidc."];        // auth tokens, kept unless forceLogout
+        const wipeDatabasesOnAppChange = false;       // see warning below
 
-        const databaseNames = ["MyAppDb"];
-        const storagePrefix = "gxpilo:data:";
-        const cachePrefix = "gxpilo-runtime-";
+        // ---------- helpers ----------
+        const unregisterServiceWorkers = async () => {
+            if (!("serviceWorker" in navigator)) return;
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
+        };
 
+        const deleteAllCaches = async () => {
+            if (!("caches" in window)) return;
+            const names = await caches.keys();
+            await Promise.all(names.map(n => caches.delete(n)));
+        };
 
-        // 1. Retrieve published application versions
-        const url = new URL("version.json", document.baseURI);
-        url.searchParams.set("_", Date.now());
+        const wipeWebStorage = (keepPrefixes) => {
+            for (const storage of [localStorage, sessionStorage]) {
+                const keys = [];
+                for (let i = 0; i < storage.length; i++) keys.push(storage.key(i));
+                keys
+                    .filter(k => k !== appVersionKey && k !== schemaVersionKey)
+                    .filter(k => !keepPrefixes.some(p => k.startsWith(p)))
+                    .forEach(k => storage.removeItem(k));
+            }
+        };
 
-        const response = await fetch(url, {
-            cache: "no-store",
-            credentials: "same-origin"
+        const deleteDatabase = (name) => new Promise(resolve => {
+            const timer = setTimeout(() => {
+                console.warn(`Timed out deleting "${name}" (connection still open).`);
+                resolve(false);
+            }, 5000);
+            const req = indexedDB.deleteDatabase(name);
+            req.onsuccess = () => { clearTimeout(timer); resolve(true); };
+            req.onerror = () => { clearTimeout(timer); console.error(req.error); resolve(false); };
+            req.onblocked = () => console.warn(`Delete of "${name}" blocked, waiting for connections to close...`);
         });
 
-        if (!response.ok) {
-            throw new Error("Unable to retrieve version.json.");
-        }
+        const deleteIndexedDbs = async () => {
+            const targets = new Set();
+            const all = indexedDB.databases ? await indexedDB.databases() : [];
+            for (const n of databaseNames) {
+                targets.add(n);
+                targets.add(`_pouch_${n}`);
+                all.forEach(db => {
+                    if (db.name === n || db.name.startsWith(`_pouch_${n}`)) targets.add(db.name);
+                });
+            }
+            const results = await Promise.all([...targets].map(deleteDatabase));
+            if (results.includes(false)) throw new Error("Some IndexedDB databases could not be deleted.");
+        };
+
+        const clearViaServerHeader = async (wipeEverything) => {
+            try {
+                const file = wipeEverything ? "clear-all.txt" : "clear-cache.txt";
+                const res = await fetch(new URL(file, document.baseURI), {
+                    cache: "no-store",
+                    credentials: "include"
+                });
+                return res.ok;
+            } catch (e) {
+                console.warn("Clear-Site-Data request failed:", e);
+                return false;
+            }
+        };
+
+        // ---------- 1. published versions ----------
+        const url = new URL("version.json", document.baseURI);
+        url.searchParams.set("_", Date.now());
+        const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+        if (!response.ok) throw new Error("Unable to retrieve version.json.");
 
         const versions = await response.json();
-
-        // 2. Validate published version information
-        if (
-            typeof versions.appVersion !== "string" ||
-            typeof versions.schemaVersion !== "number" ||
-            !Number.isInteger(versions.schemaVersion)
-        ) {
+        if (typeof versions.appVersion !== "string" ||
+            !Number.isInteger(versions.schemaVersion)) {
             throw new Error("Invalid version.json format.");
         }
 
-        // Optional update instructions
         const forceLogout = versions.forceLogout === true;
         const clearApplicationData = versions.clearApplicationData === true;
-
         const currentAppVersion = versions.appVersion;
         const currentSchemaVersion = String(versions.schemaVersion);
-        
-        console.log("Published versions:", versions);
 
+        // ---------- 2. compare ----------
+        const appChanged = localStorage.getItem(appVersionKey) !== currentAppVersion;
+        const schemaChanged = localStorage.getItem(schemaVersionKey) !== currentSchemaVersion;
 
-        // 3. Read previously verified versions
-        const previousAppVersion =
-            localStorage.getItem(appVersionKey);
-
-        const previousSchemaVersion =
-            localStorage.getItem(schemaVersionKey);
-
-
-        // 4. Compare versions
-        const appChanged =
-            previousAppVersion !== currentAppVersion;
-
-        const schemaChanged =
-            previousSchemaVersion !== currentSchemaVersion;
-
-        console.log("Application version:", {
-            previous: previousAppVersion,
-            current: currentAppVersion,
-            changed: appChanged
-        });
-
-        console.log("Database schema version:", {
-            previous: previousSchemaVersion,
-            current: currentSchemaVersion,
-            changed: schemaChanged
-        });
-
-
-        // 5. Determine whether an update is required
-        const updateDetected = appChanged || schemaChanged;
-
-        if (!updateDetected) {
-
+        if (!appChanged && !schemaChanged && !clearApplicationData) {
             return {
-                success: true,
-                changed: false,
-                appChanged: false,
-                schemaChanged: false,
-                forceLogout: false,
-                clearApplicationData: false,
-                appVersion: currentAppVersion,
-                schemaVersion: currentSchemaVersion,
+                success: true, changed: false, appChanged: false, schemaChanged: false,
+                forceLogout: false, clearApplicationData: false,
+                appVersion: currentAppVersion, schemaVersion: currentSchemaVersion,
                 message: "GxPilo is already up to date."
             };
         }
 
+        // ---------- 3. clear ----------
+        const wipeEverything = schemaChanged || clearApplicationData || forceLogout;
 
-        // 6. Clear application-specific storage and caches
-        if (appChanged || clearApplicationData) {
+        // a) Browser-level wipe via the header (Chrome/Edge full, Firefox partial, Safari none)
+        await clearViaServerHeader(wipeEverything);
 
-            console.log("Clearing GxPilo application data...");
+        // b) JS sweep as fallback and for browsers that ignore the header
+        await unregisterServiceWorkers();
+        await deleteAllCaches();
+        wipeWebStorage(forceLogout ? [] : preserveKeyPrefixes);
 
-            // Clear application-specific localStorage/sessionStorage
-            for (const storage of [localStorage, sessionStorage]) {
-
-                const keys = [];
-
-                for (let i = 0; i < storage.length; i++) {
-
-                    const key = storage.key(i);
-
-                    if (key?.startsWith(storagePrefix)) {
-                        keys.push(key);
-                    }
-                }
-
-                keys.forEach(key => storage.removeItem(key));
-            }
-
-            // Clear only GxPilo runtime caches
-            if ("caches" in window) {
-
-                const cacheNames = await caches.keys();
-
-                await Promise.all(
-                    cacheNames
-                        .filter(name => name.startsWith(cachePrefix))
-                        .map(name => caches.delete(name))
-                );
-            }
+        if (schemaChanged || clearApplicationData || wipeDatabasesOnAppChange) {
+            await deleteIndexedDbs();
         }
 
-
-        // 7. Delete IndexedDB if schema version changed
-        if (schemaChanged) {
-
-            console.log("Database schema changed. Deleting IndexedDB...");
-
-            for (const name of databaseNames) {
-
-                await new Promise((resolve, reject) => {
-
-                    const request = indexedDB.deleteDatabase(name);
-
-                    request.onsuccess = () => resolve();
-
-                    request.onerror = () =>
-                        reject(request.error);
-
-                    request.onblocked = () =>
-                        reject(new Error(
-                            `Database "${name}" is still open in another tab.`
-                        ));
-                });
-            }
-        }
-
-
-        // 8. Save verified versions
+        // ---------- 4. save versions AFTER the header has run ----------
         localStorage.setItem(appVersionKey, currentAppVersion);
+        localStorage.setItem(schemaVersionKey, currentSchemaVersion);
+        if (localStorage.getItem(appVersionKey) !== currentAppVersion) {
+            // storage was wiped after we wrote: write again to avoid a reload loop
+            localStorage.setItem(appVersionKey, currentAppVersion);
+            localStorage.setItem(schemaVersionKey, currentSchemaVersion);
+        }
 
-        localStorage.setItem(
-            schemaVersionKey,
-            currentSchemaVersion
-        );
-
-        console.log("Verified versions saved:", {
-            appVersion: localStorage.getItem(appVersionKey),
-            schemaVersion: localStorage.getItem(schemaVersionKey)
-        });
-
-
-        // 9. Return result to Blazor
         return {
-            success: true,
-            changed: true,
-            appChanged: appChanged,
-            schemaChanged: schemaChanged,
-            forceLogout: forceLogout,
-            clearApplicationData: clearApplicationData,
-            appVersion: currentAppVersion,
-            schemaVersion: currentSchemaVersion,
-            message: "GxPilo data updated successfully. Reload required."
+            success: true, changed: true, appChanged, schemaChanged,
+            forceLogout, clearApplicationData,
+            appVersion: currentAppVersion, schemaVersion: currentSchemaVersion,
+            reloadRequired: true,
+            message: "GxPilo data cleared. Reload required."
         };
-
     }
     catch (error) {
-
         console.error("GxPilo version verification failed:", error);
-
-        return {
-            success: false,
-            changed: false,
-            message: error.message
-        };
+        return { success: false, changed: false, message: error.message };
     }
 };

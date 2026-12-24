@@ -66,5 +66,9 @@ namespace GxTie.Components.PDocs
                     //    break;
             }
         }
+        protected override void ReloadAsync()
+        {
+            throw new NotImplementedException();
+        }
     }
 }

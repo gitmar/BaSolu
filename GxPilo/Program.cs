@@ -144,6 +144,8 @@ builder.Services.AddScoped<AppVersionService>();
 
 builder.Services.AddScoped<TblJsonRender>();
 builder.Services.AddScoped<LinkSerialiser>();
+builder.Services.AddScoped<IGadocLoader, DocHostService>();
+builder.Services.AddScoped<DocHost>();
 
 builder.Services.AddSingleton<IMessageService, MessageService>();
 //builder.Services.AddSingleton<PouchDbService>();

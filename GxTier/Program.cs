@@ -64,11 +64,13 @@ builder.Services.AddHttpClient("AuthClient", client =>
     client.BaseAddress = new Uri($"{backendUrl}api/"))
     .AddHttpMessageHandler<AuthDelegatingHandler>();
 
+builder.Services.AddTransient<ODataStreamingHandler>();
 builder.Services.AddHttpClient("ODataClient", client =>
 {
     client.BaseAddress = new Uri($"{backendUrl}odata/");
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 })
+.AddHttpMessageHandler<ODataStreamingHandler>()
 .AddHttpMessageHandler<AuthDelegatingHandler>();
 //builder.Services.AddHttpClient("ODataDcClient", client =>
 //{
@@ -120,9 +122,11 @@ builder.Services.AddAutoMapper(cfg => { },
     typeof(SharedMappingProfile).Assembly
 //typeof(SharedMappingProfile).Assembly
 );
-
+// --- Guard
 builder.Services.AddScoped<IPendingOpsStore, IndexedDbOpsStore>();
 builder.Services.AddScoped<IPendingChangesGuard, PendingChangesGuard>();
+// only if this app's client has a name other than the default "AuthClient"
+builder.Services.Configure<GuardOptions>(o => o.ClientName = "ODataClient");
 
 // ----------------------------
 // App & Client Services
@@ -155,6 +159,8 @@ builder.Services.AddScoped<AppVersionService>();
 builder.Services.AddScoped<TblJsonRender>();
 builder.Services.AddScoped<LinkSerialiser>();
 builder.Services.AddScoped<OrgDocService>();
+builder.Services.AddScoped<IGadocLoader, DocHostService>();
+builder.Services.AddScoped<DocHost>();
 builder.Services.AddScoped<IClientMatriculeOrdreService, ClientMatriculeOrdreService>();
 //builder.Services.AddScoped<PouchDbService>();
 builder.Services.AddSingleton<IMessageService, MessageService>();

@@ -29,6 +29,7 @@
 @using GxPilo.Components
 @using GxPilo.Components.Rtdocs
 @using GxPilo.Components.Atabls
+@* @using GxPilo.Components.PDocs *@
 
 @using Simple.OData.Client
 
@@ -36,6 +37,7 @@
 @inject IHttpClientFactory _httpClientFactory
 @inject NavigationManager _navManager
 @inject HttpClientService _clieManager
+@inject DocHost Docs
 
 @inject IODataClient _MyODaClient
 @inject SessionContextService _sessionContext
@@ -287,35 +289,6 @@ else if (edOrgContext != null && curOrga != null)
                                                         }
                                                     </td>
                                                 </tr>
-                                                @* <tr>
-                                                    <td>No RCM:</td>
-                                                    <td class="text-right">
-                                                        @if (isEdingOrg)
-                                                        {
-                                                            <InputText class="my-input" @bind-Value="draftOrg.Rcm"
-                                                                       style="font-weight:bold" placeholder="Enter RCM" />
-                                                        }
-                                                        else
-                                                        {
-                                                            <span style="font-weight:bold">@curOrga.Rcm</span>
-                                                        }
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <td>No IFU:</td>
-                                                    <td class="text-right">
-                                                        @if (isEdingOrg)
-                                                        {
-                                                            <InputText class="my-input" @bind-Value="draftOrg.Rifu"
-                                                                       style="font-weight:bold" placeholder="Enter IFU" />
-                                                        }
-                                                        else
-                                                        {
-                                                            <span style="font-weight:bold">@curOrga.Rifu</span>
-                                                        }
-
-                                                    </td>
-                                                </tr> *@
                                                 <tr>
                                                     <td>Pays:</td>
                                                     <td class="text-right">
@@ -397,20 +370,16 @@ else if (edOrgContext != null && curOrga != null)
                                                 {
                                                     <tr>
                                                         <td colspan="2">
-                                                            <GadocEntryForm OwnerContext="@(new GadocOwnerContext
-                                                                            {
-                                                                                Destination = GadocDestination.Institution,
-                                                                                OwnerId = curOrga.Idorg,
-                                                                                AffiliateType = 0
-                                                                            })"
-                                                                            curOrga="@curOrga"
-                                                                            _InODaClient="@_MyODaClient"
-                                                                            Configurations="@DocGsgfixes"
-                                                                            LsFixes="@LsFixes"
-                                                                            CurrentUserId="@_UserId"
-                                                                            _guard="@_guard"
-                                                                            @bind-NbChanges="_nbChanges">
-                                                            </GadocEntryForm>
+                                                        @* Organization *@
+                                                        @if (curOrga != null)
+                                                        {
+                                                            <GadocEntryForm @key="curOrga.Idorg"
+                                                                            OwnerContext="@Docs.InstitutionCtx(curOrga.Idorg)"
+                                                                            CanAdd="@Docs.CanAddOrg(curOrga.Idorg)"
+                                                                            Docs="@Docs"
+                                                                            Title="Documents institution" />
+                                                        }
+                                                        @* @Docs.CanAddOrg(curOrga.Idorg) *@
                                                         </td>
                                                     </tr>
                                                 }
@@ -876,6 +845,20 @@ else if (edOrgContext != null && curOrga != null)
                                 <DicoAdmin IdcOrg="@curOrga.Idorg" LsVars="@LsVars" />
                             </Content>
                         </Tab>
+                        <Tab Title="Documents" Name="DicoTab" OnClick="@(() => OnTabChanged(3))">
+                            <Content>
+                                <DocuGpeRules @ref="mygdocr"
+                                           curOrga="@curOrga"
+                                           orgFixes="@orgFixes"
+                                           @bind-NbChanges="_nbChanges"
+                                           _guard="_guard"
+                                           LsEtas="@LsEtas"
+                                           _InODaClient="@_MyODaClient">
+                                <ChildContent>
+                                </ChildContent>
+                            </DocuGpeRules>
+                            </Content>
+                        </Tab>
                     </Tabs>
                     <!-- GLOBAL Save/Cancel - ONE button saves ALL tabs -->
                     @if (!inColTab)
@@ -1030,9 +1013,34 @@ else if (edOrgContext != null && curOrga != null)
     private int curTabIdx = 0;
 
     //docs management
+    private DocuGpeRules mygdocr = new();
+
+
+    // protected DocHost Docs = default!;
+    // protected override void OnInitialized() =>
+    //     Docs = new DocHost(_MyODaClient);
+
+    // protected override void OnParametersSet() => 
+    //     Docs.Init(curOrga, LsEtas);
+
+    //private GadocOwnerContext DocOwner(GadocDestination dest, GxorgaDto? o);
+
+    // private DocHost? _docs;
+    // protected DocHost Docs => _docs ??= new(
+    //         DocOwner,
+    //         (dest, w) => DocItems.Where(d => DocBelongs(d, w?.Rowguid ?? curTiw.Rowguid, w?.Id ?? curTiw.Id, dest)).ToList(),
+    //         DocReady, DocCanAdd,
+    //         id => GetRowState(EntityLevel.Doc, id),
+    //         () => GetDraft(EntityLevel.Doc) as GadocDto,
+    //         AddDoc, StartEditDoc, ConfirmDoc, CancelDoc, StartDocDelete, ConfirmDocDelete, CancelDocDelete);
+
+
+
+    // plus your permission rule
     //public GadocOwnerContext GadocOrgaContext = new();
     // public List<GadocDto> currentOrgaGadocs = new();
-    public List<GsgfixDto> DocGsgfixes = new();
+    //public List<GsgfixDto> DocGsgfixes = new();
+    //public DocHost Docs { get; set; } = default!;
     //public List<GsgfixDto> currentGdocConfigs = new();
     //public List<GsgfixDto> DocumentTypes = new();
 
@@ -1112,7 +1120,8 @@ else if (edOrgContext != null && curOrga != null)
 
     GsgfixDto newTfl = new();
 
-
+    public List<Gpfixe> LsEtas = new();
+    public List<GsgfixDto> DocStyps { get; set; } = new();
 
     //bool isEdCol = false;
     //Guid? EdColRowguid = null;
@@ -1265,11 +1274,11 @@ else if (edOrgContext != null && curOrga != null)
                     .ToList();
         Segments = MyDaImats;
         //docs  
-        DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList();
-       
-        _docCtx.Dfor = -1; //orga
-        _docCtx.Did = curOrga.Idorg; //orga id
-        _docCtx.LsConfigs = orgFixes.Where(uf => uf.Gvars == 3).ToList();
+        //DocGsgfixes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Totyp == -1).ToList();
+
+        //_docCtx.Dfor = -1; //orga
+        //_docCtx.Did = curOrga.Idorg; //orga id
+        //_docCtx.LsConfigs = orgFixes.Where(uf => uf.Gvars == 3).ToList();
         //DocumentTypes = orgFixes.Where(uf => uf.Gvars == 3 && uf.Itb == 6 && uf.Totyp == 1).ToList();
         //currentGadocs = orgFixes.Where(uf => uf.Gvars == 3 && uf.Itb == 6 && uf.Totyp == 1).ToList();
 
@@ -1291,6 +1300,23 @@ else if (edOrgContext != null && curOrga != null)
             _locationHandler = _navManager.RegisterLocationChangingHandler(OnLocationChangingAsync);
             Console.WriteLine("📌 LocationChangingHandler registered");
         }
+    }
+    private void InitDocs()
+    {
+        if (curOrga is null) return;
+        DocStyps = orgFixes.Where(f => f.Gvars == 3 || f.Gvars == 8).ToList();
+        LsEtas = LsFixes.Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
+        Docs.Init(curOrga.Idorg, DocStyps, LsEtas);
+        Docs.ReadyFn = _ => true;
+        Docs.CanAddFn = _ => true;
+    }
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        InitDocs();
+        // DocStyps = orgFixes.Where(f => f.Gvars == 3 || f.Gvars == 8).ToList() ?? new();
+        // LsEtas = LsFixes.Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
+        // Docs.Init(curOrga.Idorg, DocStyps, LsEtas);
     }
     // LoadOrgaAsync - Bypass ODataClient for single DTOs
     private static readonly JsonSerializerOptions jsonOptions = new()
@@ -1327,7 +1353,7 @@ else if (edOrgContext != null && curOrga != null)
             //     .FindEntriesAsync();
             var msgs = await _MyODaClient
                 .For<GsgfixDto>("Gsgfixes")
-                .Filter(f => f.Idorg == key && (f.Gvars == 3 || f.Gvars == 5 || f.Gvars == 9 || f.Gvars == 21))
+                .Filter(f => f.Idorg == key && ((f.Gvars >= 3 && f.Gvars <= 9) || f.Gvars == 21))
                 .FindEntriesAsync();
             orgFixes = msgs.ToList();
             Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
@@ -1919,6 +1945,24 @@ else if (edOrgContext != null && curOrga != null)
         draftAfl = null;
         await InvokeAsync(StateHasChanged);
     }
+    // ---- documents manage
+    protected bool CanAddDoc(GadocDestination dest)
+    {
+        if (vueFiche) return false;                        // a person, affiliate or document row is open
+
+        return dest switch
+        {
+            GadocDestination.Institution => true, //PersonConfirmed,
+
+            GadocDestination.CandidateAffiliate => false,
+                //PersonConfirmed
+                //&& curWfl.Rowguid != Guid.Empty
+                //&& WflItems.Any(w => w.Rowguid == curWfl.Rowguid)
+                //&& !IsWflEditing(curWfl),
+
+            _ => false
+        };
+    }
     // GENERATION
     // private async Task PromptAddOneGener(GsgfixDto myacol)
     // {
@@ -2099,12 +2143,12 @@ else if (edOrgContext != null && curOrga != null)
     //     await InvokeAsync(StateHasChanged);
     //     //EndRowEdit();
     // }
-    private GadocOwnerContext CurrentOrgaContext => new()
-    {
-        Destination = GadocDestination.Institution,
-        OwnerId = curOrga?.Idorg ?? 0,
-        AffiliateType = 0
-    };
+    // private GadocOwnerContext CurrentOrgaContext => new()
+    // {
+    //     Destination = GadocDestination.Institution,
+    //     OwnerId = curOrga?.Idorg ?? 0,
+    //     AffiliateType = 0
+    // };
     private void OnCheckboxChanged(Microsoft.AspNetCore.Components.ChangeEventArgs e, GstablDto scol, string propertyName)
     {
         // Example: toggle the property based on the checkbox value

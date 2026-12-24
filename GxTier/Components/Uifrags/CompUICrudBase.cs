@@ -19,7 +19,7 @@ namespace GxTie.Components.Uifrags
 {
     public abstract class CompUICrudBase : MultiLevelCrudBase
     {
-        protected readonly Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
+        //protected readonly Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
         
         protected readonly Dictionary<Guid, TierspDto> _edTieOriginals = new();
         protected readonly Dictionary<Guid, TiewelDto> _edTiwOriginals = new();
@@ -38,10 +38,14 @@ namespace GxTie.Components.Uifrags
         }
         protected abstract void ClearAddRow(EntityLevel level, Guid rowguid);
         protected abstract void ClearEditRow(EntityLevel level, Guid rowguid);
+        protected abstract void ReloadAsync();
         protected override async Task ConfirmAdd(EntityLevel level, object draft, bool isConfirm)
         {
+            var rowguid = MLEntityKeyHelper.GetRowguid(draft!); // get it from the draft
 
-            //var rowguid = EntityKeyHelper.GetRowguid(draft!); // get it from the draft
+            //var isNew = opType == PendingOpType.Insert
+            //        || GetPendingOpType(level, rowguid) == PendingOpType.Insert;
+
             await UnifiedAddAction(level, draft, PendingOpType.Insert, isConfirm);
             //var soe = curRubr.Rubfmts.ToList();
             EndRowEdit(level); //
@@ -94,6 +98,8 @@ namespace GxTie.Components.Uifrags
         }
 
         // --- Unified actions (generic) ---
+        protected virtual Task OnBundledWithParentAsync(EntityLevel level, object entity, bool isNew)
+    => Task.CompletedTask;
         protected async Task UnifiedAddAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
             var rowguid = MLEntityKeyHelper.GetRowguid(entity); // trust the entity, not the caller's guid
@@ -125,6 +131,9 @@ namespace GxTie.Components.Uifrags
                 }
                 await TrackAttributeValuesAsync(entity, isNew);
                 SetOpInfo(level, rowguid, new PendingOpInfo(opId, isNew ? PendingOpType.Insert : PendingOpType.Update));
+            } else
+            {
+                await OnBundledWithParentAsync(level, entity, isNew);
             }
             if (isNew)
             {
@@ -137,30 +146,73 @@ namespace GxTie.Components.Uifrags
         protected async Task UnifiedEditAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
             var rowguid = MLEntityKeyHelper.GetRowguid(entity);
+            var isNew = opType == PendingOpType.Insert
+                     || GetPendingOpType(level, rowguid) == PendingOpType.Insert;
             string entitySetName = GetEntitySetName(level);
+
             if (!isConfirm)
             {
                 RollbackPendingState(level, entity, false);
                 return;
             }
-            if (!Validate(level,entity))
+            if (!Validate(level, entity))
                 return;
 
-            CopyDraftToGridItem(level, entity); // Assuming 2 is the tent for the child entity
-
-            var key = MLEntityKeyHelper.GetKey(entity, level);
+            CopyDraftToGridItem(level, entity);
             MergeAttributeValues(entity, GetDraft(level)!);
-            var opId = await Guard.TrackUpdate(entitySetName, key, entity);
 
-            // ... after the TrackInsert/TrackUpdate branch:
-            await TrackAttributeValuesAsync(entity, false);
-            ////SetPendingOpType(level, rowguid, PendingOpType.Update);
-            SetOpInfo(level, rowguid, new PendingOpInfo(opId, PendingOpType.Update));
+            if (TrackOnItsOwn(level, entity))
+            {
+                var key = GetKey(entity, level);
+                var esNouv = key is 0;
+                var opId = await Guard.TrackUpdate(entitySetName, key!, entity);
+                await TrackAttributeValuesAsync(entity, esNouv);
+                SetOpInfo(level, rowguid, new PendingOpInfo(opId, esNouv ? PendingOpType.Insert : PendingOpType.Update));
+            }
+            else await OnBundledWithParentAsync(level, entity, true);
+            //if (TrackOnItsOwn(level, entity) && !isNew)
+            //{
+            //    // A saved row: stage an update with its real key
+            //    var key = MLEntityKeyHelper.GetKey(entity, level);
+            //    var opId = await Guard.TrackUpdate(entitySetName, key, entity);
+            //    await TrackAttributeValuesAsync(entity, false);
+            //    SetOpInfo(level, rowguid, new PendingOpInfo(opId, PendingOpType.Update));
+            //}
+            // else: the row is a pending insert, or it travels inside its parent's insert.
+            // The copied values are enough; no update, so no key 0.
 
             ReplaceInLocalCollection(level, entity);
-
             FinalizeConfirmedState(level, entity, $"✅ {entitySetName} tracked");
         }
+        //protected async Task UnifiedEditAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
+        //{
+        //    var rowguid = MLEntityKeyHelper.GetRowguid(entity);
+        //    var isNew = opType == PendingOpType.Insert
+        // || GetPendingOpType(level, rowguid) == PendingOpType.Insert;
+        //    string entitySetName = GetEntitySetName(level);
+        //    if (!isConfirm)
+        //    {
+        //        RollbackPendingState(level, entity, false);
+        //        return;
+        //    }
+        //    if (!Validate(level,entity))
+        //        return;
+
+        //    CopyDraftToGridItem(level, entity); // Assuming 2 is the tent for the child entity
+
+        //    var key = MLEntityKeyHelper.GetKey(entity, level);
+        //    MergeAttributeValues(entity, GetDraft(level)!);
+        //    var opId = await Guard.TrackUpdate(entitySetName, key, entity);
+
+        //    // ... after the TrackInsert/TrackUpdate branch:
+        //    await TrackAttributeValuesAsync(entity, false);
+        //    ////SetPendingOpType(level, rowguid, PendingOpType.Update);
+        //    SetOpInfo(level, rowguid, new PendingOpInfo(opId, PendingOpType.Update));
+
+        //    ReplaceInLocalCollection(level, entity);
+
+        //    FinalizeConfirmedState(level, entity, $"✅ {entitySetName} tracked");
+        //}
         protected async Task UnifiedDeleteAction(EntityLevel level, object entity, PendingOpType opType, bool isConfirm)
         {
             var rowguid = MLEntityKeyHelper.GetRowguid(entity);
@@ -185,7 +237,7 @@ namespace GxTie.Components.Uifrags
             var rowguid = MLEntityKeyHelper.GetRowguid(entity);
             var opInfo = GetOpInfo(level, rowguid);
             string entitySetName = GetEntitySetName(level); // You can customize this based on your entity type
-            if (opInfo is not null)
+            if (opInfo is not null && opType != PendingOpType.Update)
                 await Guard.CancelTrackAsync(opInfo.OpId, opType);
 
             switch (opType)
@@ -221,6 +273,14 @@ namespace GxTie.Components.Uifrags
             Console.WriteLine($"ROW is removed");
             await InvokeAsync(StateHasChanged);
         }// 1. A page can say "this row is saved inside its parent's payload"
+        //protected virtual bool TrackOnItsOwn(EntityLevel level, object entity) => true;
+        //protected virtual bool TrackOnItsOwn(EntityLevel level, object entity)
+        //{
+        //    //var r = 210; /* your current rule */;
+        //    //Console.WriteLine($"TrackOnItsOwn {level} => {r}");
+        //    return false;
+        //}
+        // 1. A page can say "this row is saved inside its parent's payload"
         protected virtual bool TrackOnItsOwn(EntityLevel level, object entity) => true;
         protected async Task TrackAttributeValuesAsync(object owner, bool ownerIsNew)
         {
@@ -242,6 +302,26 @@ namespace GxTie.Components.Uifrags
                     await Guard.TrackUpdate("Tiejatrs", v.Id, v);
             }
         }
+        //protected async Task TrackAttributeValuesAsync(object owner, bool ownerIsNew)
+        //{
+        //    if (ownerIsNew) return;                       // rides inside the owner's insert
+        //    var values = AttributesOf(owner);
+        //    if (values is null) return;
+
+        //    foreach (var v in values.ToList())
+        //    {
+        //        SetOwnerKey(v, owner);
+        //        if (v.Id == 0)
+        //            await Guard.TrackInsert("Tiejatrs", v);
+        //        else if (string.IsNullOrWhiteSpace(v.Aval))
+        //        {
+        //            await Guard.TrackDelete("Tiejatrs", v.Id, v.Rowguid);
+        //            values.Remove(v);
+        //        }
+        //        else
+        //            await Guard.TrackUpdate("Tiejatrs", v.Id, v);
+        //    }
+        //}
         // --- Row Management ---
         protected async Task StartRowAdd<TDto>(
     EntityLevel level,
@@ -362,8 +442,8 @@ namespace GxTie.Components.Uifrags
             _rowStates.Remove((level, rowguid));
 
             // add this
-            _rowPendingOpTypeByRow.Remove(rowguid);
-
+            _rowPendingOpTypeByRow.Remove((level, rowguid));
+       
             // if you use this too:
             _pendingOpIdsByRow.Remove(rowguid);
 

@@ -16,9 +16,6 @@ namespace GxTie.Services
         private IODataClient SoluClient =>
             new ODataClient(_httpClientFactory.CreateClient("ODataClient").BaseAddress!.ToString());
 
-        //private IODataClient DocuClient =>
-        //    new ODataClient(_httpClientFactory.CreateClient("ODataDcClient").BaseAddress!.ToString());
-
         public async Task<(GxorgaDto Orga, List<GastoreDto> Stores, List<GadocDto> Docs, List<GaimgDto> Images)>
             GetOrgWithDocsAsync(int key)
         {

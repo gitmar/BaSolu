@@ -73,7 +73,6 @@ else
             <div class="btn btn-group">
                 <div class="row mb-2">
                     <div class="input-group">
-                        <label>Documents </label>
                         <label class="fw-bold"> Pour -> :</label>
                         <InputSelect class="me-3" style="width:auto"
                                      @bind-Value="IMyDest"
@@ -88,7 +87,6 @@ else
                         @if (IsAffiliateDestination)
                         {
                             <label class="fw-bold">Type affilié :</label>
-
                             <InputSelect @bind-Value="selStyp">
                                 <option value="0">?type affilié</option>
                                 @foreach (var affiliateType in ChldAfls)
@@ -102,7 +100,7 @@ else
                             <option value="0">?gpdoc</option>
                             @foreach (var docGroup in DocGroups)
                             {
-                                <option value="@docGroup.Key">@docGroup.Value</option>
+                                <option value="@docGroup.Elea">@docGroup.Liba</option>
                             }
                         </InputSelect>
                     </div>
@@ -130,10 +128,10 @@ else
                                 {
                                     @* AllowRowClick = "true"
                                           OnRowClick = "OnGfxRowClick" *@
+                                    <label>Document attendu</label>
                                     <Grid TItem="GsgfixDto"
                                           Data="@MyDaGfxs"
                                           @key="GetRenderKey(EntityLevel.Gfx)"
-                                          AllowDetailView="true"
                                           AllowPaging="true"
                                           RowClass="@((item) => GetGfxRowClass(item))"
                                           Responsive="true">
@@ -511,15 +509,15 @@ else
     // private bool IsAffiliateDestination =>
     //     IMyDest is (int)GadocDestination.EnrolledAffiliate
     //         or (int)GadocDestination.CandidateAffiliate;
-
-    private Dictionary<int, string> DocGroups => new()
-    {
-        [1] = "Identity",
-        [2] = "Finances",
-        [3] = "Sociales",
-        [4] = "Impots",
-        [5] = "Adresses"
-    };
+    //private List<GsgfixDto> DocGroups = new();
+    // private Dictionary<int, string> DocGroups => new()
+    // {
+    //     [1] = "Identity",
+    //     [2] = "Finances",
+    //     [3] = "Sociales",
+    //     [4] = "Impots",
+    //     [5] = "Adresses"
+    // };
 
     private bool IsAffiliateDestination =>
         IMyDest is (int)GadocDestination.EnrolledAffiliate
@@ -609,6 +607,10 @@ else
     private List<GsgfixDto> RuleItems =>
         curOrga.Gsgfixes.Where(x => x.Gvars == 3 && x.Itb == IGpDoc && x.Totyp == IMyDest
                          && (!IsAffiliateDestination || x.Ktyp == selStyp))
+                .OrderBy(x => x.Iui)
+                .ToList();
+    private List<GsgfixDto> DocGroups =>
+        curOrga.Gsgfixes.Where(x => x.Gvars == 8 && x.Itb == 1 && x.Elea != 0)
                 .OrderBy(x => x.Iui)
                 .ToList();
 
@@ -881,11 +883,11 @@ else
             Idorg = curOrga.Idorg,
             Iui = NextSeq(curOrga.Gsgfixes.Where(x => x.Gvars == 3 && x.Itb == gpdoc && x.Totyp == IMyDest).ToList(), p => p.Iui),
             Gvars = 3,
-            Itb = gpdoc,
+            Itb = gpdoc, //1Identity2Finances3Sociales4Impots5Adresses
             Etyp = etyp, //Math.Max(1, NextSeq(scope, p => p.Etyp)),   // first rule for this destination = 1 = default
             Gtyp = 1,
-            Totyp = IMyDest,
-            Ktyp = ktyp,
+            Totyp = IMyDest, //-1Institution1candidate
+            Ktyp = ktyp, //affiliate
             Ivala = 0,
             Elea = etyp,
             Eta = 1,

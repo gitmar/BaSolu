@@ -89,6 +89,10 @@ namespace GxTie.Components.Paccu
             //        //    break;
             //}
         }
+        protected override void ReloadAsync()
+        {
+            throw new NotImplementedException();
+        }
         //private void curPlanVue(int xvue)
         //{
 

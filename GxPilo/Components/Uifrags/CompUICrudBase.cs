@@ -926,6 +926,7 @@ namespace GxPilo.Components.Uifrags
                         gfx.Gvars = draftFix.Gvars;
                         gfx.Itb = draftFix.Itb;
                         gfx.Gtyp = draftFix.Gtyp; //2optionnel1integre
+                        gfx.Jtyp = draftFix.Jtyp;
                         gfx.Ktyp = draftFix.Ktyp; //1tiers2matiere
                         gfx.Etyp = draftFix.Etyp;
                         gfx.Xdpd = draftFix.Xdpd;
@@ -948,6 +949,7 @@ namespace GxPilo.Components.Uifrags
                         gf2.Gvars = draftFx2.Gvars;
                         gf2.Itb = draftFx2.Itb;
                         gf2.Gtyp = draftFx2.Gtyp; //2optionnel1integre
+                        gf2.Jtyp = draftFx2.Jtyp;
                         gf2.Ktyp = draftFx2.Ktyp; //1tiers2matiere
                         gf2.Etyp = draftFx2.Etyp;
                         gf2.Xdpd = draftFx2.Xdpd;
@@ -968,8 +970,9 @@ namespace GxPilo.Components.Uifrags
                         doc.Rowguid = draftDoc.Rowguid;
                         doc.Idorg = draftDoc.Idorg; //pere Id
                         doc.Noent = draftDoc.Noent;
+                        doc.Dgpe = draftDoc.Dgpe;
                         doc.Dtyp = draftDoc.Dtyp;
-                        doc.Totyp = draftDoc.Totyp;
+                        doc.Atyp = draftDoc.Atyp;
                         doc.Tstyp = draftDoc.Tstyp;
                         doc.Itie = draftDoc.Itie;
                         doc.Itiw = draftDoc.Itiw;
@@ -978,7 +981,7 @@ namespace GxPilo.Components.Uifrags
                         doc.Lieu = draftDoc.Lieu;
                         doc.Refdc = draftDoc.Refdc;
                         doc.Refd2 = draftDoc.Refd2;
-                        doc.Atyp = draftDoc.Atyp;
+                        
                         doc.Ipdt = draftDoc.Ipdt;
                         doc.Iele = draftDoc.Iele;
                         doc.Usrope = draftDoc.Usrope;
@@ -1149,6 +1152,7 @@ namespace GxPilo.Components.Uifrags
                         gfx.Itb = originalGfx.Itb;
                         gfx.Gtyp = originalGfx.Gtyp; //2optionnel1integre
                         gfx.Ktyp = originalGfx.Ktyp; //1tiers2matiere
+                        gfx.Jtyp = originalGfx.Jtyp;
                         gfx.Etyp = originalGfx.Etyp;
                         gfx.Xdpd = originalGfx.Xdpd;
                         gfx.Ydpd = originalGfx.Ydpd;
@@ -1170,6 +1174,7 @@ namespace GxPilo.Components.Uifrags
                         gf2.Gvars = originalGf2.Gvars;
                         gf2.Itb = originalGf2.Itb;
                         gf2.Gtyp = originalGf2.Gtyp; //2optionnel1integre
+                        gf2.Jtyp = originalGf2.Jtyp;
                         gf2.Ktyp = originalGf2.Ktyp; //1tiers2matiere
                         gf2.Etyp = originalGf2.Etyp;
                         gf2.Xdpd = originalGf2.Xdpd;
@@ -1190,8 +1195,9 @@ namespace GxPilo.Components.Uifrags
                         doc.Rowguid = originalDoc.Rowguid;
                         doc.Idorg = originalDoc.Idorg; //pere Id
                         doc.Noent = originalDoc.Noent;
+                        doc.Dgpe = originalDoc.Dgpe;
                         doc.Dtyp = originalDoc.Dtyp;
-                        doc.Totyp = originalDoc.Totyp;
+                        doc.Atyp = originalDoc.Atyp;
                         doc.Tstyp = originalDoc.Tstyp;
                         doc.Itie = originalDoc.Itie;
                         doc.Itiw = originalDoc.Itiw;
@@ -1200,7 +1206,6 @@ namespace GxPilo.Components.Uifrags
                         doc.Lieu = originalDoc.Lieu;
                         doc.Refdc = originalDoc.Refdc;
                         doc.Refd2 = originalDoc.Refd2;
-                        doc.Atyp = originalDoc.Atyp;
                         doc.Ipdt = originalDoc.Ipdt;
                         doc.Iele = originalDoc.Iele;
                         doc.Usrope = originalDoc.Usrope;
@@ -1367,6 +1372,7 @@ namespace GxPilo.Components.Uifrags
             target.Gvars = source.Gvars;
             target.Itb = source.Itb;
             target.Gtyp = source.Gtyp; //2optionnel1integre
+            target.Jtyp = source.Jtyp;
             target.Ktyp = source.Ktyp; //1tiers2matiere
             target.Etyp = source.Etyp;
             target.Xdpd = source.Xdpd;
@@ -1387,6 +1393,7 @@ namespace GxPilo.Components.Uifrags
             target.Itb = source.Itb;
             target.Gtyp = source.Gtyp; //2optionnel1integre
             target.Ktyp = source.Ktyp; //1tiers2matiere
+            target.Jtyp = source.Jtyp;
             target.Etyp = source.Etyp;
             target.Xdpd = source.Xdpd;
             target.Ydpd = source.Ydpd;
@@ -1403,8 +1410,9 @@ namespace GxPilo.Components.Uifrags
             target.Rowguid = source.Rowguid;
             target.Idorg = source.Idorg; //pere Id
             target.Noent = source.Noent;
+            target.Dgpe = source.Dgpe;
             target.Dtyp = source.Dtyp;
-            target.Totyp = source.Totyp;
+            target.Atyp = source.Atyp;
             target.Tstyp = source.Tstyp;
             target.Itie = source.Itie;
             target.Itiw = source.Itiw;
@@ -1413,7 +1421,6 @@ namespace GxPilo.Components.Uifrags
             target.Lieu = source.Lieu;
             target.Refdc = source.Refdc;
             target.Refd2 = source.Refd2;
-            target.Atyp = source.Atyp;
             target.Ipdt = source.Ipdt;
             target.Iele = source.Iele;
             target.Usrope = source.Usrope;

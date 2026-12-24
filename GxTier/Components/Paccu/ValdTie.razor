@@ -1,0 +1,134 @@
+﻿@page "/valdtie"
+@* @attribute [Authorize] *@
+@inherits EnrolCrudBase
+
+@using System.Linq.Expressions
+@using System.Security.Claims
+@using GxShared.GxDtos
+@using GxShared.InDtos
+@using GxShared.Others
+@using GxShared.Sess
+@using GxShared.Helpers
+@using GxShared.Helpers.CrudHelpers
+@using GxShared.Cols
+@using GxShared.Cols.Models
+@using GxOdShared.GxGuards
+@using GxTie.Components.Paccu.Rtper
+@using GxTie.Components.Paccu.Dwnmd
+@using GxTie.Components.Uifrags
+@using GxTie.Components.PfrmHelper
+@using GxTie.Services
+@using Simple.OData.Client
+@using GxTie.Components.PDocs
+
+@inject RendAgres _rendAgres
+@inject ColumnPreferencesClient _prefReader
+@inject IHttpClientFactory _clientFactory
+
+<div class="row">
+    <div class="col-4">
+        <button class="btn btn-primary btn-sm mb-2" disabled="@(!CanAddPerson)" @onclick="NewCandidate">➕ Nouveau candidat</button>
+        <table class="table table-sm">
+            @foreach (var t in TiwItems)
+            {
+                <tr class="@(t.Rowguid == curTiw.Rowguid ? "table-active" : "")"
+                    @onclick="() => SelectCandidate(t)" @key="t.Rowguid">
+                    <td>@t.Zmatri</td><td>@t.Nom @t.Pnom</td>
+                </tr>
+            }
+        </table>
+    </div>
+
+    <div class="col-8">
+        @if (curTiw.Rowguid != Guid.Empty)
+        {
+            <PTiwGdHelper @key="@($"{Ugpe}-{IMyStat}")"
+                          Idorg="@curOrga.Idorg"
+                          Entity="@curTiw"
+                          Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
+                          PrefReader="@_prefReader" EnsTbls="@EnsTbls" EnsAtrs="@EnsAtrs" EnsVars="@EnsVars"
+                          LsEtas="@LsEtas" DocStyps="@DocStyps"
+                          Ugpe="@Ugpe" CurStat="@IMyStat" Efrm="@Ctx.Efrm"
+                          WflItems="@WflShown(IMyGAfl).ToList()"
+                          IsEditing="@IsTiwEditing(curTiw)" ChildBusy="@ChildBusy"
+                          ConfState="@ConfState"
+                          PersonMode="@ModeOf(EntityLevel.Tiw, curTiw.Rowguid)"
+                          PersonLocked="@LockedFor(EntityLevel.Tiw, curTiw.Rowguid)"
+                          OnConfirm="@ConfirmPerson"
+                          OnCancel="@CancelPerson"
+                          OnEditPerson="@StartEditTiw"
+                          OnDeletePerson="@(p => StartRowDelete(EntityLevel.Tiw, p.Rowguid))"
+                          IsEditingFn="@IsWflEditing"
+                          GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
+                          OnStartEditWfl="@StartEditWfl"
+                          OnConfirmWfl="@ConfirmWfl"
+                          OnCancelWfl="@CancelWfl"
+                          IsDeletingFn="@(w => GetRowState(EntityLevel.Wfl, w.Rowguid) == RowState.DeletePending)"
+                          OnDeleteWfl="@(w => StartRowDelete(EntityLevel.Wfl, w.Rowguid))"
+                          OnConfirmDeleteWfl="@(w => ConfirmDelete(EntityLevel.Wfl, w, true))"
+                          OnCancelDeleteWfl="@(w => CancelDelete(EntityLevel.Wfl, w))"
+                          AfilOptions="@AfilOptions"
+                          @bind-SelectedAfil="IMyGAfl"
+                          OnAddChild="@AddChild"
+                          CanAddChild="@CanAddAffiliate(IMyGAfl)"
+                          CanSelectGroup="@PersonConfirmed"
+                          AddCountLabel="@(IMyGAfl > 0 ? $"({AffiliateCount(IMyGAfl)}/{AffiliateLimit(IMyGAfl)})" : "")"
+                          curWfl="@curWfl" ChldMatri="@ChldMatri"
+                          Docs="@Docs" />
+
+            <div class="d-flex gap-2 mt-2">
+                <button class="btn btn-success btn-sm" disabled="@(!CanSaveAll)" @onclick="SaveAllAsync">Enregistrer tout</button>
+                <button class="btn btn-secondary btn-sm" disabled="@(!HasStaged)" @onclick="CancelAllAsync">Annuler tout</button>
+                <button class="btn btn-warning btn-sm" disabled="@(!CanValidate)" @onclick="ValidateAsync">✔ Valider</button>
+            </div>
+        }
+    </div>
+</div>
+@code
+{
+    private int IMyGAfl = 0;
+     //public partial class ValdTie : EnrolCrudBase
+    //{
+    //public ValdTie(IPendingChangesGuard guard) : base(guard) { }
+
+    protected override EnrolCtx Ctx => new(curOrga.Idorg, Ugpe, Efrm, IMyStat, Sorga, Sgpe);
+    protected override IColumnPreferencesReader ColReader => _colReader;
+    protected override GadocOwnerContext DocOwner(GadocDestination dest, TiwaflDto? w) { /* same as InscTiw */ }
+
+    private bool CanValidate => curTiw.Id > 0 && !HasStaged && !RowOpen;
+
+    private async Task LoadAsync()
+    {
+        TiwItems.Clear(); WflItems.Clear(); DocItems.Clear();
+
+        var rows = await _odata.For<TiewelDto>("Tiewels")
+            .Filter(t => t.Idorg == curOrga.Idorg && t.Xadd1 != -1)      // your "waiting" rule
+            .Expand(t => t.Tiwafls)
+            .FindEntriesAsync();
+
+        TiwItems.AddRange(rows);
+        foreach (var t in TiwItems) WflItems.AddRange(t.Tiwafls);
+        DocItems.AddRange(await LoadGadocsAsync(curOrga.Idorg));          // as in the doc form
+        curTiw = TiwItems.FirstOrDefault() ?? new();
+    }
+
+    private void SelectCandidate(TiewelDto t)
+    {
+        if (RowOpen) return;                                              // finish the open row first
+        curTiw = t;
+    }
+
+    private Task NewCandidate() => StartTiwNew(null);                     // copy from InscTiw
+
+    private async Task ValidateAsync()
+    {
+        var resp = await _http.PostAsync($"odata/Tiewels({curTiw.Id})/Validate", null);
+        if (!resp.IsSuccessStatusCode)
+        {
+            MessageService.Show(await resp.Content.ReadAsStringAsync(), ToastType.Warning);
+            return;
+        }
+        MessageService.Show("✅ Candidat validé", ToastType.Success);
+        await LoadAsync();                                                // the member is no longer waiting
+    }
+}

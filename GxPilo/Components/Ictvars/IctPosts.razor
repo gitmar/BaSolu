@@ -90,32 +90,6 @@ else
                     }
                 </div>
             </div>
-            @* <div class="form-group">
-                <div class="btn btn-group">
-                    <label class="fw-bold">Domaine :</label>
-                    <InputSelect @bind-Value="IMyDom"
-                                 @bind-Value:after="OuvreMGrid"
-                                 class="me-3"
-                                 style="width:auto">
-                        <option value=0>?dom</option>
-                        @foreach (var tob in LsDoms)
-                        {
-                            <option value="@tob.Elea">@tob.Liba</option>
-                        }
-                    </InputSelect>
-                    <label class="me-2">Modele :</label>
-                    <InputSelect @bind-Value="IMyPlan"
-                                 @bind-Value:after="OuvreMGrid"
-                                 class="me-3"
-                                 style="width:auto">
-                        <option value=0>?modele</option>
-                        @foreach (var upl in LsPlans.Where(pl => pl.Todom == IMyDom).ToList())
-                        {
-                            <option value=@upl.Id>@upl.Liba</option>
-                        }
-                    </InputSelect>
-                </div>
-            </div> *@
             <div class="container-fluid-fixed-top">
                 @if (curOrga == null)
                 {
@@ -174,22 +148,46 @@ else
                                                             @item.Scdrub
                                                         </ChildContent>
                                                     </GridColumn>
-                                                    <GridColumn TItem="RubhieDto" HeaderText="Designation" Class="xcol3">
+                                                    <GridColumn TItem="RubhieDto" HeaderText="Designation" Class="xcol4">
                                                         <ChildContent Context="item">
-                                                            @item.Raison
+                                                            @item.Liba
                                                         </ChildContent>
                                                     </GridColumn>
-                                                    <GridColumn TItem="RubhieDto" HeaderText="Abrege" Class="xcol2">
+                                                    @* <GridColumn TItem="RubhieDto" HeaderText="Abrege" Class="xcol2">
                                                         <ChildContent Context="item">
                                                             @item.Abg
                                                         </ChildContent>
-                                                    </GridColumn>
-                                                    <GridColumn TItem="RubhieDto" HeaderText="Refer" Class="xcol1">
+                                                    </GridColumn> *@
+                                                    @* <GridColumn TItem="RubhieDto" HeaderText="Refer" Class="xcol1">
                                                         <ChildContent Context="item">
                                                             @item.Zcod
                                                         </ChildContent>
+                                                    </GridColumn> *@
+                                                    <GridColumn TItem="RubhieDto" HeaderText="Dpdce" Class="xcol2">
+                                                        <ChildContent Context="item">
+                                                            @if (IsHieEditing(item) && draftRub is not null)
+                                                            {
+                                                                <InputSelect @bind-Value="draftRub.Ydpd">
+                                                                    <option class="jchx" value="">aucun</option>
+                                                                    @foreach (var utb in curPlan.Rubhies)
+                                                                    {
+                                                                        <option value=@utb.Id>@utb.Liba</option>
+                                                                    }
+                                                                </InputSelect>
+                                                            }
+                                                            else
+                                                            {
+                                                                <InputSelect @bind-Value="item.Ydpd" disabled="true">
+                                                                    <option class="jchx" value="">aucun</option>
+                                                                    @foreach (var utb in curPlan.Rubhies)
+                                                                    {
+                                                                        <option value=@utb.Id>@utb.Liba</option>
+                                                                    }
+                                                                </InputSelect>
+                                                            }
+                                                        </ChildContent>
                                                     </GridColumn>
-                                                    <GridColumn TItem="RubhieDto" HeaderText="Atyp">
+                                                    @* <GridColumn TItem="RubhieDto" HeaderText="Atyp">
                                                         <ChildContent Context="item">
                                                             <InputSelect @bind-Value="item.Atyp" class="col-md-1" style="width:auto" disabled>
                                                                 @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 2 && ut.Elea != 0))
@@ -198,7 +196,7 @@ else
                                                                 }
                                                             </InputSelect>
                                                         </ChildContent>
-                                                    </GridColumn>
+                                                    </GridColumn> *@
                                                     <GridColumn TItem="RubhieDto" HeaderText="Formule" Class="xcol1">
                                                         <ChildContent Context="item">
                                                             <Button Color="ButtonColor.Secondary" Class="btn btn-default btn-sm d-inline-flex align-items-center gap-1"
@@ -208,7 +206,7 @@ else
                                                             </Button>
                                                         </ChildContent>
                                                     </GridColumn>
-                                                    <GridColumn TItem="RubhieDto" HeaderText="Eta">
+                                                    <GridColumn TItem="RubhieDto" HeaderText="Eta" Class="xcol1">
                                                         <ChildContent Context="item">
                                                             <InputSelect @bind-Value="item.Eta" class="col-md-1" style="width:auto" disabled>
                                                                 <option class="jchx" value=0>?etat</option>

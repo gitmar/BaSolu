@@ -46,7 +46,6 @@
     
     <AuthorizeView>
         <Authorized Context="authtiwcontext">
-
             <!-- Statut -->
             <div class="d-flex align-items-center gap-2 mb-2">
                 <label>statut</label>
@@ -56,6 +55,15 @@
                     @foreach (var sta in tbStatus.TbItems ?? Enumerable.Empty<Gtvar>())
                     {
                         <option value="@sta.Tref">@sta.Liba</option>
+                    }
+                </select>
+                <label>affectation</label>
+                <select class="form-select form-select-sm w-auto"
+                        value="@IMyDiv" @onchange="OnStatChanged">
+                    <option value="0">?affect</option>
+                    @foreach (var sta in divItems ?? Enumerable.Empty<Gpdivh>())
+                    {
+                        <option value="@sta.Ihie">@sta.Liba</option>
                     }
                 </select>
             </div>
@@ -69,70 +77,81 @@
                                 <EditForm Context="invform" Model="curTiw">
                                     <DataAnnotationsValidator />
                                     <ValidationSummary />
-
-                                    <RegistrationInput Sorga="@Sorga" Ugpe="@Ugpe" Sgpe="@Sgpe"
-                                                       Saffilia="@Saffilia" IsProvisional="true" VientDe="1"
-                                                       AjtState="@(!CanAddPerson)"
-                                                       OnAddNewTiw="StartTiwNew"
-                                                       GenerationMode="MatriculeGenerationMode.Local"
-                                                       @bind-Value="Zmatri"
-                                                       IsBusy="@IsBusy"
-                                                       ValidChanged="OnZmatriValidChanged" />
-                                    
-                                    <!-- Pièces (person documents) -->
-                                    @* <Button Color="ButtonColor.Info" Size="ButtonSize.Small" Class="px-2 py-1 small-btn"
-                                        Disable d="@string.IsNullOrEmpty(curTiw.Zmatri)"
-                                            @onclick="ToggleModal">
-                                        pièce(s)
-                                    </Button> *@
-
+                                    <div class="row">
+                                        <RegistrationInput Sorga="@Sorga" Ugpe="@Ugpe" Sgpe="@Sgpe"
+                                                           Saffilia="@Saffilia" IsProvisional="true" VientDe="1"
+                                                           AjtState="@(!CanAddPerson)"
+                                                           OnAddNewTiw="StartTiwNew"
+                                                           GenerationMode="MatriculeGenerationMode.Local"
+                                                           @bind-Value="Zmatri"
+                                                           IsBusy="@IsBusy"
+                                                           ValidChanged="OnZmatriValidChanged" />
+                                    </div>
+                                    <div class="row">
+                                        @if (string.IsNullOrEmpty(Zmatri))
+                                        {
+                                            @curTiw.Zmatri
+                                        }
+                                    </div>
                                     <PTiwGdHelper @key="@($"{Ugpe}-{IMyStat}")"
-                                                  Idorg="@curOrga.Idorg" Entity="@curTiw" Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
+                                                  Idorg="@curOrga.Idorg"
+                                                  Entity="@curTiw"
+                                                  Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
                                                   PrefReader="@_prefReader" EnsTbls="@EnsTbls" EnsAtrs="@EnsAtrs" EnsVars="@EnsVars"
                                                   LsEtas="@LsEtas" DocStyps="@DocStyps"
-                                                  Ugpe="@Ugpe" CurStat="@IMyStat" IsEditing="@IsTiwEditing(curTiw)" ChildBusy="@ChildBusy"
+                                                  Ugpe="@Ugpe" CurStat="@IMyStat" Efrm="@Ctx.Efrm"
+                                                  WflItems="@WflShown(IMyGAfl).ToList()"
+                                                  IsEditing="@IsTiwEditing(curTiw)" ChildBusy="@ChildBusy"
                                                   ConfState="@ConfState"
                                                   PersonMode="@ModeOf(EntityLevel.Tiw, curTiw.Rowguid)"
                                                   PersonLocked="@LockedFor(EntityLevel.Tiw, curTiw.Rowguid)"
-                                                  OnConfirm="@ConfirmPerson" OnCancel="@CancelPerson"
+                                                  OnConfirm="@ConfirmPerson"
+                                                  OnCancel="@CancelPerson"
                                                   OnEditPerson="@StartEditTiw"
                                                   OnDeletePerson="@(p => StartRowDelete(EntityLevel.Tiw, p.Rowguid))"
-                                                  WflItems="@WflItems"
-                                                  IsEditingFn="@IsWflEditing" GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
-                                                  OnStartEditWfl="@StartEditWfl" OnConfirmWfl="@ConfirmWfl" OnCancelWfl="@CancelWfl"
+                                                  IsEditingFn="@IsWflEditing"
+                                                  GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
+                                                  OnStartEditWfl="@StartEditWfl"
+                                                  OnConfirmWfl="@ConfirmWfl"
+                                                  OnCancelWfl="@CancelWfl"
                                                   IsDeletingFn="@(w => GetRowState(EntityLevel.Wfl, w.Rowguid) == RowState.DeletePending)"
                                                   OnDeleteWfl="@(w => StartRowDelete(EntityLevel.Wfl, w.Rowguid))"
                                                   OnConfirmDeleteWfl="@(w => ConfirmDelete(EntityLevel.Wfl, w, true))"
                                                   OnCancelDeleteWfl="@(w => CancelDelete(EntityLevel.Wfl, w))"
-                                                  AfilOptions="@AfilOptions" @bind-SelectedAfil="IMyGAfl"
+                                                  AfilOptions="@AfilOptions"
+                                                  @bind-SelectedAfil="IMyGAfl"
                                                   OnAddChild="@AddChild"
                                                   CanAddChild="@CanAddAffiliate(IMyGAfl)"
                                                   CanSelectGroup="@PersonConfirmed"
                                                   AddCountLabel="@(IMyGAfl > 0 ? $"({AffiliateCount(IMyGAfl)}/{AffiliateLimit(IMyGAfl)})" : "")"
-                                                  curWfl="@curWfl" ChldMatri="@ChldMatri" />
+                                                  curWfl="@curWfl" ChldMatri="@ChldMatri"
+                                                  Docs="@Docs" />
                                 </EditForm>
                             </Content>
                         </Tab>
-
-                        <Tab Title="Documents" Name="VerfTab" OnClick="() => OnTabChanged(2)">
-                            <Content>
-                                <GadocEntryForm OwnerContext="@(new GadocOwnerContext
-                                    {
-                                        Destination = GadocDestination.CandidatePerson,
-                                        InIdorg = curOrga.Idorg,
-                                        OwnerId = curTiw.Id,
-                                        AffiliateType = 1, //de groupe
-                                        DocStyps = DocStyps,
-                                        LsEtas = LsEtas
-                                    })"
-                                    Title="Documents demandes" />
-                            </Content>
-                        </Tab>
-
                         <Tab Title="Vérification" Name="VerfTab" OnClick="() => OnTabChanged(3)">
                             <Content>
                                 @if (CanBeVerified)
                                 {
+                                    <div class="d-flex gap-2 mb-2">
+                                        <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
+                                                Disabled="@(validating || !selected.Any() || !CanValidate)" @onclick="ValidateSelectedAsync">
+                                            ✔ Valider la sélection (@selected.Count)
+                                        </Button>
+                                        <Button Color="ButtonColor.Primary" Size="ButtonSize.Small"
+                                                Disabled="@(validating || !CanValidate)" @onclick="ValidateAllAsync">
+                                            ✔ Tout valider
+                                        </Button>
+                                        @if (failures.Any())
+                                        {
+                                            <ul class="text-danger small mt-2">
+                                                @foreach (var f in failures)
+                                                {
+                                                    <li><b>@f.Dossier</b> : @f.Message</li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
                                     <Grid TItem="TiewelDto" Data="@WaitingTiewels" AllowSelection="true"
                                           SelectionMode="GridSelectionMode.Multiple" Responsive="true">
                                         <GridColumns>
@@ -175,11 +194,9 @@
                                 }
                             </Content>
                         </Tab>
-
                         <Tab Title="EnAttente" Name="Atttab" OnClick="() => OnTabChanged(4)">
                             <Content>Tiewel Online en attente vérification</Content>
                         </Tab>
-
                         <Tab Title="Récépissé" Name="RecpTab" OnClick="() => OnTabChanged(5)">
                             <Content>
                                 <RtW11Fic curOrga="@curOrga" _InODaClient="@_InODaClient"
@@ -193,13 +210,6 @@
     </AuthorizeView>
 }
 
-@* <div class="my-container">
-    @if (toChild != null)
-    {
-        @ChildContent
-    }
-</div> *@
-
 @code {
     // ---- Parameters ----
     [Parameter] public IODataClient _InODaClient { get; set; } = default!;
@@ -209,40 +219,49 @@
     [Parameter] public int Ugpe { get; set; }
     [Parameter] public List<Gtabl> EnsTbls { get; set; } = new();
 
-    // ---- Required by EnrolCrudBase ----
-    //protected override EnrolCtx Ctx =>
-    //    new(curOrga?.Idorg ?? 0, Ugpe, FormEfrm, IMyStat, Sorga, Sgpe);
-    //protected override IColumnPreferencesReader ColReader => _prefReader;
-
     // ---- State ----
     private const int FormEfrm = 1;
     private bool isLoading = true;
-    private int IMyGAfl, IMyStat, refTab = 1;
+    private int IMyGAfl, IMyStat, IMyDiv, refTab = 1;
     private string Sorga = "", Sgpe = "", Saffilia = "T";
     private string? Zmatri { get; set; }
 
     private HttpClient _dftClient = default!;
     private Tabs tiwTbRef = default!;
     private Gtabl tbStatus = new() { TbItems = [] };
+    private List<Gpdivh> divItems = new(); 
 
     private List<Gpfixe> LsEtas = new();
     private List<Gpvar> ChldAfls = new();
     public List<Gpatr> EnsAtrs = new();
     public List<Gpvar> EnsVars = new();
-    public List<GsgfixDto> DocStyps { get; set; } = new();
 
-    //private bool isModalVisible = false;
+    protected override List<GsgfixDto> DocGroupsAndRules => DocStyps;
+    protected override List<Gpfixe> DocStatuses => LsEtas;
+
+    public List<GsgfixDto> DocStyps { get; set; } = new();
 
     private List<Gpvar> AfilOptions =>
         ChldAfls.Where(af => af.Atyp == Ugpe && af.Elea is >= 2 and <= 6).ToList();
-    private List<TiewelDto> WaitingTiewels => TiwItems.Where(t => t.Xadd1 != -1).ToList();
-    private bool CanBeVerified => WaitingTiewels.Any();
 
     protected override int AffiliateLimit(int group)
     {
         var mtyp = AfilOptions.FirstOrDefault(a => a.Elea == group)?.Mtyp ?? 0;
         return mtyp > 0 ? mtyp : int.MaxValue;     // 0 or null = no limit
     }
+    private IEnumerable<TiewelDto> WaitingTiewels =>
+    TiwItems.Where(t => t.Id > 0 && t.Atyp < 0);
+    private bool CanBeVerified => WaitingTiewels.Any();
+    private bool CanValidate => !HasStaged && !RowOpen;
+
+    private HashSet<TiewelDto> selected = new();
+    private bool validating;
+    private List<(string Dossier, string Message)> failures = new();
+
+    private Task OnSelectedChanged(HashSet<TiewelDto> items) { selected = items; return Task.CompletedTask; }
+    private Task ValidateSelectedAsync() => ValidateAsync(selected.Select(t => t.Id));
+    private Task ValidateAllAsync() => ValidateAsync(WaitingTiewels.Select(t => t.Id));
+
     // ---- Lifecycle ----
     protected override async Task OnInitializedAsync()
     {
@@ -261,12 +280,14 @@
                 .Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
 
             TiwItems.Clear();
+            WflItems.Clear();
             if (orgTwels?.Any() == true)
             {
                 TiwItems.AddRange(orgTwels);
+                foreach (var t in orgTwels)
+                    WflItems.AddRange(t.Tiwafls);
                 curTiw = TiwItems.First();
             }
-
             var bag = await _dftClient.GetFromJsonAsync<Olnebag>(
                 $"lgauth/olnebag/{curOrga.Idorg}/{Ugpe}");
             if (bag is null)
@@ -276,6 +297,7 @@
             }
             EnsAtrs = bag.Natrs;
             EnsVars = bag.Nvars;
+            divItems = await _rendAgres.LoadOrgaPostes();
         }
         catch (Exception ex)
         {
@@ -286,17 +308,25 @@
             isLoading = false;
         }
     }
-
+    private void InitDocs()
+    {
+        if (curOrga is null) return;
+        DocStyps = curOrga?.Gsgfixes.Where(f => (f.Gvars == 3 || f.Gvars == 8)).ToList() ?? new();
+        //LsEtas = LsEtas;
+        Docs.Init(curOrga.Idorg, DocStyps, LsEtas);
+        Docs.ReadyFn = _ => true;
+        Docs.CanAddFn = _ => true;
+    }
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
-        DocStyps = curOrga?.Gsgfixes.Where(f => f.Gvars == 3).ToList() ?? new();
+        // DocStyps = curOrga?.Gsgfixes.Where(f => (f.Gvars == 3 || f.Gvars == 8)).ToList() ?? new();
         tbStatus = EnsTbls.FirstOrDefault(ut => ut.Pref == 41 && ut.Tenr == 1) ?? new() { TbItems = [] };
         Sorga = curOrga?.Idorg.ToString() ?? "";
         Saffilia = "T";
         Sgpe = SgpeCode(Ugpe);
+        InitDocs();
     }
-
     // ---- UI helpers ----
     private void OnStatChanged(ChangeEventArgs e)
     {
@@ -315,15 +345,11 @@
     private void OnZmatriValidChanged(bool isValid) =>
         curTiw.Zmatri = isValid ? Zmatri : "";
 
-    // private void ToggleModal() => isModalVisible = !isModalVisible;
-
-    // private Task OnModalVisibilityChanged(bool isVisible)
-    // {
-    //     isModalVisible = isVisible;
-    //     return Task.CompletedTask;
-    // }
-
     // ---- Person ----
+    // protected override void BeforePersonConfirm(TiewelDto p)
+    // {
+    //     if (SiDiv == 1) p.Ihie = IMyDiv;
+    // }
     private async Task StartTiwNew(string? matricule)
     {
         var newTiw = new TiewelDto
@@ -331,11 +357,15 @@
             Rowguid = Guid.NewGuid(),
             Idorg = curOrga.Idorg,
             Utyp = Ugpe,
+            Istat = IMyStat,
+            Ihie = IMyDiv,
+            Idiv = IMyDiv,
             Zmatri = matricule ?? "",
             Xmatri = "",
             Nom = "",
             Pnom = "",
             Datc = DateTime.Now,
+            //Istep =  1,
             Eta = 1
         };
         await BeginPersonAddAsync(newTiw);
@@ -365,439 +395,58 @@
         ResetRowState(level, rowguid);
         await tiwTbRef.ShowTabByNameAsync("CandTab");
     }
+    private async Task ValidateAsync(IEnumerable<int> ids)
+    {
+        var list = ids.Distinct().ToList();
+        if (validating || list.Count == 0) return;
+
+        validating = true;
+        failures.Clear();
+        try
+        {
+            var resp = await _dftClient.PostAsJsonAsync("tiersp/validate", new ValidateRequest(list));
+            if (!resp.IsSuccessStatusCode)
+            {
+                MessageService.Show("Échec de la validation", ToastType.Danger);
+                return;
+            }
+
+            var results = await resp.Content.ReadFromJsonAsync<List<ValidateResult>>() ?? new();
+
+            foreach (var r in results.Where(r => r.Ok))
+            {
+                var t = TiwItems.FirstOrDefault(x => x.Id == r.Id);
+                if (t is null) continue;
+                t.Atyp = 1;
+                foreach (var w in WflItems.Where(w => w.Prowguid == t.Rowguid)) w.Atyp = 1;
+            }
+
+            failures = results.Where(r => !r.Ok)
+                .Select(r => (TiwItems.FirstOrDefault(t => t.Id == r.Id)?.Zmatri ?? r.Id.ToString(), r.Message))
+                .ToList();
+
+            var ok = results.Count(r => r.Ok);
+            MessageService.Show($"{ok} validé(s), {results.Count - ok} refusé(s)",
+                ok == results.Count ? ToastType.Success : ToastType.Warning);
+
+            selected = new();
+        }
+        catch (Exception ex)
+        {
+            MessageService.Show($"Erreur : {ex.Message}", ToastType.Danger);
+        }
+        finally { validating = false; }
+    }
     protected async Task ConfirmPersonDeleteAsync(TiewelDto p)
     {
         // Affiliates first, then the person
-        foreach (var w in WflItems.Where(w => w.Itiw == p.Id || w.Prowguid == p.Rowguid).ToList())
+        foreach (var w in WflItems.Where(w => w.Prowguid == p.Rowguid).ToList())
             await ConfirmDelete(EntityLevel.Wfl, w, true);
-
         await ConfirmDelete(EntityLevel.Tiw, p, true);
 
         if (curTiw.Rowguid == p.Rowguid)
             curTiw = TiwItems.FirstOrDefault() ?? new();
     }
-}
-    
-
-@code {
-    //public InscTiw(IPendingChangesGuard guard) : base(guard) { }
-        
-    //private Task StartEditTiw(TiewelDto item) =>
-    //    StartRowEdit(EntityLevel.Tiw, item, _edTiwOriginals, d => SetDraft(EntityLevel.Tiw, d));
-
-    // Wrappers: only keep these if the base class doesn't already provide them
-    // private async Task ConfirmRowDelete(TiwaflDto a)
-    // {
-    //     if (a.Id == 0)
-    //     {
-    //         RemoveByRowguid(EntityLevel.Wfl, a.Rowguid);
-    //         ResetRowState(EntityLevel.Wfl, a.Rowguid);
-    //         return;
-    //     }
-    //     await ConfirmDelete(EntityLevel.Wfl, a, true);
-    // }
-    // public void ResetModes()
-    // {
-    //     GtieMode = GaflMode = GridMode.None;
-    //     ConfState = AddEdtMode.None;
-    //     StateHasChanged();
-    // }
-    // private Task CancelRowDelete(TiwaflDto a)
-    // {
-    //     ResetRowState(EntityLevel.Wfl, a.Rowguid);   // adapt to your base class's cancel-delete method
-    //     return Task.CompletedTask;
-    // }
-
-    // private bool isLoading = true;
-    // private string Imessage = "";
-
-    // [Parameter] public RenderFragment ChildContent { get; set; }
-    // [Parameter] public IODataClient _InODaClient { get; set; }
-    // [Parameter] public GxorgaDto curOrga { get; set; } = new();
-    // [Parameter] public List<TiewelDto> orgTwels { get; set; } = new();
-    // [Parameter] public ChildVars toChild { get; set; }
-    // [Parameter] public int Tgpe { get; set; }
-    // [Parameter] public int Ugpe { get; set; } = 0;
-    // [Parameter] public string _UserId { get; set; }
-    // [Parameter] public int toMenu { get; set; }
-    // [Parameter] public List<Gtabl> ensTbls { get; set; }
-    // //[Parameter] public List<GadocDto> curPerGadocs { get; set; } = new();
-    // //[Parameter] public List<GsgfixDto> DocGsgfixes { get; set; } = new();  
-    // //[Parameter] public List<Gpatr> EnsAtrs { get; set; } = new();
-    // //[Parameter] public List<Gpcat> EnsCats { get; set; } = new();
-    // [Parameter] public IPendingChangesGuard _guard { get; set; }
-    // [Parameter] public EventCallback<PendingState> OnPendingStateChanged { get; set; }
-    // [Parameter] public int NbChanges { get; set; }
-    // [Parameter] public EventCallback<int> NbChangesChanged { get; set; }
-
-    // //docs
-    // //private GadocDownModal downloadModal = default!;
-    // public List<GadocDto> MyGaDocs => DocItems;
-    // private Dictionary<Guid, GadocDto> _edDocOriginals = new();
-    // private Dictionary<Guid, PendingOpType> _rowPendingOpTypeByRow = new();
-    // private Dictionary<Guid, RowState> _rowStates = new();
-
-    // //format code rubriques
-    // private int _lgcdu = 3;
-    // private string _lgfmt = "";
-
-    // private List<Gplan> LsPlans = new();
-    // private List<Gpfixe> LsFixes = new();
-    // private List<Gpfixe> LsEtas = new();
-    // private List<Gpvar> LsVars = new();
-    // private List<Gpdivh> LsDivs = new();
-
-    // private List<Gpvar> GpeAfls = new();
-    // private List<Gpvar> ChldAfls = new();
-
-    // public List<GsgfixDto> DocStyps { get; set; } = new ();
-    // //public List<GsgfixDto> TiwStyps { get; set; } = new();
-    // //editing workflow
-    // private const int FormEfrm = 1;
-    // //adding and editing workflow
-    // public GridMode GtieMode = GridMode.None;
-    // public GridMode GaflMode = GridMode.None;
-    // //public bool AjtState => LocTieAdding || LocTieEditing;
-    // private AddEdtMode ConfState = AddEdtMode.None;
-
-    // private bool IsBusy => IsLevelBusy(EntityLevel.Tiw);
-    // private bool ChildBusy => IsLevelBusy(EntityLevel.Wfl);   // an affiliate row is being added or edited
-
-    // private HttpClient _dftClient = default!;
-    // private Olnebag _olneBag = new();
-    // public List<Gpatr> EnsAtrs = new();
-    // public List<Gpvar> EnsVars = new();
-    // //public List<Gpcat> EnsCats = new();
-    // //private bool isOpenAdres = false;
-    // private bool isTiwValidate = false;
-
-    // //private Modal gTiwModal = null;
-    // private bool isModalVisible = false;
-    // private bool AllowMultipleEdits { get; set; } = false;
-
-    // private int IMyGAfl = 0;
-    // private int IMyStat = 0;
-    // private int refTab = 1;
-    // private string UserId = "";
-    // private Tabs tiwTbRef = default!;
-
-    // private bool IsProvisional = true;
-    // private string Sorga = "";
-    // private string Sgpe = "";
-    // private string mstrTiw = "";
-    // private string Saffilia = "T";
-    // public string ChldMatri = "";
-    // private bool InAddingMode = false;
-
-    // private bool ZmatriValid;
-    // private void OnZmatriValidChanged(bool isValid)
-    // {
-    //     ZmatriValid = isValid;
-    //     curTiw.Zmatri = ZmatriValid ? Zmatri : "";
-    // }
-    // private TiewelDto curTiw = new();
-    // private TiewelDto EditTiw => EditTarget(EntityLevel.Tiw, curTiw);
-
-    // private TiwaflDto curWfl = new();
-    // private TiwaflDto EditWfl => EditTarget(EntityLevel.Wfl, curWfl);
-
-    // private Gtabl tbStatus = new() { TbItems = [] };
-    // private string? Zmatri { get; set; }
-    
-    // public UpldCtx uploadCtx { get; set; } = new();
-
-
-    // private int _nbChanges = 0;
-
-    // private List<TiewelDto> WaitingTiewels => TiwItems.Where(tw => tw.Xadd1 != -1).ToList();
-    // private bool canbeVerified => WaitingTiewels.Any();
-  
-    // protected override async Task OnInitializedAsync()
-    // {
-    //     isLoading = true;
-    //     try
-    //     {
-    //         _dftClient = _clientFactory.CreateClient("AuthClient");
-    //         if (toChild == null || curOrga == null)
-    //         {
-    //             Console.WriteLine("Missing parent data");
-    //             return;
-    //         }
-    //         LsFixes = toChild.LsFixes;
-    //         LsVars = toChild.LsVars;
-    //         LsPlans = toChild.LsPlans;
-    //         LsDivs = toChild.LsDivs;
-    //         //Ityp:options Oui/Non
-    //         GpeAfls = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 5 && uv.Ityp == 1 && uv.Elea != 0).ToList();
-    //         ChldAfls = LsVars.Where(uv => uv.Gvars == 5 && uv.Itb == 6 && uv.Ityp == 1 && uv.Elea != 0).ToList();
-
-    //         LsEtas = LsFixes.Where(xf => xf.Gvars == 32 && xf.Itb == 1 && xf.Elea != 0).ToList();
-    //         Console.WriteLine($"✅ LoadOrgaVariabs done {LsEtas.Count}");
-    //         //limites
-    //         _lgcdu = curOrga.Lftrub ?? 3;
-    //         _lgfmt = curOrga.Ftrub ?? "";
-    //         Console.WriteLine($"lsplans {LsPlans.Count} IS NULL");
-
-    //         //Console.WriteLine($"STATUS CHILDREN : grpe 1 {Ugpe} et statut {tbStatus.Liba} et {tbStatus.TbItems?.Count}");
-    //         //InitializeMyDaPlans();
-    //         //InitializeMyDaRubs();  // If you have this
-    //         //InitializeMyDaFmts();
-
-    //         //Console.WriteLine($"MyDaPlans initialized: {MyDaPlans.Count}");
-    //         TiwItems.Clear();
-    //         if (orgTwels?.Any() == true)
-    //         {
-    //             TiwItems.AddRange(orgTwels);
-    //             curTiw = TiwItems.First();
-    //         }
-    //         int myIdorg = curOrga?.Idorg ?? 0;
-    //         var bgresponse = await _dftClient.GetFromJsonAsync<Olnebag>($"lgauth/olnebag/{myIdorg}/{Ugpe}");
-    //         if (bgresponse != null)
-    //         {
-    //             Console.WriteLine($"✅ Olnebag loaded: {bgresponse.Natrs.Count} attributes");
-    //             _olneBag = bgresponse;
-    //             EnsAtrs = _olneBag.Natrs;
-    //             //EnsCats = _olneBag.Ncats;
-    //             EnsVars = _olneBag.Nvars;
-    //         }
-    //         else
-    //         {
-    //             Console.WriteLine("Missing attribut/categories data");
-    //             return;
-    //         }
-    //         //statItems 
-    //         //var gpeTbls
-
-    //         //BuildHierarchy();
-    //         //atrTitle = "Saisie";
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         Console.WriteLine($"Child crash: {ex.Message}");
-    //         Console.WriteLine($"Stack: {ex.StackTrace}");
-    //         Imessage = $"Erreur chargement: {ex.Message}";
-    //     }
-    //     finally
-    //     {            
-    //         isLoading = false;
-    //         StateHasChanged();
-    //     }
-    //     isLoading = false;
-    //     //Imessage = "InscTiw charged";
-    // }
-    
-
-    // private void OnTabChanged(int tabIndex)
-    // {
-    //     refTab = tabIndex;
-
-    // }
-
-    // private async Task StartTiwNew(string? matricule)
-    // {
-    //     var newTiw = new TiewelDto
-    //     {
-    //         Rowguid = Guid.NewGuid(),
-    //         Idorg = curOrga.Idorg,
-    //         Utyp = Ugpe,
-    //         Zmatri = matricule ?? "",
-    //         Xmatri = "",
-    //         Nom = "",
-    //         Pnom = "",
-    //         Datc = DateTime.Now,
-    //         Eta = 1
-    //     };
-
-    //     await StartRowAdd(
-    //         EntityLevel.Tiw,
-    //         newTiw,
-    //         TiwItems,
-    //         d => SetDraft(EntityLevel.Tiw, d));
-
-    //     curTiw = newTiw;
-
-    //     GtieMode = GridMode.TiersAdding;
-
-    //     SetRowState(
-    //         EntityLevel.Tiw,
-    //         newTiw.Rowguid,
-    //         RowState.AddPending);
-    // }
-
-    // private async Task StartEditTiw(TiewelDto item)
-    //     => await StartRowEdit(EntityLevel.Tiw, item, _edTiwOriginals, d => SetDraft(EntityLevel.Tiw, d));
-
-    // private async Task StartEditWfl(TiwaflDto item)
-    // {
-    //     await StartRowEdit(EntityLevel.Wfl, item, _edWflOriginals, d => SetDraft(EntityLevel.Wfl, d));
-    //     curWfl = item;
-    // }
-    // Affiliates of a saved person are tracked on their own; those of a new person ride in its insert.
-    // protected override bool TrackOnItsOwn(EntityLevel level, object entity)
-    // {
-    //     if (level != EntityLevel.Wfl || entity is not TiwaflDto w) return true;
-    //     var parent = TiwItems.FirstOrDefault(t => t.Rowguid == w.Prowguid) ?? curTiw;
-    //     return parent.Id > 0;
-    // }
-    // // Keep curTiw.Tiwafls in step, but only for a new person (the payload needs it; display uses WflItems)
-    // protected override void OnLocalCollectionMutated(EntityLevel level, CollectionMutation mutation, object entity)
-    // {
-    //     if (level != EntityLevel.Wfl || entity is not TiwaflDto wfl) return;
-    //     var parent = TiwItems.FirstOrDefault(t => t.Rowguid == wfl.Prowguid) ?? curTiw;
-    //     if (parent.Id > 0) return;
-
-    //     if (mutation == CollectionMutation.Added && !parent.Tiwafls.Any(x => x.Rowguid == wfl.Rowguid))
-    //         parent.Tiwafls.Add(wfl);
-    //     else if (mutation == CollectionMutation.Removed)
-    //         parent.Tiwafls.RemoveAll(x => x.Rowguid == wfl.Rowguid);
-    // }
-
-    // private async Task ConfirmPerson(TiewelDto person)
-    // {
-    //     if (ChildBusy)
-    //     {
-    //         Imessage = "Terminez ou annulez l'affilié en cours avant de valider la personne.";
-    //         return;
-    //     }
-    //     if (GetEditState(EntityLevel.Tiw).IsAdd)
-    //     {
-    //         await ConfirmAdd(EntityLevel.Tiw, person, true);
-    //         ConfState = AddEdtMode.AddPConfirmed;
-    //     }
-    //     else
-    //     {
-    //         await ConfirmEdit(EntityLevel.Tiw, person, true);
-    //         ConfState = AddEdtMode.EdtPConfirmed;
-    //     }
-    //     GtieMode = GaflMode = GridMode.None;
-    // }
-
-    // private async Task CancelPerson(TiewelDto person)
-    // {
-    //     if (ChildBusy && GetDraft(EntityLevel.Wfl) is TiwaflDto d
-    //         && WflItems.FirstOrDefault(w => w.Rowguid == d.Rowguid) is { } open)
-    //         await CancelWfl(open);                                   // its draft belongs to this person
-
-    //     var wasAdd = GetEditState(EntityLevel.Tiw).IsAdd;
-    //     if (wasAdd) await CancelAdd(EntityLevel.Tiw, person);
-    //     else await CancelEdit(EntityLevel.Tiw, person);
-
-    //     if (wasAdd) WflItems.RemoveAll(w => w.Prowguid == person.Rowguid && w.Id == 0);   // children of a person that never existed
-    //     GtieMode = GaflMode = GridMode.None;
-    // }
-
-    // private async Task AddChild(int selectedGroup)
-    // {
-    //     var parent = curTiw;
-    //     if (string.IsNullOrEmpty(curTiw.Zmatri))
-    //     {
-    //         Imessage = "Matricule tiers obligatoire";
-    //         return;
-    //     }
-    //     ChldMatri = "";
-    //     var s2afilia = "";
-    //     s2afilia = selectedGroup switch
-    //     {
-    //         1 => "T",
-    //         2 => "C",
-    //         3 => "P",
-    //         4 => "E",
-    //         5 => "G",
-    //         6 => "F",
-    //         _ => "T"
-    //     };
-    //     try
-    //     {
-    //         var cgenmatri = await _mordService.GenerateOrdreAsync(
-    //             Sorga, Ugpe, Sgpe, s2afilia,
-    //             MatriculeGenerationMode.Local, default);
-    //         ChldMatri =
-    //             $"PV-{Sorga}-{Sgpe}-{cgenmatri}{s2afilia}";
-    //         Console.WriteLine($"[StartTiwNew] Generated matricule: '{s2afilia}'");
-    //     }
-    //     catch (Exception ex)
-    //     {
-
-    //     }
-    //     var newWfl = new TiwaflDto
-    // {
-    //     Rowguid = Guid.NewGuid(),
-    //     Prowguid = parent.Rowguid,
-    //     Itiw = parent.Id,                                         // 0 while the person is new
-    //     Tyafl = selectedGroup,
-    //     Zmatri = ChldMatri,
-    //     Irang = NextSeq(WflItems.Where(w => w.Prowguid == parent.Rowguid), p => p.Iui),
-    //     Nom = "", 
-    //     Pnom = "", 
-    //     Datc = DateTime.Now, 
-    //     Eta = 1
-    // };
-    //     curWfl = newWfl;
-    //     GaflMode = GridMode.AflsAdding;
-    //     await StartRowAdd(EntityLevel.Wfl, newWfl, WflItems, d => SetDraft(EntityLevel.Wfl, d));
-    //     // no curTiw.Tiwafls.Add here: the hook adds it when the affiliate is confirmed
-    //     Console.WriteLine($"[AddChild] WflItems={WflItems.Count}, add-state={GetEditState(EntityLevel.Wfl).IsAdd}");
-    // }
-    // private sealed record ValidationItem(EntityLevel Level, ColPrefContext Ctx, object Model, string Title);
-
-    // private static string Who(string? nom, string? pnom, string fallback)
-    // {
-    //     var name = $"{nom} {pnom}".Trim();
-    //     return name.Length == 0 ? fallback : name;
-    // }
-
-    // // Only inserts and updates need checking; a pending delete must not be blocked.
-    // private bool NeedsCheck(EntityLevel level, Guid rowguid)
-    //     => GetOpInfo(level, rowguid)?.OpType is PendingOpType.Insert or PendingOpType.Update;
-
-    // private bool ShouldValidate(EntityLevel level, object entity, Guid rowguid)
-    //     => !TrackOnItsOwn(level, entity) || NeedsCheck(level, rowguid);
-
-    // private IEnumerable<ValidationItem> BuildValidationItems()
-    // {
-    //     foreach (var tiw in TiwItems.Where(t => ShouldValidate(EntityLevel.Tiw, t, t.Rowguid)))
-    //         yield return new(EntityLevel.Tiw,
-    //              ColumnContexts.Person(Ugpe, FormEfrm, IMyStat),
-    //              EditTarget(EntityLevel.Tiw, tiw),
-    //              Who(tiw.Nom, tiw.Pnom, "Personne"));
-
-    //     foreach (var wfl in WflItems.Where(w => ShouldValidate(EntityLevel.Wfl, w, w.Rowguid)))
-    //         yield return new(EntityLevel.Wfl,
-    //              ColumnContexts.Affiliate(Ugpe, wfl.Tyafl, FormEfrm),
-    //              EditTarget(EntityLevel.Wfl, wfl),
-    //              $"Affilié {Who(wfl.Nom, wfl.Pnom, "")}".Trim());
-    // }
-
-    // public async Task<List<string>> ValidateForSaveAsync()
-    // {
-    //     var items = BuildValidationItems().ToList();
-
-    //     // Required columns, from the saved column preferences
-    //     var problems = await _colValidator.ValidateManyAsync(
-    //         _prefReader, curOrga.Idorg,            // OlneInsc: InIdorg
-    //         items.Select(i => (i.Ctx, i.Model, i.Title)));
-
-    //     // Business rules (minimum lengths...). Skipped if Validate(level, entity) isn't overridden.
-    //     foreach (var i in items)
-    //         if (!Validate(i.Level, i.Model))
-    //             problems.Add($"{i.Title} : {Imessage}");
-
-    //     return problems;
-    // }
-    // private async Task ConfirmWfl(TiwaflDto item)
-    // {
-    //     var es = GetEditState(EntityLevel.Wfl);
-    //     if (es.IsAdd) await ConfirmAdd(EntityLevel.Wfl, item, true);
-    //     else await ConfirmEdit(EntityLevel.Wfl, item, true);
-    // }
-
-    // private async Task CancelWfl(TiwaflDto item)
-    // {
-    //     var es = GetEditState(EntityLevel.Wfl);
-    //     if (es.IsAdd) await CancelAdd(EntityLevel.Wfl, item);
-    //     else await CancelEdit(EntityLevel.Wfl, item);
-    // }
-
     private async Task ConfirmDeleteWfl(TiwaflDto a)
     {
         if (a.Id == 0)   // never saved: nothing to delete on the server
@@ -808,85 +457,4 @@
         }
         await ConfirmDelete(EntityLevel.Wfl, a, true);
     }
-
-    // private async Task AllEdits(EntityLevel level, object entity)
-    // {
-    //     var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
-    //     if (rowguid == Guid.Empty)
-    //         return;
-
-    //     if (level == EntityLevel.Tiw)
-    //     {
-    //         curTiw = (TiewelDto)entity;
-
-    //         if (curTiw == null)
-    //             return;
-
-    //         curTiw.Xedt1 = -1;
-
-    //         curTiw.Iui = curTiw.Iele;
-    //         //if (curTiw.Iele != 0)
-    //         //    curTiw.Iui = (int)curTiw.Iele;
-
-    //         await StartEditTiw(curTiw);
-    //         await tiwTbRef.ShowTabByNameAsync("CandTab");
-    //         StateHasChanged();
-    //     }
-    // }
-    // private async Task VueDetails(EntityLevel level, object entity)
-    // {
-    //     var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
-    //     if (rowguid == Guid.Empty)
-    //         return;
-
-    //     if (level == EntityLevel.Tiw)
-    //     {
-    //         curTiw = (TiewelDto)entity;
-
-    //         if (curTiw == null)
-    //             return;
-    //         //SetPendingOpType(level, rowguid, PendingOpType.None);
-    //         ClearEditState(level, rowguid);
-    //         ResetRowState(level, rowguid);
-    //         // foreach (var twfl in curTiw.Tiwafls)
-    //         // {
-    //         //     var aflrowguid = MLEntityKeyHelper.GetRowguidAsGuid(twfl);
-    //         //     if (aflrowguid == Guid.Empty)
-    //         //         return;
-    //         //     ClearEditState(EntityLevel.Wfl, aflrowguid);
-    //         //     ResetRowState(EntityLevel.Wfl, aflrowguid);
-    //         // }
-    //         await tiwTbRef.ShowTabByNameAsync("CandTab");
-    //         StateHasChanged();
-    //     }
-    // }
-    // private async Task VaOpenAdres()
-    // {
-    //     Actx = new() { Agpe = 3, Itie = 0, Itiw = curTiw.Id, Iefl = 0, Iwfl = 0 };
-    //     isOpenAdres = !isOpenAdres;
-    // }
-
-  
-    // private void ToggleModal() 
-    // {
-    //     if (isModalVisible == false)
-    //     {
-    //         if (curOrga != null)
-    //         {
-    //             Actx = new() 
-    //             { 
-    //                 Agpe = Ugpe, //1cble 
-    //                 Orig = 1, //enreg1tw2tie..9orga
-    //                 Itie = 0, 
-    //                 Itiw = curTiw.Id, 
-    //                 Iefl = 0, 
-    //                 Iwfl = 0 
-    //             };
-    //             isModalVisible = true;
-    //         }
-    //     } else {
-    //         isModalVisible = false;
-    //     }
-    // }
-    //private Task OnModalVisibilityChanged(bool isVisible) { isModalVisible = isVisible; return Task.CompletedTask; }
 }

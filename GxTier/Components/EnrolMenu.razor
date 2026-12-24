@@ -34,6 +34,7 @@
 @inject IPendingChangesGuard _guard
 @inject IJSRuntime _JsRUN
 @inject IMessageService _messageService
+
 @if (isLoading)
 {
     <div class="text-center">
@@ -71,6 +72,7 @@ else
                     {
                         if (_chxMenu == 1 && Ugpe != 0)
                         {
+                            <p>PAGE UGPE @Ugpe</p>
                             <InscTiw @ref="myetiw"
                                      @key="@($"{Ugpe}-{_reloadKey}")"
                                      curOrga="@curOrga"
@@ -100,25 +102,26 @@ else
             </div>
         </div>
     </div>
+    <div class="alert alert-warning save-bar d-flex justify-content-between align-items-center py-1 px-2">
+        <div class="d-flex gap-2 align-items-center">
+            <Button Class="w-auto flex-grow-0 flex-shrink-0"
+                    Color="ButtonColor.Info"
+                    Disabled="@(!_guard.HasPendingChanges())"
+                    @onclick="SaveAllChanges">
+                Save All (@_guard.GetPendingChangesCount() changes)
+            </Button>
 
-    <div class="row mt-3">
-        <div class="alert alert-warning d-flex justify-content-between align-items-center py-1 px-2 position-fixed bottom-0 end-0"
-             style="background-color: transparent; z-index: 1050; max-width: 400px;">
-            <div class="d-flex gap-2 align-items-center">
-                <Button Class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Info"
-                        Disabled="@(!_guard.HasPendingChanges())"
-                        @onclick="SaveAllChanges">
-                    Save All (@_guard.GetPendingChangesCount() changes)
-                </Button>
-                <Button Class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Secondary"
-                        Disabled="@(!_guard.HasPendingChanges())"
-                        @onclick="CancelAllChanges">
-                    Cancel All
-                </Button>
-            </div>
+            <Button Class="w-auto flex-grow-0 flex-shrink-0"
+                    Color="ButtonColor.Secondary"
+                    Disabled="@(!_guard.HasPendingChanges())"
+                    @onclick="CancelAllChanges">
+                Cancel All
+            </Button>
         </div>
     </div>
 }
+<style>
+</style>
 @code {
     // ---- State ----
     private bool isLoading = true;
@@ -163,6 +166,10 @@ else
     private List<Grole> LsRoles = new();
     private List<Gtabl> ensTbls = new();
 
+    // ---- Subscriptions
+    protected override void OnInitialized() => _guard.OnChanges += OnGuardChanged;
+    private void OnGuardChanged() => _ = InvokeAsync(StateHasChanged);
+    //public void Dispose() => _guard.OnChanges -= OnGuardChanged;
     // ---- Lifecycle ----
     protected override async Task OnInitializedAsync()
     {
@@ -231,28 +238,39 @@ else
         _guard.OnChanges += OnGuardChanged;
     }
 
-    private void OnGuardChanged() => InvokeAsync(StateHasChanged);
-
     public void Dispose()
     {
         _locationHandler?.Dispose();
         _guard.OnChanges -= OnGuardChanged;
     }
 
-    // ---- Data load ----
     private async Task LoadTieAplAsync(int key, bool resetSelection)
     {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        string step = "Starting";
+
         try
         {
+            step = "Loading Gxorgas";
+
+            Console.WriteLine($"START: {step}");
+
             curOrga = await _MyODaClient
                 .For<GxorgaDto>("Gxorgas")
-                .Expand("Gsgfixes($filter=Gvars in (3,5,9,21))")
+                .Expand("Gsgfixes($filter=Gvars in (3,5,8,9,21))")
                 .Key(key)
                 .FindEntryAsync();
+
+            Console.WriteLine($"DONE: {step} ({sw.ElapsedMilliseconds} ms)");
+
+            step = "Loading Tiewels";
+
+            Console.WriteLine($"START: {step}");
 
             orgTwels = (await _MyODaClient
                 .For<TiewelDto>("Tiewels")
                 .Filter(f => f.Idorg == key)
+                .Top(10)
                 .Expand("Tiwafls")
                 .Expand("Tiejatrs")
                 .FindEntriesAsync()).ToList();
@@ -260,26 +278,54 @@ else
             orgTiers = (await _MyODaClient
                 .For<TierspDto>("Tiersps")
                 .Filter(f => f.Idorg == key)
+                .Top(10)
                 .Expand("Tieafls")
                 .Expand("Tiejatrs")
                 .FindEntriesAsync()).ToList();
 
-            var matgsg = curOrga.Gsgfixes.Where(g => g.Gvars == 9 && g.Itb == 1).ToList();
+            Console.WriteLine(
+                $"DONE: {step}, Count={orgTwels.Count}, " +
+                $"Elapsed={sw.ElapsedMilliseconds} ms");
+
+            step = "Loading Tiersps";
+
+            Console.WriteLine($"START: {step}");
+
+
+            // Console.WriteLine(
+            //     $"DONE: {step}, Count={orgTiers.Count}, " +
+            //     $"Elapsed={sw.ElapsedMilliseconds} ms");
+
+            step = "Mapping configuration";
+
+            var matgsg = curOrga.Gsgfixes
+                .Where(g => g.Gvars == 9 && g.Itb == 1)
+                .ToList();
+
             ImmatHelper.MapFromConfig(matgsg);
 
-            Console.WriteLine($"✅ Loaded: Tiersps={orgTiers.Count}, Tiewels={orgTwels.Count}");
+            // Console.WriteLine(
+            //     $"DONE: LoadTieAplAsync, Total={sw.ElapsedMilliseconds} ms");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Load error: {ex.Message}\n{ex.StackTrace}");
-            Jmessage = $"Erreur de chargement des données: {ex.Message}";
-        }
+            Console.Error.WriteLine(
+                $"ERROR at step: {step}\n" +
+                $"Elapsed: {sw.ElapsedMilliseconds} ms\n" +
+                $"{ex}");
 
-        if (resetSelection)
+            Jmessage = $"Erreur de chargement ({step}): {ex.Message}";
+
+            throw; // Diagnostic: preserve the original exception.
+        }
+        finally
         {
-            Ugpe = 1;      // cible
-            Tgpe = 6;      // tiers
-            _chxMenu = 1;
+            if (resetSelection)
+            {
+                Ugpe = 1;
+                Tgpe = 6;
+                _chxMenu = 1;
+            }
         }
     }
 
@@ -339,7 +385,7 @@ else
 
         // refresh so saved rows carry their server ids, keeping group and menu
         await LoadTieAplAsync(_usrBag.Idorg, resetSelection: false);
-        _reloadKey++;
+        //++;
         return true;
     }
 

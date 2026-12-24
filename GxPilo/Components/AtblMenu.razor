@@ -77,9 +77,9 @@ else
                             </ChildContent>
                         </Gtables>
                     }
-                    else if (_chxMenu == 2)
+                    @*else if (_chxMenu == 2)
                     {
-                        <GadocSelector @ref="mygdocsel"
+                         <GadocSelector @ref="mygdocsel"
                                        curOrga="@curOrga"
                                        EnsVars="@LsVars"
                                        @bind-NbChanges="_nbChanges"
@@ -89,17 +89,18 @@ else
                                        OnSelectionChanged="OnGdocSelectionChanged">
                             <ChildContent>
                             </ChildContent>
-                        </GadocSelector>
-                    }
-                    else if (_chxMenu == 3)
+                        </GadocSelector> 
+                    }*@
+
+                    else if (_chxMenu == 2)
                     { // colonnes
                       <ColumnSelector 
                           Idorg="@curOrga.Idorg" 
                           EnsTbls="@EnsTbls" 
                           EnsVars="@LsVars" />
                     }
-                    else if (_chxMenu == 4)
-                    { // impression
+                    else if (_chxMenu == 3)
+                    { // impression/Editions
                              
                     }
                 }
@@ -194,9 +195,9 @@ else
     public List<GxMenuItem> MenuItems = new()
     {
         new GxMenuItem { Id = 1, Text = "Tables", Icon = "bi bi-box-arrow-in-down" },
-        new GxMenuItem { Id = 2, Text = "Documents", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 3, Text = "Colonnes", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 4, Text = "Impressions", Icon = "bi bi-arrow-repeat" },
+        // new GxMenuItem { Id = 2, Text = "Documents", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 2, Text = "Colonnes", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 3, Text = "Editions", Icon = "bi bi-arrow-repeat" },
         //new GxMenuItem { Id = 5, Text = "Exercice", Icon = "bi bi-arrow-repeat" }
     };
     public List<GxGroupe> Groupes = new();
@@ -345,9 +346,9 @@ else
     {
         _chxMenu = noM;
         if (_chxMenu == 1) strComp = $"Tables";
-        if (_chxMenu == 2) strComp = $"Documents";
-        if (_chxMenu == 3) strComp = $"Colonnes";
-        if (_chxMenu == 4) strComp = $"Impressions";
+        // if (_chxMenu == 2) strComp = $"Documents";
+        if (_chxMenu == 2) strComp = $"Colonnes";
+        if (_chxMenu == 3) strComp = $"Editions";
 
         StateHasChanged();
         await Task.Delay(1);

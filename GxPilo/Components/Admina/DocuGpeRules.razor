@@ -1,0 +1,623 @@
+﻿@page "/docugperule"
+@layout AtblMenu
+
+@using BlazorBootstrap
+@using Blazored.LocalStorage
+@using GxShared.Helpers
+@using GxPilo.Services
+@using Simple.OData.Client
+@using AutoMapper
+@using GxShared.GxDtos
+@using GxOdShared.GxGuards
+@using GxShared.Sess
+@using GxShared.Others
+@* @using Microsoft.EntityFrameworkCore *@
+@using Newtonsoft.Json
+
+@inject ILocalStorageService _localStorage
+@inject NavigationManager _navManager
+@inject HttpClientService _clieManager
+@inject RendGxAgres _rendAgres
+@inject IMapper Mapper
+@inject IJSRuntime _jsRun
+
+@implements IDisposable
+
+<div class="container mt-3">
+    @* <Button Color="ButtonColor.Success" Size="ButtonSize.Small" @onclick="StartAdd">Ajt Groupe Doc</Button> *@
+    @* <div class="input-group">
+        <label>Destinataire :</label>
+        <InputSelect @bind-Value="IMyDest" style="font-weight:bold">
+            <option value=0>?choisir</option>
+            @foreach (var dest in DocDests)
+            {
+                <option value=@dest.Key>@dest.Value</option>
+            }
+        </InputSelect>
+    </div> *@
+    @if (isAdding)
+    {
+        <div class="mt-3 mb-3">
+            <h5>Ajt Groupe Doc</h5>
+            <InputText @bind-Value="draftGfx.Liba" placeholder="Designation" />
+            <InputText @bind-Value="draftGfx.Abg" placeholder="Abrege" />
+            <InputSelect @bind-Value="draftGfx.Eta">
+                <option value="0">?etat</option>
+                @foreach (var tob in StatusOptions)
+                {
+                    <option value="@tob.Elea">@tob.Liba</option>
+                }
+            </InputSelect>
+            <Button Color="ButtonColor.Success" @onclick="SaveAdd">Add</Button>
+            <Button Color="ButtonColor.Secondary" @onclick="CancelAdd">Cancel</Button>
+        </div>
+    }
+
+    @if (curOrga != null)
+    {
+        <label class="fw-bold">Groupes de documents :</label>
+        <Grid TItem="GsgfixDto"
+              Data="@Groups"
+              @key="dgpekey"
+              AllowDetailView="true"
+              AllowPaging="true"
+              Responsive="true">
+            <GridColumns>
+                <GridColumn TItem="GsgfixDto" HeaderText="No" Class="xcol1">
+                    <ChildContent Context="item">@item.Elea</ChildContent>
+                </GridColumn>
+
+                <GridColumn TItem="GsgfixDto" HeaderText="Designation" Class="xcol3">
+                    <ChildContent Context="item">
+                        @if (editRowguid == item.Rowguid)
+                        {
+                            <InputText @bind-Value="draftGfx.Liba" />
+                        }
+                        else
+                        {
+
+                            @item.Liba
+                        }
+                    </ChildContent>
+                </GridColumn>
+
+                <GridColumn TItem="GsgfixDto" HeaderText="Abrege" Class="xcol3">
+                    <ChildContent Context="item">
+                        @if (editRowguid == item.Rowguid)
+                        {
+                            <InputText @bind-Value="draftGfx.Abg" />
+                        }
+                        else
+                        {
+
+                            @item.Abg
+                        }
+                    </ChildContent>
+                </GridColumn>
+
+                <GridColumn TItem="GsgfixDto" HeaderText="Eta">
+                    <HeaderContent>
+                        <Button Color="ButtonColor.Success" Size="ButtonSize.Small" 
+                            @onclick="StartAdd">
+                            <span style="display:inline-flex; align-items:center; gap:4px;">
+                                <span>➕</span>
+                                <span>Ajt Groupe Doc</span>
+                            </span>       
+                        </Button>
+                    </HeaderContent>
+                    <ChildContent Context="item">
+                        @if (editRowguid == item.Rowguid)
+                        {
+                            <InputSelect @bind-Value="draftGfx.Eta">
+                                <option value="0">?choisir</option>
+                                @foreach (var tob in StatusOptions)
+                                {
+                                    <option value="@tob.Elea">@tob.Liba</option>
+                                }
+                            </InputSelect>
+                        }
+                        else
+                        {
+                            @StatusLabel(item.Eta ?? 0)
+                        }
+                    </ChildContent>
+                </GridColumn>
+
+                <GridColumn TItem="GsgfixDto" HeaderText="Actions">
+                    <ChildContent Context="item">
+                        @if (editRowguid == item.Rowguid)
+                        {
+                            <Button Color="ButtonColor.Primary" Size="ButtonSize.Small" @onclick="SaveEdit">Save</Button>
+                            <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small" @onclick="CancelEdit">Cancel</Button>
+                        }
+                        else
+                        {
+                            <Button Color="ButtonColor.Warning" Size="ButtonSize.Small" @onclick="() => StartEdit(item)">Edit</Button>
+                            <Button Color="ButtonColor.Danger" Size="ButtonSize.Small" @onclick="() => DeleteGroup(item)">Delete</Button>
+                        }
+                    </ChildContent>
+                </GridColumn>
+            </GridColumns>
+
+            <GridDetailView TItem="GsgfixDto" Context="grp">
+                @* <label class="mt-2">Documents attendus (@grp.Liba)</label> *@
+                <div class="input-group">
+                    <label>Destinataire :</label>
+                    <InputSelect @bind-Value="IMyDest" style="font-weight:bold">
+                        <option value=0>?choisir</option>
+                        @foreach (var dest in DocDests)
+                        {
+                            <option value=@dest.Key>@dest.Value</option>
+                        }
+                    </InputSelect>
+                </div>
+                <Grid TItem="GsgfixDto"
+                      Data="@RulesOf(grp)"
+                      @key="drulekey"
+                      AllowPaging="true"
+                      Responsive="true">
+                    <GridColumns>
+                        <GridColumn TItem="GsgfixDto" HeaderText="No" Class="xcol1">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <InputNumber @bind-Value="draftRule.Etyp" />
+                                }
+                                else
+                                {
+
+                                    @item.Etyp
+                                }
+                            </ChildContent>
+                        </GridColumn>
+
+                        <GridColumn TItem="GsgfixDto" HeaderText="Designation" Class="xcol3">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <InputText @bind-Value="draftRule.Liba" />
+                                }
+                                else
+                                {
+
+                                    @item.Liba
+                                }
+                            </ChildContent>
+                        </GridColumn>
+
+                        <GridColumn TItem="GsgfixDto" HeaderText="Abrege" Class="xcol1">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <InputText @bind-Value="draftRule.Abg" />
+                                }
+                                else
+                                {
+
+                                    @item.Abg
+                                }
+                            </ChildContent>
+                        </GridColumn>
+
+                        <GridColumn TItem="GsgfixDto" HeaderText="Téléchg.?" Class="xcol1">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <input type="checkbox"
+                                           checked="@(draftRule.Jtyp == 1)"
+                                           @onchange="e => OnJtypChanged(e)" />
+                                }
+                                else
+                                {
+                                    <input type="checkbox" checked="@(item.Jtyp == 1)" disabled />
+                                }
+                            </ChildContent>
+                        </GridColumn>
+
+                        <GridColumn TItem="GsgfixDto" HeaderText="Taille" Class="xcol1">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item) && draftRule.Jtyp == 1)
+                                {
+                                    <InputNumber @bind-Value="draftRule.Ivala" style="font-weight:bold; width:80px" />
+                                }
+                                else if (!IsRulePending(item) && item.Jtyp == 1)
+                                {
+
+                                    @item.Ivala
+                                }
+                            </ChildContent>
+                        </GridColumn>
+
+                        <GridColumn TItem="GsgfixDto" HeaderText="Eta" Class="xcol2">
+                            <HeaderContent>
+                                @if (pendingRuleGuid == null)
+                                {
+                                    <button class="btn btn-primary btn-sm" @onclick="() => StartRuleAdd(grp)">➕ Add</button>
+                                }
+                                else
+                                {
+
+                                    <span>Eta</span>
+                                }
+                            </HeaderContent>
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <InputSelect @bind-Value="draftRule.Eta">
+                                        <option value="0">?choisir</option>
+                                        @foreach (var s in StatusOptions)
+                                        {
+                                            <option value="@s.Elea">@s.Liba</option>
+                                        }
+                                    </InputSelect>
+                                }
+                                else
+                                {
+
+                                    @StatusLabel(item.Eta ?? 0)
+                                }
+                            </ChildContent>
+                        </GridColumn>
+
+                        <GridColumn TItem="GsgfixDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <Button Color="ButtonColor.Success" Size="ButtonSize.Small" @onclick="SaveRule">✅ Confirm</Button>
+                                    <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small" @onclick="CancelRule">❌ Cancel</Button>
+                                }
+                                else if (pendingRuleGuid != null)
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    <Button Color="ButtonColor.Warning" Size="ButtonSize.Small" @onclick="() => StartRuleEdit(item)">✏️ Edit</Button>
+                                    @if (item.Eaut != 9)
+                                    {
+                                        <Button Color="ButtonColor.Danger" Size="ButtonSize.Small" @onclick="() => DeleteRule(item)">🗑 Delete</Button>
+                                    }
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                    </GridColumns>
+                </Grid>
+            </GridDetailView>
+        </Grid>
+    }
+</div>
+
+<style>
+    .xcol1 {
+        width: 60px;
+    }
+
+    .xcol2 {
+        width: 120px;
+    }
+
+    .xcol3 {
+        width: 180px;
+    }
+
+    .xcol4 {
+        width: 240px;
+    }
+
+        .xcol1 input, .xcol2 input, .xcol3 input, .xcol4 input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+</style>
+
+@code {
+    [Parameter] public IODataClient _InODaClient { get; set; }
+    [Parameter] public GxorgaDto curOrga { get; set; }
+    [Parameter] public List<GsgfixDto> orgFixes { get; set; }
+    [Parameter] public List<Gpfixe> LsEtas { get; set; }
+    [Parameter] public int toMenu { get; set; }
+    [Parameter] public RenderFragment ChildContent { get; set; }
+    [Parameter] public List<Gtabl> EnsTbls { get; set; }
+    [Parameter] public IPendingChangesGuard _guard { get; set; }
+    [Parameter] public EventCallback<PendingState> OnPendingStateChanged { get; set; }
+    [Parameter] public int NbChanges { get; set; }
+    [Parameter] public EventCallback<int> NbChangesChanged { get; set; }
+
+    private List<Gpfixe> LsFixes = new();
+    private IPendingChangesGuard _subscribedGuard;
+
+    //destin
+    private int IMyDest = 0;
+    // groups
+    private Guid? editRowguid;
+    private string dgpekey = "";
+    private bool isAdding;
+    private GsgfixDto draftGfx = new();
+
+    // rules
+    private string drulekey = "";
+    private bool ruleIsNew;
+    private GsgfixDto draftRule = new();
+    private Guid? pendingRuleGuid;
+
+    private readonly Dictionary<Guid, Guid> _insertOps = new(); // Rowguid -> opId
+
+    private IEnumerable<Gpfixe> StatusOptions =>
+        LsFixes.Where(x => x.Gvars == 32 && x.Itb == 1 && x.Elea != 0);
+
+    private string StatusLabel(int eta) =>
+        StatusOptions.FirstOrDefault(s => s.Elea == eta)?.Liba ?? "?";
+
+    private Dictionary<int, string> DocDests => new()
+    {
+        [-1] = "Institution",
+        [1] = "Enrolle",
+        [2] = "Candidat",
+        [3] = "EnroleAffilie",
+        [4] = "CandidatAffilie"
+    };
+
+    private List<GsgfixDto> Groups =>
+        orgFixes.Where(t => t.Gvars == 3).OrderBy(t => t.Elea).ToList() ?? new();
+
+    private List<GsgfixDto> RulesOf(GsgfixDto grp) =>
+        orgFixes.Where(t => t.Gvars == 8 && t.Itb == grp.Elea && t.Totyp == IMyDest)
+                        .OrderBy(t => t.Etyp).ToList();
+
+    private bool IsRulePending(GsgfixDto i) => pendingRuleGuid == i.Rowguid;
+
+    // ---------- lifecycle ----------
+    protected override void OnParametersSet()
+    {
+        LsFixes = LsEtas ?? new();
+        if (_guard != null && !ReferenceEquals(_subscribedGuard, _guard))
+        {
+            if (_subscribedGuard != null) _subscribedGuard.OnChanges -= OnGuardChanges;
+            _guard.OnChanges += OnGuardChanges;
+            _subscribedGuard = _guard;
+        }
+    }
+
+    private void OnGuardChanges()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            NbChanges = _guard.GetPendingChangesCount();
+            await NbChangesChanged.InvokeAsync(NbChanges);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        if (_subscribedGuard != null) _subscribedGuard.OnChanges -= OnGuardChanges;
+    }
+
+    // ---------- helpers ----------
+    private static GsgfixDto Clone(GsgfixDto s) => new()
+    {
+        Xseq = s.Xseq,
+        Idorg = s.Idorg,
+        Gvars = s.Gvars,
+        Totyp = s.Totyp,
+        Itb = s.Itb,
+        Elea = s.Elea,
+        Etyp = s.Etyp,
+        Liba = s.Liba,
+        Abg = s.Abg,
+        Eta = s.Eta,
+        Jtyp = s.Jtyp,
+        Ivala = s.Ivala,
+        Eaut = s.Eaut,
+        Rowguid = s.Rowguid
+    };
+
+    private object GetEntityKey<TDto>(TDto entity) => entity switch
+    {
+        GsgfixDto gfx => gfx.Xseq,
+        _ => throw new InvalidOperationException($"Unknown entity type {typeof(TDto).Name}")
+    };
+
+    private async Task NotifyPendingChanges()
+    {
+        await OnPendingStateChanged.InvokeAsync(new PendingState(
+            _guard.HasPendingChanges(), _guard.GetPendingChangesCount()));
+        NbChanges = _guard.GetPendingChangesCount();
+        await NbChangesChanged.InvokeAsync(NbChanges);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // ---------- groups ----------
+    private void StartAdd()
+    {
+        var nextElea = orgFixes.Where(t => t.Gvars == 3)
+                              .Select(t => t.Elea).DefaultIfEmpty(0).Max() + 1;
+        draftGfx = new GsgfixDto
+        {
+            Rowguid = Guid.NewGuid(),
+            Idorg = curOrga.Idorg,
+            Gvars = 3,
+            Itb = 1,
+            Totyp = IMyDest,
+            Elea = nextElea,
+            Liba = "",
+            Abg = "",
+            Eta = 1
+        };
+        isAdding = true;
+    }
+
+    private async Task SaveAdd()
+    {
+        if (string.IsNullOrWhiteSpace(draftGfx.Liba) || draftGfx.Eta == 0) return;
+        //await _guard.TrackInsert("Gsgfixes", draftGfx);
+        await TrackInsertFor(draftGfx);
+        if (orgFixes.All(x => x.Rowguid != draftGfx.Rowguid))
+            orgFixes.Add(draftGfx);
+        isAdding = false;
+        draftGfx = new();
+        dgpekey = Guid.NewGuid().ToString();
+        await NotifyPendingChanges();
+    }
+
+    private void CancelAdd()
+    {
+        isAdding = false;
+        draftGfx = new();
+    }
+
+    private void StartEdit(GsgfixDto g)
+    {
+        editRowguid = g.Rowguid;
+        draftGfx = Clone(g);
+    }
+
+    private async Task SaveEdit()
+    {
+        if (string.IsNullOrWhiteSpace(draftGfx.Liba) || draftGfx.Eta == 0) return;
+        await TrackUpdateFor(draftGfx);
+        //await _guard.TrackUpdate("Gsgfixes", GetEntityKey(draftGfx), draftGfx);
+        Uihelper.ReplaceItem(orgFixes, x => x.Rowguid == draftGfx.Rowguid, draftGfx);
+        editRowguid = null;
+        dgpekey = Guid.NewGuid().ToString();
+        await NotifyPendingChanges();
+    }
+
+    private void CancelEdit() => editRowguid = null;
+
+    private async Task DeleteGroup(GsgfixDto g)
+    {
+        foreach (var r in RulesOf(g).ToList())
+        {
+            await TrackDeleteFor(r);
+            //await _guard.TrackDelete("Gsgfixes", GetEntityKey(r), r.Rowguid);
+            orgFixes.RemoveAll(x => x.Rowguid == r.Rowguid);
+        }
+        await TrackDeleteFor(g);
+        //await _guard.TrackDelete("Gsgfixes", GetEntityKey(g), g.Rowguid);
+        orgFixes.RemoveAll(x => x.Rowguid == g.Rowguid);
+        if (editRowguid == g.Rowguid) editRowguid = null;
+        if (pendingRuleGuid != null && !orgFixes.Any(x => x.Rowguid == pendingRuleGuid))
+            pendingRuleGuid = null;
+        dgpekey = Guid.NewGuid().ToString();
+        drulekey = Guid.NewGuid().ToString();
+        await NotifyPendingChanges();
+    }
+
+    // ---------- rules ----------
+    private void OnJtypChanged(ChangeEventArgs e)
+    {
+        draftRule.Jtyp = (e.Value is bool b && b) ? 1 : 0;
+        if (draftRule.Jtyp != 1) draftRule.Ivala = 0;
+    }
+
+    private void StartRuleAdd(GsgfixDto grp)
+    {
+        if (pendingRuleGuid != null) return;
+        var nextElea = orgFixes.Where(t => t.Gvars == 8 && t.Itb == grp.Itb)
+                              .Select(t => t.Elea).DefaultIfEmpty(0).Max() + 1;
+        //if (grp.Elea == -1)
+        draftRule = new GsgfixDto
+        {
+            Rowguid = Guid.NewGuid(),
+            Idorg = curOrga.Idorg,
+            Gvars = 8,
+            Itb = grp.Elea, //parent Elea
+            Totyp = IMyDest,
+            Xdpd = grp.Xseq, //si parent sauve avt
+            Elea = nextElea,
+            Etyp = RulesOf(grp).Count + 1,
+            Liba = "",
+            Abg = "",
+            Eta = 1,
+            Jtyp = 0
+        };
+        ruleIsNew = true;
+        pendingRuleGuid = draftRule.Rowguid;
+        orgFixes.Add(draftRule);
+        drulekey = Guid.NewGuid().ToString();
+    }
+
+    private void StartRuleEdit(GsgfixDto r)
+    {
+        if (pendingRuleGuid != null) return;
+        draftRule = Clone(r);
+        ruleIsNew = false;
+        pendingRuleGuid = r.Rowguid;
+        drulekey = Guid.NewGuid().ToString();
+    }
+
+    private async Task SaveRule()
+    {
+        if (string.IsNullOrWhiteSpace(draftRule.Liba) || draftRule.Eta == 0) return;
+        if (draftRule.Jtyp != 1) draftRule.Ivala = 0;
+
+        if (ruleIsNew)
+        {
+            orgFixes.RemoveAll(x => x.Rowguid == draftRule.Rowguid);
+            orgFixes.Add(draftRule);
+            await TrackInsertFor(draftRule);
+        }
+        else
+        {
+            //await _guard.TrackUpdate("Gsgfixes", GetEntityKqey(draftRule), draftRule);
+            //await TrackUpdateFor(draftGfx);
+            await TrackUpdateFor(draftRule);
+            Uihelper.ReplaceItem(orgFixes, x => x.Rowguid == draftRule.Rowguid, draftRule);
+        }
+        pendingRuleGuid = null;
+        ruleIsNew = false;
+        drulekey = Guid.NewGuid().ToString();
+        await NotifyPendingChanges();
+    }
+
+    private void CancelRule()
+    {
+        if (ruleIsNew)
+            orgFixes.RemoveAll(x => x.Rowguid == pendingRuleGuid);
+        pendingRuleGuid = null;
+        ruleIsNew = false;
+        drulekey = Guid.NewGuid().ToString();
+    }
+
+    private async Task DeleteRule(GsgfixDto r)
+    {
+        //await _guard.TrackDelete("Gsgfixes", GetEntityKey(r), r.Rowguid);
+        await TrackDeleteFor(r);
+        orgFixes.RemoveAll(x => x.Rowguid == r.Rowguid);
+        drulekey = Guid.NewGuid().ToString();
+        await NotifyPendingChanges();
+    }
+    private async Task TrackInsertFor(GsgfixDto dto)
+    {
+        var opId = await _guard.TrackInsert("Gsgfixes", dto);
+        _insertOps[dto.Rowguid] = opId;
+    }
+
+    private async Task TrackUpdateFor(GsgfixDto dto)
+    {
+        if (_insertOps.TryGetValue(dto.Rowguid, out var opId))
+        {
+            // Row not yet saved to the server: replace the queued insert.
+            await _guard.CancelTrackAsync(opId, PendingOpType.Insert);
+            await TrackInsertFor(dto);
+        }
+        else
+        {
+            await _guard.TrackUpdate("Gsgfixes", GetEntityKey(dto), dto);
+        }
+    }
+
+    private async Task TrackDeleteFor(GsgfixDto dto)
+    {
+        if (_insertOps.Remove(dto.Rowguid, out var opId))
+        {
+            // Never reached the server: just drop the queued insert.
+            await _guard.CancelTrackAsync(opId, PendingOpType.Insert);
+        }
+        else
+        {
+            await _guard.TrackDelete("Gsgfixes", GetEntityKey(dto), dto.Rowguid);
+        }
+    }
+}
