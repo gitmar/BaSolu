@@ -72,11 +72,11 @@ namespace GxTie.Services
         {
             var ordreq = new OrdreRequest
             {
-                Sorga = sorga,
+                Idorg = Convert.ToInt16(sorga),
                 Ugpe = ugpe,
                 Sgpe = sgpe,
                 Saffilia = saffilia,
-                IsProvisional = false
+                IsConsumed = false
             };
             var response = await _apiClient.PostAsJsonAsync(
                 "lgauth/matricule/generate-ordre", ordreq, cancellationToken);

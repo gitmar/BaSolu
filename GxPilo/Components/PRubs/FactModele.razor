@@ -1,0 +1,265 @@
+﻿@page "/factmodele"
+@inherits PrubCrudBase
+@namespace GxPilo.Components.PRubs
+
+@using BlazorBootstrap
+@using GxPilo.Components.Uifrags
+@using GxShared.GxDtos
+@using GxShared.Helpers
+@using GxPilo.Components.PRubs
+@using Microsoft.AspNetCore.Components.Forms
+@using GxOdShared.GxCrudBase
+
+@if (isLoading)
+{
+    <Spinner Color="SpinnerColor.Primary" Size="SpinnerSize.Medium" />
+}
+else
+{
+    <div class="my-container">@ChildContent</div>
+    <h5>Modèles de facture</h5>
+
+    @if (!string.IsNullOrEmpty(Imessage))
+    {
+        <div class="text-danger">@Imessage</div>
+    }
+    <div class="btn-toolbar" role="toolbar">
+        <label class="me-2">Domaine :</label>
+        <InputSelect @bind-Value="IMyDom" @bind-Value:after="OuvreMGrid" disabled="@AnyOpen" class="me-3" style="width:auto">
+            <option value="0">?domaine</option>
+            <option value="1">personne</option>
+            <option value="2">matiere</option>
+        </InputSelect>
+    </div>
+    <EditForm Context="invform" Model="@curOrga">
+        @* ========================= MODELES ========================= *@
+        <p>nb. pln items : @PlanItems.Count</p>
+        <Grid TItem="PlngenDto" Data="@PlanItems" @key="@GetRenderKey(EntityLevel.Plan)"
+              AllowRowClick="true" OnRowClick="OnPlnRowClick" AllowDetailView="true" Responsive="true"
+              RowClass="@((x) => GetRowCssFor(EntityLevel.Plan, x.Rowguid))">
+            <GridColumns>
+                <GridColumn TItem="PlngenDto" HeaderText="Designation">
+                    <ChildContent Context="item">
+                        @if (IsRowPending(EntityLevel.Plan, item.Rowguid))
+                        {
+                            <InputText @bind-Value="draftPln.Liba" />
+                        }
+                        else
+                        {
+                            @item.Liba
+                        }
+                    </ChildContent>
+                </GridColumn>
+                <GridColumn TItem="PlngenDto" HeaderText="Abrege">
+                    <ChildContent Context="item">
+                        @if (IsRowPending(EntityLevel.Plan, item.Rowguid))
+                        {
+                            <InputText @bind-Value="draftPln.Abg" />
+                        }
+                        else
+                        {
+                            @item.Abg
+                        }
+                    </ChildContent>
+                </GridColumn>
+                <GridColumn TItem="PlngenDto" HeaderText="Actions" Filterable="false" Class="actions-col">
+                    <HeaderContent>
+                        <button type="button" class="btn btn-primary btn-sm"
+                                disabled="@IsLevelBusy(EntityLevel.Plan)" @onclick="StartPlnNew">
+                            ➕ Modèle
+                        </button>
+                    </HeaderContent>
+                    <ChildContent Context="item">
+                        <RowButtons State="@GetRowState(EntityLevel.Plan, item.Rowguid)"
+                                    Busy="@IsLevelBusy(EntityLevel.Plan)"
+                                    OnEdit="() => StartPlnEdit(item)"
+                                    OnDelete="() => StartRowDelete(EntityLevel.Plan, item.Rowguid)"
+                                    OnConfirm="() => ConfirmRowAsync(EntityLevel.Plan)"
+                                    OnCancel="() => CancelRowAsync(EntityLevel.Plan, item)"
+                                    OnConfirmDelete="() => ConfirmRowDelete(EntityLevel.Plan, item)"
+                                    OnCancelDelete="() => CancelDelete(EntityLevel.Plan, item)" />
+                    </ChildContent>
+                </GridColumn>
+            </GridColumns>
+
+            <GridDetailView TItem="PlngenDto" Context="pln">
+                @* ========================= LIGNES ========================= *@
+                <Grid TItem="RubvarDto" Data="pln.Rubvars.OrderBy(r => r.Iele).ToList()" @key="@GetRenderKey(EntityLevel.Rub)"
+                      AllowRowClick="true" OnRowClick="OnRubRowClick" AllowDetailView="true" Responsive="true"
+                      RowClass="@((x) => GetRowCssFor(EntityLevel.Rub, x.Rowguid))">
+                    <GridColumns>
+                        <GridColumn TItem="RubvarDto" HeaderText="">
+                            <HeaderContent>Code <span class="text-danger">@Jmessage</span></HeaderContent>
+                            <ChildContent Context="item">
+                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                {
+                                    <InputText @bind-Value="draftRub.Scdrub" maxlength="@_lgcdu" style="width:90px" />
+                                }
+                                else
+                                {
+                                    @item.Scdrub
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                        <GridColumn TItem="RubvarDto" HeaderText="Designation">
+                            <ChildContent Context="item">
+                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                {
+                                    <InputText @bind-Value="draftRub.Liba" />
+                                }
+                                else
+                                {
+                                    @item.Liba
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                        <GridColumn TItem="RubvarDto" HeaderText="Qté">
+                            <ChildContent Context="item">
+                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                {
+                                    <InputText @bind-Value="draftRub.Aval" style="width:70px" />
+                                }
+                                else
+                                {
+                                    @item.Aval
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                        <GridColumn TItem="RubvarDto" HeaderText="Prix">
+                            <ChildContent Context="item">
+                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                {
+                                    <InputNumber @bind-Value="draftRub.Ecmount" style="width:100px" />
+                                }
+                                else
+                                {
+                                    @item.Ecmount?.ToString("N2")
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                        <GridColumn TItem="RubvarDto" HeaderText="TVA %">
+                            <ChildContent Context="item">
+                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                {
+                                    <InputNumber @bind-Value="draftRub.Da1" style="width:60px" />
+                                }
+                                else
+                                {
+                                    @item.Da1
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                        <GridColumn TItem="RubvarDto" HeaderText="Obligatoire">
+                            <ChildContent Context="item">
+                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                {
+                                    <input type="checkbox" checked="@(draftRub.Siv == true)"
+                                           @onchange="e => draftRub.Siv = e.Value is true" />
+                                }
+                                else
+                                {
+                                    <input type="checkbox" checked="@(item.Siv == true)" disabled />
+                                }
+                            </ChildContent>
+                        </GridColumn>
+                        <GridColumn TItem="RubvarDto" HeaderText="Actions" Filterable="false" Class="actions-col">
+                            <HeaderContent>
+                                <button type="button" class="btn btn-primary btn-sm"
+                                        disabled="@IsLevelBusy(EntityLevel.Rub)" @onclick="() => StartRubNew(pln)">
+                                    ➕ Ligne
+                                </button>
+                            </HeaderContent>
+                            <ChildContent Context="item">
+                                <RowButtons State="@GetRowState(EntityLevel.Rub, item.Rowguid)"
+                                            Busy="@IsLevelBusy(EntityLevel.Rub)"
+                                            CanDelete="@(item.Eaut != 9)"
+                                            OnEdit="() => On(item, () => StartRubEdit(item))"
+                                            OnDelete="() => On(item, () => StartRowDelete(EntityLevel.Rub, item.Rowguid))"
+                                            OnConfirm="() => ConfirmRowAsync(EntityLevel.Rub)"
+                                            OnCancel="() => On(item, () => CancelRowAsync(EntityLevel.Rub, item))"
+                                            OnConfirmDelete="() => On(item, () => ConfirmRowDelete(EntityLevel.Rub, item))"
+                                            OnCancelDelete="() => On(item, () => CancelDelete(EntityLevel.Rub, item))" />
+                            </ChildContent>
+                        </GridColumn>
+                    </GridColumns>
+
+                    <GridDetailView TItem="RubvarDto" Context="rub">
+                        @* ======================= SOUS-LIGNES ======================= *@
+                        <Grid TItem="RubfmtDto" Data="rub.Rubfmts.OrderBy(f => f.Iele).ToList()" @key="@GetRenderKey(EntityLevel.Fmt)"
+                              Responsive="true" RowClass="@((x) => GetRowCssFor(EntityLevel.Fmt, x.Rowguid))">
+                            <GridColumns>
+                                <GridColumn TItem="RubfmtDto" HeaderText="Détail">
+                                    <ChildContent Context="rf">
+                                        @if (IsRowPending(EntityLevel.Fmt, rf.Rowguid))
+                                        {
+                                            <InputText @bind-Value="draftFmt.Liba" />
+                                        }
+                                        else
+                                        {
+                                            @rf.Liba
+                                        }
+                                    </ChildContent>
+                                </GridColumn>
+                                <GridColumn TItem="RubfmtDto" HeaderText="Qté">
+                                    <ChildContent Context="rf">
+                                        @if (IsRowPending(EntityLevel.Fmt, rf.Rowguid))
+                                        {
+                                            <InputText @bind-Value="draftFmt.Aval" style="width:70px" />
+                                        }
+                                        else
+                                        {
+                                            @rf.Aval
+                                        }
+                                    </ChildContent>
+                                </GridColumn>
+                                <GridColumn TItem="RubfmtDto" HeaderText="Prix">
+                                    <ChildContent Context="rf">
+                                        @if (IsRowPending(EntityLevel.Fmt, rf.Rowguid))
+                                        {
+                                            <InputNumber @bind-Value="draftFmt.Emont" style="width:100px" />
+                                        }
+                                        else
+                                        {
+                                            @rf.Emont?.ToString("N2")
+                                        }
+                                    </ChildContent>
+                                </GridColumn>
+                                <GridColumn TItem="RubfmtDto" HeaderText="Actions" Class="actions-col">
+                                    <HeaderContent>
+                                        <button type="button" class="btn btn-primary btn-sm"
+                                                disabled="@IsLevelBusy(EntityLevel.Fmt)" @onclick="() => StartFmtNew(rub)">
+                                            ➕ Détail
+                                        </button>
+                                    </HeaderContent>
+                                    <ChildContent Context="rf">
+                                        <RowButtons State="@GetRowState(EntityLevel.Fmt, rf.Rowguid)"
+                                                    Busy="@IsLevelBusy(EntityLevel.Fmt)"
+                                                    OnEdit="() => On(rf, () => StartFmtEdit(rf))"
+                                                    OnDelete="() => On(rf, () => StartRowDelete(EntityLevel.Fmt, rf.Rowguid))"
+                                                    OnConfirm="() => ConfirmRowAsync(EntityLevel.Fmt)"
+                                                    OnCancel="() => On(rf, () => CancelRowAsync(EntityLevel.Fmt, rf))"
+                                                    OnConfirmDelete="() => On(rf, () => ConfirmRowDelete(EntityLevel.Fmt, rf))"
+                                                    OnCancelDelete="() => On(rf, () => CancelDelete(EntityLevel.Fmt, rf))" />
+                                    </ChildContent>
+                                </GridColumn>
+                            </GridColumns>
+                        </Grid>
+                    </GridDetailView>
+                </Grid>
+            </GridDetailView>
+        </Grid>
+    </EditForm>
+}
+
+<style>
+    .row-active-edit {
+        background-color: #fff3cd !important;
+        border-left: 5px solid #ffc107 !important;
+    }
+
+    .actions-col {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+</style>

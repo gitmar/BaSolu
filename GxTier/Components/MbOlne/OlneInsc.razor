@@ -2,12 +2,9 @@
 @layout PublicLayout
 
 @attribute [AllowAnonymous]
-@inherits EnrolCrudBase
-
-@inject IODataClient _MyODaClient
+@inherits EnrolCrudBase<TiewelDto, TiwaflDto>
 
 @using Microsoft.AspNetCore.Authorization
-@using System.Linq.Expressions
 @using GxShared.GxDtos
 @using GxShared.InDtos
 @using GxShared.Others
@@ -28,12 +25,10 @@
 @using Simple.OData.Client
 @using GxTie.Components.PDocs
 
-@inject IHttpClientFactory _httpClientFactory
+@inject IODataClient _MyODaClient
 @inject IODataClient _InODaClient
-@inject IClientMatriculeOrdreService _mordService
+@inject IHttpClientFactory _httpClientFactory
 @inject LinkSerialiser _linkSerialiser
-@inject IPendingChangesGuard _guard
-@inject RendGxAgres _rendGxAgres
 @inject PublicColumnPreferencesClient _prefReader
 
 <PageTitle>Online.Candidature</PageTitle>
@@ -46,8 +41,8 @@
 @if (_submitted)
 {
     <div class="alert alert-success py-1">
-        Merci de votre inscription !<br>
-        Votre formulaire a été soumis avec succès.<br>
+        Merci de votre inscription !<br />
+        Votre formulaire a été soumis avec succès.<br />
         Vous serez bientôt informé de la suite donnée à votre inscription.
     </div>
 }
@@ -66,7 +61,7 @@ else
 {
     <p>@olnOrga?.Sigle - @olnOrga?.Raison</p>
     <div class="d-flex align-items-center gap-2 mb-2">
-        <label>statut :</label>
+        <label>statut** :</label>
         <span class="fw-bold">
             @(tbStatus.TbItems?.FirstOrDefault(s => s.Tref == InStat)?.Liba ?? "?statut")
         </span>
@@ -74,124 +69,140 @@ else
     @if (SiDiv == 1)
     {
         <div class="d-flex align-items-center gap-2 mb-2">
-            <label>Service :</label>
-            <InputSelect class="fw-bold" @bind-Value="IMyDiv">
-                <option class="jchx" value="0">?choisir</option>
-                @foreach (var tob in LsDivs)
-                {
-                    <option value="@tob.Ihie">@tob.Liba</option>
-                }
-            </InputSelect>
+            @if (SiLvl == 1)
+            {
+                <label>Option** :</label>
+                <InputSelect class="fw-bold" @bind-Value="IMyLvl">
+                    <option class="jchx" value="0">?choisir</option>
+                    @foreach (var tob in LsSups)
+                    {
+                        <option value="@tob.Ihie">@tob.Liba</option>
+                    }
+                </InputSelect>
+                <label>Affectation** :</label>
+                <InputSelect class="fw-bold" @bind-Value="IMyDiv">
+                    <option class="jchx" value="0">?choisir</option>
+                    @foreach (var tob in LsDivs.Where(ud => ud.Ydpd == IMyLvl).ToList())
+                    {
+                        <option value="@tob.Ihie">@tob.Liba</option>
+                    }
+                </InputSelect>
+            }
+            else
+            {
+                <label>Affectation** :</label>
+                <InputSelect class="fw-bold" @bind-Value="IMyDiv">
+                    <option class="jchx" value="0">?choisir</option>
+                    @foreach (var tob in LsDivs.Where(ud => ud.Ydpd == InHie).ToList())
+                    {
+                        <option value="@tob.Ihie">@tob.Liba</option>
+                    }
+                </InputSelect>
+            }
         </div>
     }
     <div class="alert alert-warning save-bar d-flex justify-content-between align-items-center py-1 px-2">
         <div class="d-flex gap-2 align-items-center">
-            <Button Class="w-auto flex-grow-0 flex-shrink-0"
-                    Color="ButtonColor.Info"
-                    Disabled="@(!_guard.HasPendingChanges())"
-                    @onclick="SaveAllChanges">
-                Save All (@_guard.GetPendingChangesCount() changes)
+            <Button Class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Info"
+                    Disabled="@(_saving || _submitted || !CanSaveAll)"
+                    @onclick="SubmitAsync">
+                Save All (@Guard.GetPendingChangesCount() changes)
             </Button>
-
-            <Button Class="w-auto flex-grow-0 flex-shrink-0"
-                    Color="ButtonColor.Secondary"
-                    Disabled="@(!_guard.HasPendingChanges())"
-                    @onclick="CancelAllChanges">
+            <Button Class="w-auto flex-grow-0 flex-shrink-0" Color="ButtonColor.Secondary"
+                    Disabled="@(_saving || _submitted || !HasStaged)"
+                    @onclick="RestartAsync">
                 Cancel All
             </Button>
         </div>
     </div>
-    @if (InStat != 0)
+    @if (!_submitted && People.Count > 0 && MissingRequiredDocs() is { Count: > 0 } miss)
     {
-        @* <div class="container mx-0"> *@
-            <Tabs @ref="olnetabs">
-                <Tab Title="Candidat" Name="Tiw1Tab">
-                    <Content>
-                        @* <EditForm Context="invform" Model="curTiw">
-                            <DataAnnotationsValidator />
-                            <ValidationSummary /> *@
-
-                            <!-- Generated matricule -->
-                            <div class="matricule-row">
-                                <span class="fw-bold text-nowrap">PV-@Sorga-@Sgpe-</span>
-                                <input class="form-control matricule-input" value="@OrdreOnly" readonly />
-                                <span class="fw-bold text-nowrap">@Saffilia</span>
-                            </div>
-                            <div disabled="@(_saving || _submitted)">
-                                <PTiwGdHelper @key="@($"{Ugpe}-{InStat}")"
-                                              Idorg="@olnOrga.Idorg"
-                                              Entity="@curTiw"
-                                              Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
-                                              PrefReader="@_prefReader" EnsTbls="@EnsTbls" EnsAtrs="@EnsAtrs" EnsVars="@EnsVars"
-                                              LsEtas="@LsEtas" DocStyps="@DocStyps"
-                                              Ugpe="@Ugpe" 
-                                              CurStat="@InStat" 
-                                              Efrm="@Ctx.Efrm"
-                                              WflItems="@WflShown(IMyGAfl).ToList()"
-                                              IsEditing="@IsTiwEditing(curTiw)" ChildBusy="@ChildBusy"
-                                              ConfState="@ConfState"
-                                              PersonMode="@ModeOf(EntityLevel.Tiw, curTiw.Rowguid)"
-                                              PersonLocked="@LockedFor(EntityLevel.Tiw, curTiw.Rowguid)"
-                                              OnConfirm="@ConfirmPerson"
-                                              OnCancel="@CancelPerson"
-                                              OnEditPerson="@StartEditTiw"
-                                              OnDeletePerson="@(p => StartRowDelete(EntityLevel.Tiw, p.Rowguid))"
-                                              IsEditingFn="@IsWflEditing"
-                                              GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
-                                              OnStartEditWfl="@StartEditWfl"
-                                              OnConfirmWfl="@ConfirmWfl"
-                                              OnCancelWfl="@CancelWfl"
-                                              IsDeletingFn="@(w => GetRowState(EntityLevel.Wfl, w.Rowguid) == RowState.DeletePending)"
-                                              OnDeleteWfl="@(w => StartRowDelete(EntityLevel.Wfl, w.Rowguid))"
-                                              OnConfirmDeleteWfl="@(w => ConfirmDelete(EntityLevel.Wfl, w, true))"
-                                              OnCancelDeleteWfl="@(w => CancelDelete(EntityLevel.Wfl, w))"
-                                              AfilOptions="@AfilOptions"
-                                              @bind-SelectedAfil="IMyGAfl"
-                                              OnAddChild="@AddChild"
-                                              CanAddChild="@CanAddAffiliate(IMyGAfl)"
-                                              CanSelectGroup="@PersonConfirmed"
-                                              AddCountLabel="@(IMyGAfl > 0 ? $"({AffiliateCount(IMyGAfl)}/{AffiliateLimit(IMyGAfl)})" : "")"
-                                              curWfl="@curWfl" ChldMatri="@ChldMatri"
-                                              Docs="@Docs" />
-                            </div>
-                        @* </EditForm> *@
-                    </Content>
-                </Tab>
-                <Tab Title="Récépissé" Name="Tiw3Tab">
-                    <Content>
-                        <RtW11Fic curOrga="@olnOrga" _InODaClient="@_InODaClient"
-                                  toChild="@toChild" curTiw="@curTiw" />
-                    </Content>
-                </Tab>
-            </Tabs>
-        @* </div> *@
+        <div class="alert alert-warning py-1">
+            <strong>Documents obligatoires manquants :</strong>
+            <ul class="mb-0">
+                @foreach (var m in miss) 
+                {
+                    <li>@m</li>
+                }
+            </ul>
+        </div>
     }
-
-    @* Test *@
-    @* <button type="button" @onclick="() => _testDocs = true">Test docs</button>
-
-    @if (_testDocs && TiwItems.FirstOrDefault() is { } p)
+    @if (InStat != 0 && (SiDiv != 1 || IMyDiv != 0))
     {
-        Console.WriteLine($"OlneInsc build #{++_builds}");
-        <GadocEntryForm OwnerContext="@Docs.CandidatePersonCtx(p)"
-                        CanAdd="true" Docs="@Docs" Title="Test" />
-    } *@
+        <Tabs @ref="olnetabs">
+            <Tab Title="Candidat" Name="Tiw1Tab">
+                <Content>
+                    <div class="matricule-row">
+                        <span class="fw-bold text-nowrap">PV-@Sorga-@Sgpe-</span>
+                        <input class="form-control matricule-input" value="@OrdreOnly" readonly />
+                        <span class="fw-bold text-nowrap">@Saffilia</span>
+                    </div>
+                    <fieldset disabled="@(_saving || _submitted)">
+                        <PTiwGdHelper TPer="TiewelDto" TAff="TiwaflDto"
+                                      @key="@($"{Ugpe}-{InStat}")"
+                                      Idorg="@olnOrga.Idorg" Ugpe="@Ugpe" CurStat="@InStat" Efrm="@Ctx.Efrm"
+                                      Entity="@curTiw"
+                                      Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
+                                      PrefReader="@_prefReader" EnsTbls="@EnsTbls" EnsAtrs="@EnsAtrs"
+                                      IsEditing="@IsPersonEditing(curTiw)"
+                                      ChildBusy="@ChildBusy"
+                                      PersonMode="@ModeOf(EntityLevel.Tiw, curTiw.Rowguid)"
+                                      PersonLocked="@LockedFor(EntityLevel.Tiw, curTiw.Rowguid)"
+                                      OnConfirm="@ConfirmPerson"
+                                      OnCancel="@CancelPerson"
+                                      OnEditPerson="@StartEditTiw"
+                                      OnDeletePerson="@(p => StartRowDelete(EntityLevel.Tiw, p.Rowguid))"
+                                      OnConfirmDeletePerson="@ConfirmPersonDeleteAsync"
+                                      OnCancelDeletePerson="@(p => CancelDelete(EntityLevel.Tiw, p))"
+                                      WflItems="@WflShown(IMyGAfl).ToList()"
+                                      IsEditingFn="@IsAffiliateEditing"
+                                      GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
+                                      IsDeletingFn="@(w => GetRowState(EntityLevel.Wfl, w.Rowguid) == RowState.DeletePending)"
+                                      OnStartEditWfl="@StartEditWfl"
+                                      OnConfirmWfl="@ConfirmWfl"
+                                      OnCancelWfl="@CancelWfl"
+                                      OnDeleteWfl="@(w => StartRowDelete(EntityLevel.Wfl, w.Rowguid))"
+                                      OnConfirmDeleteWfl="@ConfirmRowDelete"
+                                      OnCancelDeleteWfl="@CancelRowDelete"
+                                      AfilOptions="@AfilOptions"
+                                      @bind-SelectedAfil="IMyGAfl"
+                                      OnAddChild="@AddChild"
+                                      CanAddChild="@CanAddAffiliate(IMyGAfl)"
+                                      CanSelectGroup="@PersonConfirmed"
+                                      AddCountLabel="@(IMyGAfl > 0 ? $"({AffiliateCount(IMyGAfl)}/{AffiliateLimit(IMyGAfl)})" : "")"
+                                      ChldMatri="@ChldMatri"
+                                      Docs="@Docs"
+                                      PersonDocCtxFn="@PersonDocCtx"
+                                      CanAddPersonDocFn="@(_ => DocCanAdd(null))"
+                                      DocReadyFn="@DocReady"
+                                      DocOwnerFor="@AffiliateDocCtx"
+                                      CanAddDocFor="@DocCanAdd" />
+                    </fieldset>
+                </Content>
+            </Tab>
+            <Tab Title="Récépissé" Name="Tiw3Tab">
+                <Content>
+                    <RtW11Fic curOrga="@olnOrga" _InODaClient="@_InODaClient"
+                              toChild="@toChild" curTiw="@curTiw" />
+                </Content>
+            </Tab>
+        </Tabs>
+    }
 }
-
-@* keep your existing <style> block unchanged *@
 
 <style>
     .my-container {
         height: 100%;
         margin: 0;
         background-color: yellow;
-        overflow:hidden;
+        overflow: hidden;
     }
 
-.gx-main {
-    height: 100vh;
-    overflow: hidden;
-}
+    .gx-main {
+        height: 100vh;
+        overflow: hidden;
+    }
+
     .small-btn {
         font-size: 0.75rem;
         line-height: 1.2;
@@ -221,45 +232,34 @@ else
     [Parameter, SupplyParameterFromQuery(Name = "cdlink")]
     public string? cdLink { get; set; }
 
-    private const int FormEfrm = 3; //online
+    private const int FormEfrm = 3; // online
 
     private bool isLoading = true;
-    private bool _denied;
+    private bool _denied, _linkProcessed, _saving, _submitted;
     private string? _loadedLink;
-    private bool _linkProcessed;
 
     private HttpClient _dftClient = default!;
     private InviteLinkData? _InviteData;
 
-    private int InIdorg, InStat, InPln, InHie, SiDiv, SiAdr, IMyDiv, IMyGAfl;
+    private int InIdorg, InStat, InPln, InHie, SiDiv, SiLvl, SiAdr, IMyDiv, IMyLvl, IMyGAfl;
     public int Ugpe;
     private string Sorga = "", Sgpe = "", Saffilia = "T";
 
     private GxorgaDto olnOrga = new();
-    private Olnebag _olneBag = new();
     private List<Gtabl> EnsTbls = new();
     private List<Gpatr> EnsAtrs = new();
     private List<Gpvar> EnsVars = new();
     private List<Gpvar> ChldAfls = new();
-    private List<Gpfixe> LsFixes = new();
     private List<Gpfixe> LsEtas = new();
     private List<Gpdivh> LsDivs = new();
-
-    protected override List<GsgfixDto> DocGroupsAndRules => DocStyps;
-    protected override List<Gpfixe> DocStatuses => LsEtas;
-
-    public List<GsgfixDto> DocStyps { get; set; } = new();
-
+    private List<Gpdivh> LsSups = new();
     private Gtabl tbStatus = new() { TbItems = [] };
     private Tabs? olnetabs;
     private ChildVars toChild = new();
-    //private bool isModalVisible;
-    // test
-    private int _builds = 0;
-    //private bool _testDocs;
-    // OlneInsc
-    private bool _saving;
-    private bool _submitted;
+
+    public List<GsgfixDto> DocStyps { get; set; } = new();
+    protected override List<GsgfixDto> DocGroupsAndRules => DocStyps;
+    protected override List<Gpfixe> DocStatuses => LsEtas;
 
     protected override bool CanAddPerson => !_submitted && !RowOpen && TiwItems.Count == 0;
 
@@ -288,12 +288,10 @@ else
 
     protected override void InitDocs()
     {
-        if (olnOrga is null) return;
-        DocStyps = olnOrga.Gsgfixes.Where(f => f.Gvars == 3 || f.Gvars == 8).ToList();
-        Docs.Init(olnOrga.Idorg, DocStyps, LsEtas);
-        Docs.ReadyFn = _ => true;
-        Docs.CanAddFn = _ => true;
+        DocStyps = olnOrga?.Gsgfixes?.Where(f => f.Gvars == 3 || f.Gvars == 8).ToList() ?? new();
+        base.InitDocs();
     }
+
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
@@ -313,7 +311,8 @@ else
             InIdorg = _InviteData.Idorg;
             Sorga = InIdorg.ToString();
             InStat = _InviteData.Istat;
-            SiDiv = _InviteData.SiDiv;
+            SiDiv = _InviteData.SiDiv; //si affectation
+            SiLvl = _InviteData.SiLvl; //0sans niv.1avec niv.
             InPln = _InviteData.Ipln;
             InHie = _InviteData.Ihie;
             SiAdr = _InviteData.SiAdr;
@@ -322,7 +321,6 @@ else
             TiwItems.Clear();
             WflItems.Clear();
             _submitted = false;
-            //await Guard.CancelChanges();
 
             if (!await RendsOlneBags(InIdorg, Ugpe))
             {
@@ -344,6 +342,7 @@ else
             isLoading = false;
         }
     }
+
     private InviteLinkData? DecodeInvite(string? link)
     {
         if (string.IsNullOrEmpty(link)) return null;
@@ -364,13 +363,18 @@ else
         var bag = await _dftClient.GetFromJsonAsync<Olnebag>($"lgauth/olnebag/{idorg}/{ugpe}");
         if (bag is null) return false;
 
-        _olneBag = bag;
         EnsTbls = bag.Ntabls;
         EnsAtrs = bag.Natrs;
         EnsVars = bag.Nvars;
-        LsFixes = bag.Ufixes;
-        LsDivs = bag.Udivs.Where(ud => ud.Ydpd == InHie && ud.Ipln == InPln).ToList();
-        LsEtas = LsFixes.Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
+        //traitement affectation
+        LsDivs = bag.Udivs.Where(ud => ud.Ipln == InPln).ToList();
+        if (SiLvl == 1)
+        {
+            var icurDiv = LsDivs.FirstOrDefault(ud => ud.Ihie == InHie);
+            LsSups = bag.Udivs.Where(ud => ud.Ydpd == icurDiv?.Ydpd).ToList();
+            //LsDivs = bag.Udivs.Where(ud => ud.Ydpd == InHie && ud.Ipln == InPln).ToList();
+        }
+        LsEtas = bag.Ufixes.Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
         ChldAfls = EnsVars.Where(v => v.Gvars == 5 && v.Itb == 6 && v.Ityp == 1 && v.Elea != 0).ToList();
 
         olnOrga = await _MyODaClient
@@ -378,7 +382,6 @@ else
             .Expand("Gsgfixes($filter=Gvars in (3,5,8,9,21))")
             .Key(idorg)
             .FindEntryAsync();
-        //DocStyps = olnOrga.Gsgfixes.Where(g => (g.Gvars == 3 || g.Gvars == 8)).ToList();
         return true;
     }
 
@@ -386,8 +389,10 @@ else
     protected override void BeforePersonConfirm(TiewelDto p)
     {
         if (SiDiv == 1) p.Ihie = IMyDiv;
+        p.Istep = -3; // cree en ligne
     }
-    public async Task StartTiwNew()
+
+    private async Task StartTiwNew()
     {
         try
         {
@@ -397,16 +402,14 @@ else
                 Idorg = InIdorg,
                 Utyp = Ugpe,
                 Zmatri = await GenerateMatriculeAsync(Saffilia),
-                Istat = InStat, //statut
-                Ihie = IMyDiv, //affectation
+                Istat = InStat,  // statut
+                Ihie = IMyDiv,   // affectation
                 Idiv = IMyDiv,
                 Ipst = 0,
                 Nom = "",
                 Pnom = "",
                 Datc = DateTime.Now,
                 Eta = 1
-                //Tiejatrs = new(),
-                //Tiwafls = new()
             };
             await BeginPersonAddAsync(newTiw);
         }
@@ -417,39 +420,32 @@ else
     }
 
     // ---- Save / cancel ----
-    private async Task SaveAllChanges()
+    private async Task SubmitAsync()
     {
-        if (_saving || _submitted) return;       // prevents a double submit
+        if (_saving || _submitted) return;
         _saving = true;
         try
         {
-            _submitted = await SaveAllAsync();
+            _submitted = await SaveAllAsync();        // validation + required docs happen inside
+            if (!_submitted) Imessage = "Enregistrement refusé : voir les messages.";
         }
-        catch (Exception ex)
-        {
-            Imessage = $"Enregistrement échoué : {ex.Message}";
-        }
-        finally
-        {
-            _saving = false;
-        }
+        finally { _saving = false; }
     }
-    private Task CancelAllChanges() => CancelAllAsync();
 
-    protected async Task ConfirmPersonDeleteAsync(TiewelDto p)
+    // Cancel everything, then give the visitor a fresh form
+    private async Task RestartAsync()
     {
-        foreach (var w in WflItems.Where(w => w.Prowguid == p.Rowguid).ToList())
-            await ConfirmRowDelete(w);                       // handles Id == 0
-
-        if (p.Id == 0)
-        {
-            await Guard.CancelTrackAsync(p.Rowguid, PendingOpType.Insert);
-            RemoveByRowguid(EntityLevel.Tiw, p.Rowguid);
-            ResetRowState(EntityLevel.Tiw, p.Rowguid);
-        }
-        else await ConfirmDelete(EntityLevel.Tiw, p, true);
-
-        if (curTiw.Rowguid == p.Rowguid)
-            curTiw = TiwItems.FirstOrDefault() ?? new();
+        await CancelAllAsync();
+        TiwItems.Clear();
+        WflItems.Clear();
+        _rowStates.Clear();
+        _editStates.Clear();
+        _rowOpInfoByRow.Clear();
+        _rowPendingOpTypeByRow.Clear();
+        curTiw = new();
+        curWfl = new();
+        ChldMatri = "";
+        await StartTiwNew();
     }
+    
 }

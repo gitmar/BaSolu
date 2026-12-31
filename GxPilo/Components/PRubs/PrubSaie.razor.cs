@@ -1,114 +1,47 @@
-﻿using GxShared.GxDtos;
-using GxShared.Helpers;
+﻿using GxOdShared.GxCrudBase;
 using GxOdShared.GxGuards;
 
 using GxPilo.Components.Uifrags;
 
-namespace GxPilo.Components.PRubs
+using GxShared.GxDtos;
+using GxShared.Helpers;
+using System.Text.RegularExpressions;
+
+using BlazorBootstrap;
+
+using GxShared.Others;
+using GxShared.Sess;
+
+namespace GxPilo.Components.PRubs;
+
+public partial class PrubSaie : PrubCrudBase
 {
-    public partial class PrubSaie : CompUICrudBase
+    public PrubSaie(IPendingChangesGuard guard) : base(guard) { }
+
+    protected override int IMyGpln => 5;
+
+    private List<Gpfixe> LsDoms = new();
+    private List<RubvarDto> ensRubs = new();
+    private PrubGpe? myrgpe;
+    private int gIdorg;
+    private Modal rForuModal = default!, gVariaModal = default!;
+
+    protected override void OnParentData() =>
+        LsDoms = LsFixes.Where(f => f.Gvars == 36 && f.Itb == 2 && f.Gp1 == 1 && f.Gp2 == 1 && f.Elea != 0).ToList();
+
+    protected override void InitRub(RubvarDto rub)
     {
-        public PrubSaie(IPendingChangesGuard guard) : base(guard)
-        {
-        }
+        rub.Vgpe = 1;           // activités
+        rub.Dgpe = IMyDom;
+    }
 
-        protected override void SubscribeToGuard()
-        {
-        }
-        protected override string GetEntitySetName(EntityLevel level)
-        {
-            return base.GetEntitySetName(level);
-        }
-        protected override void OnEntitySaved(EntityLevel level, object entity)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    {
-                        var src = (PlngenDto)entity;
-                        var target = MyDaPlans.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitPlnDraft(target, src);
-                        break;
-                    }
-                case EntityLevel.Rub:
-                    {
-                        var src = (RubvarDto)entity;
-                        var target = MyDaRubs.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitRubDraft(target, src);
-                        break;
-                    }
-                case EntityLevel.Fmt:
-                    {
-                        var src = (RubfmtDto)entity;
-                        var target = MyDaFmts.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitFmtDraft(target, src);
-                        break;
-                    }
-            }
-        }
-        protected override void ClearAddRow(EntityLevel level, Guid rowguid)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    draftPln = null;
-                    //PlnRenderKey = Guid.Empty;
-                    break;
+    private Task ShowRubFormula(RubvarDto rub) { curRubr = rub; return rForuModal.ShowAsync(); }
 
-                case EntityLevel.Rub:
-                    draftRub = null;
-                    //RubRenderKey = Guid.Empty;
-                    break;
-
-                case EntityLevel.Fmt:
-                    draftFmt = null;
-                    //FmtRenderKey = Guid.Empty;
-                    break;
-            }
-
-            //await InvokeAsync(StateHasChanged);
-        }
-        protected override void ClearEditRow(EntityLevel level, Guid rowguid)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    var idxp = PlanItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxp >= 0)
-                        PlanItems[idxp] = DeepClone(_edPlnOriginals[rowguid]);
-                    draftPln = null;
-                    //PlnRenderKey = Guid.Empty;
-                    //Console.WriteLine($"Cancel row {rowguid}: draftPln={(draftPln == null ? "null" : "set")}, PlnRenderKey={PlnRenderKey}");
-
-                    break;
-                case EntityLevel.Rub:
-                    var idxr = RubItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxr >= 0)
-                        RubItems[idxr] = DeepClone(_edRubOriginals[rowguid]);
-                    draftRub = null;
-                    //RubRenderKey = Guid.Empty;
-                    break;
-                case EntityLevel.Fmt:
-                    var idxf = FmtItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxf >= 0)
-                        FmtItems[idxf] = DeepClone(_edFmtOriginals[rowguid]);
-                    draftFmt = null;
-                    //FmtRenderKey = Guid.Empty;
-                    break;
-            }
-        }
-        private void curPlanVue(int xvue)
-        {
-
-        }
-        private void curPlanFor(int xvue)
-        {
-
-        }
-        private void curPlanTier(int xtie)
-        {
-            if (IMyDom != 0 && IMyVue != 0)
-                InvokeAsync(StateHasChanged);
-        }
+    private Task StartGpeSetup(PlngenDto plan)
+    {
+        curPlan = plan;
+        gIdorg = plan.Idorg;
+        ensRubs = plan.Rubvars;
+        return gVariaModal.ShowAsync();
     }
 }

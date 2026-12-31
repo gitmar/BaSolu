@@ -54,7 +54,7 @@ namespace GxTie.Services.Calculation
             {
                 don.Itie = ctx.Itie;
                 don.Ipln = ctx.Ipln ?? 0;
-                don.Csess = ctx.Csess;
+                don.Isess = ctx.Isess;
                 don.Iord = ctx.Iord;
                 don.Iraw = MyConverters.Trunc1000(don.Iraw).ToString();
             }
@@ -68,14 +68,14 @@ namespace GxTie.Services.Calculation
 
             foreach (var det in session.Resdets)
             {
-                det.Csess = ctx.Csess;
+                det.Isess = ctx.Isess;
                 det.Iord = ctx.Iord;
                 det.Iraw = MyConverters.Trunc1000(det.Iraw).ToString();
             }
 
             foreach (var bdet in session.Resbdets)
             {
-                bdet.Csess = ctx.Csess;
+                bdet.Isess = ctx.Isess;
                 bdet.Iord = ctx.Iord;
                 bdet.Iraw = MyConverters.Trunc1000(bdet.Iraw).ToString();
             }

@@ -1,115 +1,46 @@
-﻿using GxShared.GxDtos;
-using GxShared.Helpers;
+﻿using BlazorBootstrap;
+
 using GxOdShared.GxGuards;
 
 using GxPilo.Components.Uifrags;
 
-namespace GxPilo.Components.PVents
+using GxShared.GxDtos;
+using GxShared.Sess;
+
+namespace GxPilo.Components.PVents;
+
+public partial class PrubVent : PrubCrudBase
 {
-    public partial class PrubVent : CompUICrudBase
+    public PrubVent(IPendingChangesGuard guard) : base(guard)
     {
-        public PrubVent(IPendingChangesGuard guard) : base(guard)
-        {
-        }
-
-        protected override void SubscribeToGuard()
-        {
-        }
-
-        protected override string GetEntitySetName(EntityLevel level)
-        {
-            return base.GetEntitySetName(level);
-        }
-        protected override void OnEntitySaved(EntityLevel level, object entity)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    {
-                        var src = (PlngenDto)entity;
-                        var target = MyDaPlans.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitPlnDraft(target, src);
-                        break;
-                    }
-                case EntityLevel.Rub:
-                    {
-                        var src = (RubvarDto)entity;
-                        var target = MyDaRubs.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitRubDraft(target, src);
-                        break;
-                    }
-                case EntityLevel.Fmt:
-                    {
-                        var src = (RubfmtDto)entity;
-                        var target = MyDaFmts.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitFmtDraft(target, src);
-                        break;
-                    }
-            }
-        }
-        protected override void ClearAddRow(EntityLevel level, Guid rowguid)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    draftPln = null;
-                    PlnRenderKey = Guid.Empty;
-                    break;
-
-                case EntityLevel.Rub:
-                    draftRub = null;
-                    RubRenderKey = Guid.Empty;
-                    break;
-
-                case EntityLevel.Fmt:
-                    draftFmt = null;
-                    FmtRenderKey = Guid.Empty;
-                    break;
-            }
-
-            //await InvokeAsync(StateHasChanged);
-        }
-        protected override void ClearEditRow(EntityLevel level, Guid rowguid)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    var idxp = PlanItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxp >= 0)
-                        PlanItems[idxp] = DeepClone(_edPlnOriginals[rowguid]);
-                    draftPln = null;
-                    PlnRenderKey = Guid.Empty;
-                    Console.WriteLine($"Cancel row {rowguid}: draftPln={(draftPln == null ? "null" : "set")}, PlnRenderKey={PlnRenderKey}");
-
-                    break;
-                case EntityLevel.Rub:
-                    var idxr = RubItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxr >= 0)
-                        RubItems[idxr] = DeepClone(_edRubOriginals[rowguid]);
-                    draftRub = null;
-                    RubRenderKey = Guid.Empty;
-                    break;
-                case EntityLevel.Fmt:
-                    var idxf = FmtItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxf >= 0)
-                        FmtItems[idxf] = DeepClone(_edFmtOriginals[rowguid]);
-                    draftFmt = null;
-                    FmtRenderKey = Guid.Empty;
-                    break;
-            }
-        }
-        private void curPlanVue(int xvue)
-        {
-
-        }
-        private void curPlanFor(int xvue)
-        {
-
-        }
-        //private void curPlanTier(int xtie)
-        //{
-        //    if (IMyDom != 0 && IMyAtr != 0 && IMyVue != 0)
-        //        InvokeAsync(StateHasChanged);
-        //}
+        IMyDom = 6;   // cumuls
     }
+
+    protected override int IMyGpln => 5;
+    protected override int VueGp1 => 6;
+
+    private List<Gpfixe> LsDoms = new(), LsAtrs = new();
+    private int IMyAtr;
+    private Modal pForuModal = default!, rForuModal = default!;
+
+    protected override void OnParentData()
+    {
+        LsDoms = LsFixes.Where(f => f.Gvars == 36 && f.Itb == 2 && f.Gp1 == 3 && f.Elea != 0).ToList();
+        LsAtrs = LsFixes.Where(f => f.Gvars == 36 && f.Itb == 4 && f.Gp1 == 3 && f.Elea != 0).ToList();
+    }
+
+    protected override void InitRub(RubvarDto rub) => rub.Vgpe = IMyDom;
+
+    protected override void RebuildPlans() =>
+        PlanItems = orgPlns.Where(p => p.Ptyp == IMyGpln && p.Todom == IMyDom
+                                    && p.Toatr == 0).ToList();
+
+    private IEnumerable<PlngenDto> CtPlans => PlansOfType(5).Where(p => p.Id > 0);
+
+    private IEnumerable<RubvarDto> CtRubs(int? planId) =>
+        orgPlns.FirstOrDefault(p => p.Id > 0 && p.Id == planId)?.Rubvars.Where(r => r.Id > 0)
+        ?? Enumerable.Empty<RubvarDto>();
+
+    private Task ShowPlanFormula(PlngenDto plan) { curPlan = plan; return pForuModal.ShowAsync(); }
+    private Task ShowRubFormula(RubvarDto rub) { curRubr = rub; return rForuModal.ShowAsync(); }
 }

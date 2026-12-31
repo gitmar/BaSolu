@@ -54,14 +54,15 @@ else
                 <!-- Main Content -->
                 @if (this != null)
                 {
-                    @if (_chxMenu != 0 && toChild != null && curOrga != null && orgPlns.Any())
+                    @if (_chxMenu != 0 && toChild != null && curOrga != null)
                     {
+                        <p> et ICI ICI arrive @_chxMenu</p>
                     if (_chxMenu == 1)
                     { //grilles rubriques
+                        <p> menu 1</p>
                         <RubGrils @ref="myrgrd"
                             toMenu="@_chxMenu"
                             @bind-NbChanges="_nbChanges"
-                            _guard="_guard"
                             curOrga="@curOrga"
                             toChild="@toChild"
                             orgPlns="@orgPlns"
@@ -74,10 +75,10 @@ else
                     }
                     else if (_chxMenu == 2)
                     { //schemas rubriques
+                        <p> menu 2</p>
                         <RubPosts @ref="myrpst"
                             toMenu="@_chxMenu"
                             @bind-NbChanges="_nbChanges"
-                            _guard="_guard"
                             curOrga="@curOrga"
                             toChild="@toChild"
                             orgPlns="@orgPlns"
@@ -90,7 +91,7 @@ else
                     }
                     else if (_chxMenu == 3)
                         { //ECHEANCIER
-                            <RubEchs @ref="myrech"
+                            @* <PrubEchs @ref="myrech"
                                 toMenu="@_chxMenu"
                                 @bind-NbChanges="_nbChanges"
                                 _guard="_guard"
@@ -100,9 +101,9 @@ else
                                 ensTbls="@ensTbls"
                                 _InODaClient="@_MyODaClient">
                                 <ChildContent>
-                                    @* <h2 class="child-box">Hello GRILLES</h2> *@
+                                    <h2 class="child-box">Hello GRILLES</h2> 
                                 </ChildContent>
-                            </RubEchs>
+                            </PrubEchs> *@
                         }
                 }
             }
@@ -132,7 +133,7 @@ else
 
     private RubGrils myrgrd;
     private RubPosts myrpst;
-    private RubEchs myrech;
+    //private RubEchs myrech;
 
     //[CascadingParameter]
     //private Task<AuthenticationState>? AuthState { get; set; }
@@ -167,8 +168,8 @@ else
     {
         new GxMenuItem { Id = 1, Text = "GRILLE", Icon = "bi bi-box-arrow-in-down" },
         new GxMenuItem { Id = 2, Text = "ORGANIGRAMME", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 3, Text = "ECHEANCIER", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 4, Text = "Saisies", Icon = "bi bi-house-door" },
+        //new GxMenuItem { Id = 3, Text = "ECHEANCIER", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 3, Text = "Saisies", Icon = "bi bi-house-door" },
         //new MenuItem { Id = 4, Text = "Mutation", Icon = "bi bi-arrow-repeat" },
     };
     public List<GxGroupe> Groupes = new();
@@ -300,8 +301,8 @@ else
         _chxMenu = noM;
         if (_chxMenu == 1) strComp = $"GRILLE";
         if (_chxMenu == 2) strComp = $"ORGANIGRAMME";
-        if (_chxMenu == 3) strComp = $"ECHEANCIER";
-        if (_chxMenu == 4)
+        //if (_chxMenu == 3) strComp = $"ECHEANCIER";
+        if (_chxMenu == 3)
         {
             _navManager.NavigateTo("/ictamenu", replace: true);
             strComp = $"Saisies";

@@ -1,0 +1,57 @@
+﻿@* ============ A. Top of BOTH PTiwGdHelper and CTiwGdHelper ============ *@
+@typeparam TPer where TPer : class, IEnrolPerson<TAff>, new()
+@typeparam TAff where TAff : class, IEnrolAffiliate, new()
+
+@* Then in both @code blocks, replace every TiewelDto with TPer and TiwaflDto with TAff,
+   and every .Itiw with .ParentId *@
+
+@* ============ B. EnrolContracts.cs ============
+   IEnrolAffiliate:  int? Tyafl { get; set; }   int? Eta { get; set; }
+   IEnrolPerson:     List<TiejatrDto> Tiejatrs { get; }
+   (Iui, Irang, Datc may also need to be nullable: follow your DTOs.) *@
+
+@* ============ C. PTiwGdHelper: new parameters ============ *@
+@code {
+    [Parameter, EditorRequired] public Func<TPer, GadocOwnerContext> PersonDocCtxFn { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TPer, bool> CanAddPersonDocFn { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TAff?, bool> DocReadyFn { get; set; } = default!;
+}
+
+@* Person document form *@
+<GadocEntryForm @key="Entity.Rowguid"
+                OwnerContext="@PersonDocCtxFn(Entity)"
+                CanAdd="@CanAddPersonDocFn(Entity)"
+                Docs="@Docs" Title="Documents candidat" />
+
+@* On <CTiwGdHelper>: keep DocOwnerFor and CanAddDocFor, add *@
+DocReadyFn="@DocReadyFn"
+
+@* Delete: the _ctx dictionary, OwnerCtx, CanAddDoc, ShowModal,
+   OnWflModalVisibilityChanged and isWflModalVisible *@
+
+@* ============ D. CTiwGdHelper ============ *@
+@code {
+    [Parameter, EditorRequired] public Func<TAff?, bool> DocReadyFn { get; set; } = default!;
+}
+
+@* Replace the whole "if (Docs?.Ready(wfl) == true) { foreach ... }" block with: *@
+@if (_docOpen == wfl.Rowguid && DocReadyFn(wfl) && DocOwnerFor is not null)
+{
+    <GadocEntryForm @key="wfl.Rowguid"
+                    OwnerContext="@DocOwnerFor(wfl)"
+                    CanAdd="@CanAddDocFor(wfl)"
+                    Docs="@Docs" Title="Documents affilié"
+                    OnDocsChanged="@(() => InvokeAsync(StateHasChanged))" />
+}
+
+@* Delete: CtxFor, _ctx, and the debug <small> "Docs: ..." line *@
+
+@* ============ E. InscTiw: add on <PTiwGdHelper> ============ *@
+PersonDocCtxFn="@PersonDocCtx"
+CanAddPersonDocFn="@(p => DocCanAdd(null))"
+DocReadyFn="@DocReady"
+DocOwnerFor="@AffiliateDocCtx"
+CanAddDocFor="@DocCanAdd"
+OnConfirmDeletePerson="@ConfirmPersonDeleteAsync"
+OnCancelDeletePerson="@(p => CancelDelete(EntityLevel.Tiw, p))"
+Efrm="@Ctx.Efrm"   @* already there; the Tiersp page passes its own value *@

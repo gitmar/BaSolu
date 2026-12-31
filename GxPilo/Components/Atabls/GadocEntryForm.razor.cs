@@ -1,4 +1,5 @@
 ﻿using GxOdShared.GxGuards;
+using GxOdShared.GxCrudBase;
 
 using GxPilo.Components.Uifrags;
 
@@ -64,6 +65,40 @@ namespace GxPilo.Components.Atabls
                     //        Gt2Items[idxr] = DeepClone(_edGt2Originals[rowguid]);
                     //    draftGt2 = null;
                     //    break;
+            }
+        }
+            // ================= Reload (also called by the menu) =================
+        public async Task ReloadFromServerAsync()
+        {
+            await ReloadAsync();
+            StateHasChanged();
+        }
+
+        protected override async Task ReloadAsync()
+        {
+            try
+            {
+                //var fresh = await _InODaClient
+                //    .For<PlngenDto>("Plngens")
+                //    .Filter($"Idorg eq {curOrga.Idorg} and Ptyp eq {IMyGpln}")
+                //    .Expand("Rubvars/Rubfmts")
+                //    .FindEntriesAsync();
+
+                //// orgPlns is shared: only replace the part this page owns
+                //foreach (var f in fresh)
+                //    if (orgPlns.FirstOrDefault(p => p.Id == f.Id) is { } plan)
+                //        plan.Rubvars = f.Rubvars;
+
+                //_rowStates.Clear();
+                //_editStates.Clear();
+                //_rowOpInfoByRow.Clear();
+                //_rowPendingOpTypeByRow.Clear();
+                //await OuvreMGrid();
+                //BumpRenderKey(EntityLevel.Rub);
+            }
+            catch (Exception ex)
+            {
+                Imessage = $"Relecture impossible : {ex.Message}";
             }
         }
     }

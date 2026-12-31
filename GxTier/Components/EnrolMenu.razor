@@ -11,6 +11,7 @@
 @using GxTie.Services
 @using GxTie.StaticHelpers
 @using GxTie.Components.PfrmHelper
+@using GxTie.Components.Psubsc
 @using GxShared.Sess
 @using GxShared.Others
 @using Simple.OData.Client
@@ -84,18 +85,12 @@ else
                         }
                         else if (_chxMenu == 2 && Ugpe != 0)
                         {
-                            <VldeTie @ref="mygvld"
-                                     @key="@($"{Ugpe}-{_reloadKey}")"
-                                     curOrga="@curOrga"
-                                     Ugpe="@Ugpe"
-                                     Tgpe="@Tgpe"
-                                     @bind-NbChanges="_nbChanges"
-                                     toChild="@toChild"
-                                     orgTiers="@orgTiers"
-                                     _guard="@_guard"
-                                     _UserId="@_UserId"
-                                     EnsTbls="@ensTbls"
-                                     _InODaClient="@_MyODaClient" />
+                            <PEchSaie @key="@($"sub-{Ugpe}-{_reloadKey}")"
+                                curOrga="@curOrga"
+                                Tiers="@subTiers"
+                                Plans="@LsPlans.Where(p => p.Ptyp == 2).ToList()">
+                            </PEchSaie>
+                            @* Templates = "@subTemplates" > *@
                         }
                     }
                 </div>
@@ -136,7 +131,6 @@ else
     private ClaimsPrincipal? authUser;
     private bool isAuthenticated;
 
-    private VldeTie? mygvld;
     private InscTiw? myetiw;
 
     // Navigation
@@ -150,7 +144,8 @@ else
     public List<GxMenuItem> MenuItems = new()
     {
         new GxMenuItem { Id = 1, Text = "Accueil/SITE", Icon = "bi bi-box-arrow-in-down" },
-        new GxMenuItem { Id = 2, Text = "Integration",  Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 2, Text = "Souscriptions", Icon = "bi bi-calendar-check" },
+        //new GxMenuItem { Id = 2, Text = "Integration",  Icon = "bi bi-house-door" },
     };
     public List<GxGroupe> Groupes = new();
 
@@ -328,7 +323,20 @@ else
             }
         }
     }
+    private List<TierspDto> subTiers = new();
+    private List<PlngenDto> subTemplates = new();
+    private bool subLoaded;
 
+    private async Task LoadSubscAsync()
+    {
+        subTemplates = (await _MyODaClient.For<PlngenDto>("Plngens")
+            .Filter(f => f.Idorg == curOrga.Idorg && f.Ptyp == 2)
+            .Expand("Rubvars").FindEntriesAsync()).ToList();
+        subTiers = (await _MyODaClient.For<TierspDto>("Tiersps")
+            .Filter(f => f.Idorg == curOrga.Idorg)
+            .FindEntriesAsync()).ToList();                 // no Top(10) here
+        subLoaded = true;
+    }
     // ---- Selections ----
     private async Task SelMenu(int noM)
     {
@@ -343,7 +351,6 @@ else
         strComp = noM switch
         {
             1 => $"Accueil/SITE {gpeLiba}",
-            2 => $"Integration {gpeLiba}",
             _ => strComp
         };
         await Task.CompletedTask;
@@ -364,7 +371,7 @@ else
         Ugpe = noG;
         gpeLiba = mygpe.Liba.ToUpperInvariant();
         ensTbls = await _rendAgres.LoadOrgaTables(_usrBag.Idorg, Ugpe);
-        strComp = _chxMenu == 2 ? $"Integration {gpeLiba}" : $"Accueil/Site {gpeLiba}";
+        //strComp = _chxMenu == 2 ? $"Accueil {gpeLiba}" : $"Accueil/Site {gpeLiba}";
     }
 
     // ---- Guard: save / cancel / navigation ----

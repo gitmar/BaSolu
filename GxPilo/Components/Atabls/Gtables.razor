@@ -1,5 +1,5 @@
 ﻿@page "/gtables"
-@inherits CompUICrudBase
+@inherits AdminCrudBase
 @layout AtblMenu
 
 @using System
@@ -32,16 +32,15 @@
 @inject IJSRuntime _JsRUN
 @inject IMessageService _messageService
 
-<!-- InscTiewComponent.razor -->
+@using GxOdShared.GxCrudBase
+
 <PageTitle>Table.Tables</PageTitle>
 
 @if (!isAuthenticated)
 {
-    <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
-            @onclick="() => SeReConnecter()">
-        se Reconnecter
-    </Button>
+    <Button Color="ButtonColor.Warning" Size="ButtonSize.Small" @onclick="SeReConnecter">se Reconnecter</Button>
 }
+
 @if (isLoading)
 {
     <div class="text-center">
@@ -51,1298 +50,268 @@
 }
 else
 {
-    <div class="d-flex flex-column">
-        <div class="my-container">
-            @if (toChild != null)
-            {
-                @ChildContent
-            }
-        </div>
-    </div>
+    var etats = LsFixes.Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
+    var atyps = LsFixes.Where(f => f.Gvars == 32 && f.Itb == 2 && f.Gp1 == 1 && f.Elea != 0).ToList();
+
+    <div class="my-container">@ChildContent</div>
+
     <AuthorizeView>
         <Authorized Context="AuthContext">
-            <div class="row">
-                <div class="col-md-12 input-group align-middle">
-                    &nbsp;&nbsp;
-                    @if (!String.IsNullOrEmpty(Imessage))
-                    {
-                        <span class="bg-info bg-opacity-10" style="font-style:italic;color:red">&nbsp;--> @Imessage</span>
-                    }
-                </div>
-            </div>
+            @if (!string.IsNullOrEmpty(Imessage))
+            {
+                <div class="bg-info bg-opacity-10" style="font-style:italic;color:red">--> @Imessage</div>
+            }
+
             <div class="btn btn-group">
                 <label class="mb-0">Groupe :</label>
-                <InputSelect @bind-Value="IMyGtbl"
-                             @bind-Value:after="OuvreMGrid"
-                             class="me-1"
-                             style="width:auto">
-                    <option value=0>?chosir</option>
-                    @foreach (var tob in LsFixes.Where(u => u.Gvars == 35 && u.Itb == 1 && u.Elea != 0))
+                <InputSelect @bind-Value="IMyGtbl" @bind-Value:after="OuvreMGrid" class="me-1" style="width:auto">
+                    <option value="0">?choisir</option>
+                    @foreach (var tob in LsFixes.Where(f => f.Gvars == 35 && f.Itb == 1 && f.Elea != 0))
                     {
-                        <option value=@tob.Elea>@tob.Liba</option>
+                        <option value="@tob.Elea">@tob.Liba</option>
                     }
                 </InputSelect>
-                <label> Base : </label>
-                <InputSelect @bind-Value="IMyBas"
-                             @bind-Value:after="OuvreMGrid"
-                             class="me-1"
-                             style="width:auto">
-                    <option value=0>?base</option>
-                    @foreach (var utb in LsDoms)
+                <label>Base :</label>
+                <InputSelect @bind-Value="IMyBas" @bind-Value:after="OuvreMGrid" class="me-1" style="width:auto">
+                    <option value="0">?base</option>
+                    @foreach (var dom in LsDoms)
                     {
-                        <option value=@utb.Gp2>@utb.Liba</option>
+                        <option value="@dom.Gp2">@dom.Liba</option>
                     }
                 </InputSelect>
             </div>
-            <div class="container-fluid-fixed-top">
-                @if (curOrga == null)
-                {
-                    <p style="color:red;">Warning: curOrga is unexpectedly null.</p>
-                }
-                else
-                {
-                    <EditForm Context="invform" Model="@curOrga">
-                        <DataAnnotationsValidator />
-                        <ValidationSummary />
-                        <div class="row">
-                            @if (!String.IsNullOrEmpty(Kmessage))
-                            {
-                                <span class="bg-info bg-opacity-10" style="font-style:italic;color:red">&nbsp;--> @Jmessage</span>
-                            }
-                        </div>
-                        <div class="row">
-                            @if (IMyGtbl != 0 && IMyBas != 0)
-                            {
-                                //Gvars = 4, Itb = 4, Gtyp = IMyGtbl, //2optionnel1integre
-                                //.Where(ti => ti.Gtyp == IMyGtbl && ti.Ktyp == IMyBas)"
-                                <!--Contenu des tables-->
-                                if (CanOpenMGrid)
-                                {
-                                    <Grid TItem="GstablDto"
-                                      Data="@MyDaGtbs"
-                                      @key="GetRenderKey(EntityLevel.Gtb)"
-                                      AllowRowClick="true"
-                                      OnRowClick="OnGtbRowClick"
-                                      AllowDetailView="true"
-                                      AllowPaging="true"
-                                      RowClass="@((item) => GetGtbRowClass(item))"
-                                      Responsive="true">
-                                    <GridColumns>
-                                        <GridColumn TItem="GstablDto" HeaderText="No" Class="xcol1">
-                                            <ChildContent Context="item">
-                                                @if (item.Xadd1 == -1)
-                                                {
-                                                    <span>@item?.Iui</span>
-                                                }
-                                                else
-                                                {
-                                                    <span>@(item.Xedt1 == -1 ? item?.Iui : (item?.Iui == 0 ? item?.Iele : item?.Iui))</span>
-                                                }
-                                            </ChildContent>
-                                        </GridColumn>
-                                        <GridColumn TItem="GstablDto" HeaderText="Designation" Class="xcol3">
-                                            <ChildContent Context="item">
-                                                @if (GetRowState(EntityLevel.Gtb, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                {
 
-                                                    <InputText @bind-Value="draftGtb.Liba" />
-                                                }
-                                                else
-                                                {
-                                                    @item.Liba
-                                                }
-                                            </ChildContent>
-                                        </GridColumn>
-                                        <GridColumn TItem="GstablDto" HeaderText="abrege" Class="xcol2">
-                                            <ChildContent Context="item">
-                                                @if (GetRowState(EntityLevel.Gtb, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                {
-                                                    <InputText @bind-Value="draftGtb.Abg" />
-                                                }
-                                                else
-                                                {
-                                                    @item.Abg
-                                                }
-                                            </ChildContent>
-                                        </GridColumn>
-                                        <GridColumn TItem="GstablDto" HeaderText="Atyp" Class="xcol1">
-                                            <ChildContent Context="item">
-                                                @if (GetRowState(EntityLevel.Gtb, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                    {
-                                                        <InputSelect @bind-Value="draftGtb.Atyp" class="me-3" style="width:auto">
-                                                            <option value=0>?choisir</option>
-                                                            @foreach (var fx in LsFixes.Where(u => u.Gvars == 32 && u.Itb == 2 && u.Gp1 == 1 && u.Elea != 0))
-                                                            {
-                                                                <option value=@fx.Elea>@fx.Liba</option>
-                                                            }
-                                                        </InputSelect>
-                                                    }
-                                                    else
-                                                    {
-                                                        <InputSelect @bind-Value="item.Atyp" class="me-3" style="width:auto" disabled>
-                                                            <option value=0>aucun</option>
-                                                            @foreach (var fx in LsFixes.Where(u => u.Gvars == 32 && u.Itb == 2 && u.Gp1 ==1 && u.Elea != 0))
-                                                            {
-                                                                <option value=@fx.Elea>@fx.Liba</option>
-                                                            }
-                                                        </InputSelect>
-                                                    }
-                                            </ChildContent>
-                                        </GridColumn>
-                                        <GridColumn TItem="GstablDto" HeaderText="Dpdce" Class="xcol2">
-                                            <ChildContent Context="item">
-                                                @if (GetRowState(EntityLevel.Gtb, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                {
-                                                    <InputSelect @bind-Value="draftGtb.Ydpd">
-                                                        <option class="jchx" value=0>?choisir</option>
-                                                        @foreach (var utb in MyDaGtbs.Where(uv => uv.Id != item.Id))
-                                                        {
-                                                            <option value=@utb.Id>@utb.Liba</option>
-                                                        }
-                                                    </InputSelect>
-                                                }
-                                                else
-                                                {
-                                                    <InputSelect @bind-Value="item.Ydpd" disabled="true">
-                                                        <option class="jchx" value=0>aucun</option>
-                                                        @foreach (var utb in MyDaGtbs.Where(uv => uv.Id != item.Id))
-                                                        {
-                                                            <option value=@utb.Id>@utb.Liba</option>
-                                                        }
-                                                    </InputSelect>
-                                                }
-                                            </ChildContent>
-                                        </GridColumn>
-                                        <GridColumn TItem="GstablDto" HeaderText="Eta" Class="xcol1">
-                                            <HeaderContent>
-                                                @if (IMyGtbl != 1 || IMyGtbl != 3)
-                                                {
-                                                    <button class="btn btn-primary btn-sm @(IsLevelBusy(EntityLevel.Gtb) ? "disabled-action" : "")"
-                                                            @onclick="() => StartGtbNew()">
-                                                        <span style="display:inline-flex; align-items:center; gap:2px;">
-                                                            <span>➕</span>
-                                                            <span>Add</span>
-                                                        </span>
-                                                    </button>
-                                                }
-                                                else
-                                                {
-                                                    <span>Eta</span>
-                                                }
-                                            </HeaderContent>
-                                            <ChildContent Context="item">
-                                                @if (GetRowState(EntityLevel.Gtb, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                {
-                                                    <InputSelect @bind-Value="draftGtb.Eta">
-                                                        <option class="jchx" value=0>?choisir</option>
-                                                        @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                        {
-                                                            <option value=@tob.Elea>@tob.Liba</option>
-                                                        }
-                                                    </InputSelect>
-                                                }
-                                                else
-                                                {
-                                                    <InputSelect @bind-Value="item.Eta" disabled="true">
-                                                        <option class="jchx" value=0>?choisir</option>
-                                                        @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                        {
-                                                            <option value=@tob.Elea>@tob.Liba</option>
-                                                        }
-                                                    </InputSelect>
-                                                }
-                                            </ChildContent>
-                                        </GridColumn>
-                                        <GridColumn TItem="GstablDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
-                                            <ChildContent Context="item">
-                                                @switch (GetRowState(EntityLevel.Gtb, item.Rowguid))
-                                                {
-                                                    case RowState.Locked:
-                                                        <span class="text-muted">—</span>
-                                                        break;
-                                                    
-                                                    case RowState.AddPending:
-                                                        <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                @onclick="() => ConfirmAdd(EntityLevel.Gtb, draftGtb, true)">
-                                                            ✅ Confirm
-                                                        </Button>
-                                                        <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                @onclick="() => StartCancelAdd(EntityLevel.Gtb, draftGtb)">
-                                                            ❌ Cancel
-                                                        </Button>
-                                                        break;
-
-                                                    case RowState.DeletePending:
-                                                        <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                @onclick="() => ConfirmDelete(EntityLevel.Gt2, item, true)">
-                                                            ⚠️ Confirm
-                                                        </Button>
-                                                        <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                                @onclick="() => CancelDelete(EntityLevel.Gt2, item)">
-                                                            ❎ Cancel
-                                                        </Button>
-                                                        break;
-                                                    case RowState.EditPending:
-                                                        @if (draftGtb != null)
-                                                        {
-                                                            <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                            @onclick="() => ConfirmEdit(EntityLevel.Gtb, draftGtb, true)">
-                                                                ✅ Confirm
-                                                            </Button>
-                                                            <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                            @onclick="() => CancelEdit(EntityLevel.Gtb, item)">
-                                                                ❌ Cancel
-                                                            </Button>
-                                                        }
-                                                        break;
-                                                    default:
-                                                        <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
-                                                                @onclick="() => StartGtbEdit(item)">
-                                                            ✏️ Edit
-                                                        </Button>
-                                                        @if (item.Eaut != 9)
-                                                        {
-                                                            <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                    @onclick="() => StartRowDelete(EntityLevel.Gtb, item.Rowguid)">
-                                                                🗑 Delete
-                                                            </Button>
-                                                        }
-                                                        break;
-                                                }
-                                            </ChildContent>
-                                        </GridColumn>
-                                    </GridColumns>
-                                    <GridDetailView TItem="GstablDto" Context="selectedGtb">
-                                            @if (selectedGtb.Gtyp == 3)
+            @if (curOrga is null)
+            {
+                <p style="color:red;">Warning: curOrga is unexpectedly null.</p>
+            }
+            else if (CanOpenMGrid)
+            {
+                <EditForm Context="invform" Model="@curOrga">
+                    <Grid TItem="GstablDto" Data="@MyDaGtbs" Responsive="true" AllowPaging="true"
+                          AllowRowClick="true" OnRowClick="OnGtbRowClick" AllowDetailView="true">
+                        <GridColumns>
+                            <GridColumn TItem="GstablDto" HeaderText="No" Class="xcol1">
+                                <ChildContent Context="item">
+                                    @(item.Xadd1 == -1 || item.Xedt1 == -1 || item.Iui != 0 ? item.Iui : item.Iele)
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="GstablDto" HeaderText="Designation" Class="xcol3">
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Gtb, item.Rowguid))
+                                    {
+                                        <InputText @bind-Value="draftGtb.Liba" />
+                                    }
+                                    else
+                                    {
+                                        @item.Liba
+                                    }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="GstablDto" HeaderText="abrege" Class="xcol2">
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Gtb, item.Rowguid))
+                                    {
+                                        <InputText @bind-Value="draftGtb.Abg" />
+                                    }
+                                    else
+                                    {
+                                        @item.Abg
+                                    }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="GstablDto" HeaderText="Atyp" Class="xcol1">
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Gtb, item.Rowguid))
+                                    {
+                                        <InputSelect @bind-Value="draftGtb.Atyp" style="width:auto">
+                                            <option value="0">?choisir</option>
+                                            @foreach (var fx in atyps)
                                             {
-                                                <div class="btn btn-group">
-                                                    <label class="me-2">G.Tiers :</label>
-                                                    <InputSelect @bind-Value="IMyGtie"
-                                                                 @bind-Value:after="OuvreTbGroup"
-                                                                 class="me-3"
-                                                                 style="width:auto">
-                                                        <option value=0>?gtiers</option>
-                                                        @foreach (var tob in LsGties.Where(g => g.Gp3 == 1))
-                                                        {
-                                                            <option value=@tob.Elea>@tob.Liba</option>
-                                                        }
-                                                    </InputSelect>
-                                                </div>
+                                                <option value="@fx.Elea">@fx.Liba</option>
                                             }
-                                            <Grid TItem="GstablDto"
-                                              Data="@MyDaGt2s.Where(el => el.Pid == selectedGtb.Id).ToList()"
-                                              AllowPaging="true"
-                                              Responsive="true">
-                                            <GridColumns>
-                                                <GridColumn TItem="GstablDto" HeaderText="No" Class="xcol1">
-                                                    <ChildContent Context="item">
-                                                        @if (item.Xadd1 == -1)
-                                                        {
-                                                            <span>?@item?.Iui</span>
-                                                        }
-                                                        else
-                                                        {
-                                                            <span>
-                                                                @(item.Xedt1 == -1 ? item?.Iui : item?.Iele)
-                                                            </span>
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn>
-                                                @* <GridColumn TItem="GstablDto" HeaderText="Atyp" Class="xcol1">
-                                                    <ChildContent Context="item">
-                                                        @if (EdGt2Rowguid == item.Rowguid)
-                                                        {
-                                                            <InputText @bind-Value="draftGt2.Satyp" />
-                                                        }
-                                                        else
-                                                        {
-                                                            @item.Satyp
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn> *@
-                                                <GridColumn TItem="GstablDto" HeaderText="Valeur" Class="xcol2">
-                                                    <ChildContent Context="item">
-                                                       @if (GetRowState(EntityLevel.Gt2, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                        {
-                                                            <InputText @bind-Value="draftGt2.Aval" />
-                                                        }
-                                                        else
-                                                        {
-                                                            @item.Aval
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn>
-                                                <GridColumn TItem="GstablDto" HeaderText="Designation" Class="xcol2">
-                                                    <ChildContent Context="item">
-                                                        @if (GetRowState(EntityLevel.Gt2, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                        {
-                                                            <InputText @bind-Value="draftGt2.Liba" />
-                                                        }
-                                                        else
-                                                        {
-                                                            @item.Liba
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn>
-                                                <GridColumn TItem="GstablDto" HeaderText="Abrege" Class="xcol1">
-                                                    <ChildContent Context="item">
-                                                        @if (GetRowState(EntityLevel.Gt2, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                        {
-                                                            <InputText @bind-Value="draftGt2.Abg" />
-                                                        }
-                                                        else
-                                                        {
-                                                            @item.Abg
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn>
-                                                <GridColumn TItem="GstablDto" HeaderText="Eta" Class="xcol1">
-                                                    <HeaderContent>
-                                                        @if (selectedGtb != null)
-                                                        {
-                                                           <button class="btn btn-primary btn-sm @(AllowMultipleEdits || !IsLevelBusy(EntityLevel.Gt2) ? "" : "disabled-action")"
-                                                                disabled="@(!AllowMultipleEdits && IsLevelBusy(EntityLevel.Gt2))"
-                                                                @onclick="() => StartGt2New(selectedGtb)">
-                                                            ➕ Add
-                                                            </button>
-                                                        }
-                                                    </HeaderContent>
-                                                    <ChildContent Context="item">
-                                                        @if (GetRowState(EntityLevel.Gt2, item.Rowguid) is RowState.AddPending or RowState.EditPending)
-                                                        { // show draftGtb inputs
-                                                          <InputSelect @bind-Value="draftGt2.Eta" class="col-md-1" style="width:auto">
-                                                              <option class="jchx" value=0>?etat</option>
-                                                                @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                                {
-                                                                    <option value=@tob.Elea>@tob.Liba</option>
-                                                                }
-                                                            </InputSelect>
-                                                        }
-                                                        else
-                                                        { // show item as read-only
-                                                          <InputSelect @bind-Value="item.Eta" class="col-md-1" style="width:auto" disabled>
-                                                              <option class="jchx" value=0>?etat</option>
-                                                                @foreach (var tob in LsFixes.Where(ut => ut.Gvars == 32 && ut.Itb == 1 && ut.Elea != 0))
-                                                                {
-                                                                    <option value=@tob.Elea>@tob.Liba</option>
-                                                                }
-                                                            </InputSelect>
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn>
-                                                <GridColumn TItem="GstablDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
-                                                    <HeaderContent>
-                                                        @if (!isFiltre)
-                                                        {
-                                                            @* <button class="btn btn-info btn-sm" @onclick="ToggleRubFiltering">
-                                                                @(isRubFilteringEnabled ? "🚫 Out Filter" : "🔍 In Filter")
-                                                            </button> *@
-                                                        }
-                                                    </HeaderContent>
-                                                    <ChildContent Context="item">
-                                                        @switch (GetRowState(EntityLevel.Gt2, item.Rowguid))
-                                                        {
-                                                            case RowState.Locked:
-                                                                <span class="text-muted">—</span>
-                                                                break;
-                                                            case RowState.AddPending:
-                                                                <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                        @onclick="() => PreConfirmAdd(EntityLevel.Gt2, draftGt2, true)">
-                                                                    ✅ Confirm
-                                                                </Button>
-                                                                <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                    @onclick="() => StartCancelAdd(EntityLevel.Gt2, draftGt2)">
-                                                                ❌ Cancel
-                                                                </Button>
-                                                                break;
-                                                            case RowState.DeletePending:
-                                                                <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                        @onclick="() => ConfirmDelete(EntityLevel.Gt2, item, true)">
-                                                                    ⚠️ Confirm
-                                                                </Button>
-                                                                <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                                        @onclick="() => CancelDelete(EntityLevel.Gt2, item)">
-                                                                    ❎ Cancel
-                                                                </Button>
-                                                                break;
-                                                            case RowState.EditPending:
-                                                                @if (draftGt2 != null)
-                                                                {
-                                                                    <Button Color="ButtonColor.Success" Size="ButtonSize.Small"
-                                                                    @onclick="() => PreConfirmEdit(EntityLevel.Gt2, draftGt2, true)">
-                                                                        ✅ Confirm
-                                                                    </Button>
-                                                                    <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small"
-                                                                    @onclick="() => CancelEdit(EntityLevel.Gt2, item)">
-                                                                        ❌ Cancel
-                                                                    </Button>
-                                                                }
-                                                                break;
-                                                            default:
-                                                                <Button Color="ButtonColor.Warning" Size="ButtonSize.Small"
-                                                                        @onclick="() => StartGt2Edit(item)">
-                                                                    ✏️ Edit
-                                                                </Button>
-                                                                @if (item.Eaut != 9)
-                                                                {
-                                                                    <Button Color="ButtonColor.Danger" Size="ButtonSize.Small"
-                                                                            @onclick="() => StartRowDelete(EntityLevel.Gt2, item.Rowguid)">
-                                                                        🗑 Delete
-                                                                    </Button>
-                                                                }
-                                                                break;
-                                                        }
-                                                    </ChildContent>
-                                                </GridColumn>
-                                            </GridColumns>
-                                        </Grid>
-                                    </GridDetailView>
-                                </Grid>
-                                }
+                                        </InputSelect>
+                                    }
+                                    else
+                                    {
+                                        @(atyps.FirstOrDefault(f => f.Elea == item.Atyp)?.Liba ?? "aucun")
+                                    }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="GstablDto" HeaderText="Dpdce" Class="xcol2">
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Gtb, item.Rowguid))
+                                    {
+                                        <InputSelect @bind-Value="draftGtb.Ydpd">
+                                            <option value="0">?choisir</option>
+                                            @foreach (var other in MyDaGtbs.Where(x => x.Id != item.Id && x.Id > 0))
+                                            {
+                                                <option value="@other.Id">@other.Liba</option>
+                                            }
+                                        </InputSelect>
+                                    }
+                                    else
+                                    {
+                                        @(MyDaGtbs.FirstOrDefault(x => x.Id > 0 && x.Id == item.Ydpd)?.Liba ?? "aucun")
+                                    }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="GstablDto" HeaderText="Eta" Class="xcol1">
+                                <HeaderContent>
+                                    <button type="button"
+                                            class="btn btn-primary btn-sm @(IsLevelBusy(EntityLevel.Gtb) ? "disabled-action" : "")"
+                                            disabled="@(IMyGtbl == 1 || IMyGtbl == 3)"
+                                            @onclick="StartGtbNew">➕ Ajt</button>
+                                </HeaderContent>
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Gtb, item.Rowguid))
+                                    {
+                                        <InputSelect @bind-Value="draftGtb.Eta">
+                                            <option value="0">?choisir</option>
+                                            @foreach (var e in etats)
+                                            {
+                                                <option value="@e.Elea">@e.Liba</option>
+                                            }
+                                        </InputSelect>
+                                    }
+                                    else
+                                    {
+                                        @(etats.FirstOrDefault(f => f.Elea == item.Eta)?.Liba)
+                                    }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="GstablDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                <ChildContent Context="item">
+                                    <RowButtons State="@GetRowState(EntityLevel.Gtb, item.Rowguid)"
+                                                Busy="@IsLevelBusy(EntityLevel.Gtb)"
+                                                CanDelete="@(item.Eaut != 9)"
+                                                OnEdit="() => StartGtbEdit(item)"
+                                                OnDelete="() => StartRowDelete(EntityLevel.Gtb, item.Rowguid)"
+                                                OnConfirm="() => ConfirmRowAsync(EntityLevel.Gtb)"
+                                                OnCancel="() => CancelRowAsync(EntityLevel.Gtb, item)"
+                                                OnConfirmDelete="() => ConfirmRowDelete(EntityLevel.Gtb, item)"
+                                                OnCancelDelete="() => CancelDelete(EntityLevel.Gtb, item)" />
+                                </ChildContent>
+                            </GridColumn>
+                        </GridColumns>
+
+                        <GridDetailView TItem="GstablDto" Context="selectedGtb">
+                            @if (selectedGtb.Gtyp == 3)
+                            {
+                                <div class="btn btn-group">
+                                    <label class="me-2">G.Tiers :</label>
+                                    <InputSelect @bind-Value="IMyGtie" @bind-Value:after="OuvreTbGroup" style="width:auto">
+                                        <option value="0">?gtiers</option>
+                                        @foreach (var g in LsGties.Where(g => g.Gp3 == 1))
+                                        {
+                                            <option value="@g.Elea">@g.Liba</option>
+                                        }
+                                    </InputSelect>
+                                </div>
                             }
-                        </div>
-                    </EditForm>
-                }
-            </div>
+                            <Grid TItem="GstablDto" AllowPaging="true" Responsive="true"
+                                  Data="@MyDaGt2s.Where(x => x.Pid == selectedGtb.Id).ToList()">
+                                <GridColumns>
+                                    <GridColumn TItem="GstablDto" HeaderText="No" Class="xcol1">
+                                        <ChildContent Context="item">
+                                            @if (item.Xadd1 == -1)
+                                            {
+                                                <span>?@item.Iui</span>
+                                            }
+                                            else
+                                            {
+                                                <span>@(item.Xedt1 == -1 ? item.Iui : item.Iele)</span>
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GstablDto" HeaderText="Valeur" Class="xcol2">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(EntityLevel.Gt2, item.Rowguid))
+                                            {
+                                                <InputText @bind-Value="draftGt2.Aval" />
+                                            }
+                                            else
+                                            {
+                                                @item.Aval
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GstablDto" HeaderText="Designation" Class="xcol2">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(EntityLevel.Gt2, item.Rowguid))
+                                            {
+                                                <InputText @bind-Value="draftGt2.Liba" />
+                                            }
+                                            else
+                                            {
+                                                @item.Liba
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GstablDto" HeaderText="Abrege" Class="xcol1">
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(EntityLevel.Gt2, item.Rowguid))
+                                            {
+                                                <InputText @bind-Value="draftGt2.Abg" />
+                                            }
+                                            else
+                                            {
+                                                @item.Abg
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GstablDto" HeaderText="Eta" Class="xcol1">
+                                        <HeaderContent>
+                                            <button type="button" class="btn btn-primary btn-sm"
+                                                    disabled="@IsLevelBusy(EntityLevel.Gt2)"
+                                                    @onclick="() => StartGt2New(selectedGtb)">➕ Add</button>
+                                        </HeaderContent>
+                                        <ChildContent Context="item">
+                                            @if (IsRowPending(EntityLevel.Gt2, item.Rowguid))
+                                            {
+                                                <InputSelect @bind-Value="draftGt2.Eta" style="width:auto">
+                                                    <option value="0">?etat</option>
+                                                    @foreach (var e in etats)
+                                                    {
+                                                        <option value="@e.Elea">@e.Liba</option>
+                                                    }
+                                                </InputSelect>
+                                            }
+                                            else
+                                            {
+                                                @(etats.FirstOrDefault(f => f.Elea == item.Eta)?.Liba)
+                                            }
+                                        </ChildContent>
+                                    </GridColumn>
+                                    <GridColumn TItem="GstablDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                        <ChildContent Context="item">
+                                            <RowButtons State="@GetRowState(EntityLevel.Gt2, item.Rowguid)"
+                                                        Busy="@IsLevelBusy(EntityLevel.Gt2)"
+                                                        CanDelete="@(item.Eaut != 9)"
+                                                        OnEdit="() => StartGt2Edit(item)"
+                                                        OnDelete="() => StartRowDelete(EntityLevel.Gt2, item.Rowguid)"
+                                                        OnConfirm="() => ConfirmRowAsync(EntityLevel.Gt2)"
+                                                        OnCancel="() => CancelRowAsync(EntityLevel.Gt2, item)"
+                                                        OnConfirmDelete="() => ConfirmRowDelete(EntityLevel.Gt2, item)"
+                                                        OnCancelDelete="() => CancelDelete(EntityLevel.Gt2, item)" />
+                                        </ChildContent>
+                                    </GridColumn>
+                                </GridColumns>
+                            </Grid>
+                        </GridDetailView>
+                    </Grid>
+                </EditForm>
+            }
         </Authorized>
     </AuthorizeView>
 }
+
 <style>
-    .modal-wide .modal-dialog {
-        max-width: 50vw;
-        width: auto;
-        margin: auto;
-    }
-
-    .rubModal-wide .modal-dialog {
-        max-width: 65vw;
-        width: auto;
-        margin: auto;
-    }
-
-    .disabled-action {
-        pointer-events: none;
-        opacity: 0.5;
-    }
-
-    .formul.button {
-        pointer-events: none;
-        opacity: 0.5;
-        height: 160px;
-    }
-
-    .plnpoint {
-        font-weight: bold;
-        background-color: blue;
-        color: white;
-    }
-
-    .rubpoint {
-        font-weight: bold;
-        background-color: yellow;
-        color: black;
-    }
-
-    .fmtpoint {
-        font-weight: bold;
-        background-color: darkolivegreen;
-        color: black;
-    }
-
-    .xcolx {
-        width: 40px !important;
-    }
-
-    .xcol1 {
-        width: 60px;
-    }
-
-    .xcol2 {
-        width: 120px;
-    }
-
-    .xcol3 {
-        width: 180px;
-    }
-
-    .xcol4 {
-        width: 240px;
-    }
-        /* Ensure inputs inside these columns fill the width */
-        .xcol1 input,
-        .xcol2 input,
-        .xcol3 input,
-        .xcol4 input {
-            width: 100%;
-            box-sizing: border-box; /* prevents overflow due to padding/border */
-        }
-
-    .editing-row {
-        pointer-events: none; /* Blocks all clicks on row */
-    }
-
-        .editing-row * {
-            pointer-events: auto; /* Re-enables clicks on buttons/inputs */
-        }
-
-    .new-add-indicator::after {
-        content: "➕ NEW";
-        float: right;
-        margin-left: 8px;
-        background: #ffc107;
-        color: #000;
-        font-size: 0.65em;
-        padding: 1px 4px;
-        border-radius: 8px;
-        font-weight: bold;
-    }
-
-    .readonly input,
-    .readonly textarea,
-    .readonly select,
-    .readonly button {
-        pointer-events: none;
-        background-color: #f8f9fa; /* light gray to indicate disabled */
-        opacity: 0.8;
-    }
-    /* Add to your CSS */
-    .row-active-edit {
-        background-color: #fff3cd !important; /* Light yellow */
-        border-left: 5px solid #ffc107 !important; /* Thick yellow border */
-        box-shadow: 0 2px 8px rgba(255,193,7,0.3);
-        z-index: 10;
-    }
-
-    .row-readonly {
-        opacity: 0.65 !important;
-        background-color: #f8f9fa !important;
-        cursor: not-allowed !important;
-    }
-
-        .row-readonly button,
-        .row-readonly .btn {
-            pointer-events: none !important;
-            opacity: 0.4 !important;
-        }
-
-    /* Make the whole cell a flex container so buttons line up horizontally */
-    .actions-col {
-        display: flex;
-        flex-direction: row;
-        gap: 6px; /* spacing between buttons */
-        align-items: center; /* vertical alignment */
-        justify-content: flex-start;
-    }
-        /* Apply to all buttons in your grid (or globally if you prefer) */
-        .actions-col .btn {
-            display: inline-flex; /* flex container */
-            flex-direction: row; /* horizontal layout */
-            align-items: center; /* vertical centering */
-            gap: 4px; /* spacing between emoji and text */
-            white-space: nowrap; /* prevent wrapping onto two lines */
-            line-height: 1.2; /* normalize baseline */
-        }
-
+    .disabled-action { pointer-events: none; opacity: 0.5; }
+    .xcol1 { width: 60px; }
+    .xcol2 { width: 120px; }
+    .xcol3 { width: 180px; }
+    .xcol1 input, .xcol2 input, .xcol3 input { width: 100%; box-sizing: border-box; }
+    .actions-col { display: flex; flex-direction: row; gap: 6px; align-items: center; }
+    .actions-col .btn { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; line-height: 1.2; }
 </style>
-
-@code {
-    private bool isLoading = true;
-    private string Imessage = "", Jmessage = "", Kmessage = "";
-    private bool yaPgLink = false;
-
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthState { get; set; }
-    [Parameter]
-    public RenderFragment ChildContent { get; set; }
-    [Parameter]
-    public IODataClient _InODaClient { get; set; }
-    [Parameter]
-    public GxorgaDto curOrga { get; set; } = new();
-    [Parameter]
-    public ChildVars toChild { get; set; }
-    [Parameter]
-    public int toMenu { get; set; }
-    //guard
-    [Parameter]
-    public IPendingChangesGuard _guard { get; set; }
-    [Parameter]
-    public EventCallback<PendingState> OnPendingStateChanged { get; set; }
-    [Parameter]
-    public int NbChanges { get; set; }
-    [Parameter]
-    public EventCallback<int> NbChangesChanged { get; set; }  // 🔥 CRITICAL
-    //author
-    private ClaimsPrincipal authUser;
-    private bool isAuthenticated = true;
-    //usrbag
-    private Userbag _usrBag = new Userbag();
-    private string _UserId = "";
-    private int _UorgId = 0;
-
-    private Dictionary<int, bool> EdState = new Dictionary<int, bool>();
-    private Dictionary<Guid, RowState> _rowStates = new();
-    private Dictionary<Guid, bool> _isLightBg = new();  // Track light background
-    private void SetLightBackground(Guid rowguid, bool isLight)
-    {
-        _isLightBg[rowguid] = isLight;
-    }
-    private bool GetLightBackground(Guid rowguid)
-    {
-        return _isLightBg.GetValueOrDefault(rowguid, false);
-    }
-    // Disable ALL actions when ANY row editing
-    private IDisposable? _locationHandler;
-    private Guid? _activeEditRowguid = null;
-    private EntityLevel? _activeEditLevel = null;
-    private bool CanEditRows() => _activeEditRowguid == null;
-    private bool IsRowEditing(Guid rowguid) => _activeEditRowguid == rowguid;
-    private bool IsAnyRowEditing => _activeEditRowguid != null;
-    private bool CanOpenMGrid = false;
-
-    // public enum RowState
-    // {
-    //     Normal,
-    //     EditPending,
-    //     DeletePending,
-    //     AddPending,  // 🔥 NEW for Add
-    //     Locked
-    // }
-    //public enum EntityLevel { Plan, Rub, Fmt }
-
-    //private List<Gplan> LsPlans = new();
-    private List<Gpfixe> LsFixes = new();
-    private List<Gpfixe> LsDoms = new();
-
-    private List<Gpfixe> LsGties = new();
-    //private List<Gpvar> GpeAfls = new();
-
-    //private List<Gpvar> LsVars = new();
-    // private Dictionary<int, string> LsDocs = new()
-    // {
-    //     [1] = "Actes",
-    //     [2] = "Pieces",
-    //     [3] = "Sessions"
-    // };
-
-    private bool isGtbFilteringEnabled = false;
-    private bool isGt2FilteringEnabled = false;
-
-    //Global
-    private int _lgcdu = 0;
-    private int IMyDom = 1; //Otyp1tiers2Matiere
-    private int IMyGtie = 0;
-
-    private int _myGtbl = 0;
-    public int IMyGtbl
-    {
-        get => _myGtbl;
-        set
-        {
-            _myGtbl = value;
-            SelDomTabl(_myGtbl); // run your logic when group changes
-        }
-    }
-    private int _myBas = 0;
-    public int IMyBas
-    {
-        get => _myBas;
-        set
-        {
-            _myBas = value;
-            SelDomTabl(_myBas); // run your logic when base changes
-        }
-    }
-
-    private string atrTitle = "";
-
-    //data
-    private List<GstablDto> MyDaGtbs => GtbItems;
-    private List<GstablDto> MyDaGt2s => Gt2Items;
-    //add/edit options
-    private bool AllowMultipleEdits { get; set; } = false;
-    private bool isFiltre { get; set; } = false;
-    //FIX
-    private Guid? GtbRenderKey = null;
-    private Guid? Gt2RenderKey = null;
-
-    //fixes
-    private Dictionary<Guid, GstablDto> _edGtbOriginals = new();
-    private GstablDto? draftGtb = null;
-    private GstablDto curGtb = new();
-    //private bool isAddGtb = false;
-    //private bool isEdtGtb = false;
-    //private Guid? AdGtbRowguid = null;
-    //private Guid? EdGtbRowguid = null;// Currently editing row ID
-    //private Guid? DlGtbRowguid = null;
-    //child
-    private Dictionary<Guid, GstablDto> _edGt2Originals = new();
-    private GstablDto? draftGt2 = null;
-    private GstablDto curGt2 = new();
-    //private bool isAddGt2 = false;
-    //private bool isEdtGt2 = false;
-    //private Guid? AdGt2Rowguid = null;
-    //private Guid? EdGt2Rowguid = null;// Currently editing row ID
-    //private Guid? DlGt2Rowguid = null;
-
-    // bool IsFixRowLocked(Guid rowGuid) =>
-    //     !AllowMultipleEdits &&
-    //     (EdGtbRowguid.HasValue || DlGtbRowguid.HasValue) &&
-    //     EdGtbRowguid != rowGuid &&
-    //     DlGtbRowguid != rowGuid;
-    // bool IsChlRowLocked(Guid rowGuid) =>
-    //     !AllowMultipleEdits &&
-    //     (EdGt2Rowguid.HasValue || DlGt2Rowguid.HasValue) &&
-    //     EdGt2Rowguid != rowGuid &&
-    //     DlGt2Rowguid != rowGuid;
-
-    protected override async Task OnInitializedAsync()
-    {
-        isLoading = true;
-        try
-        {
-            if (toChild == null || curOrga == null)
-            {
-                Console.WriteLine("Missing parent data");
-                return;
-            }
-            isAuthenticated = toChild.isAuthenticated;
-            authUser = toChild.authUser;
-            if (!isAuthenticated)
-            {
-                Imessage = "CONNEXION, Utilisateur non authentifie";
-                return;
-            }
-            //LsVars = toChild.LsVars;
-            LsFixes = toChild.LsFixes;
-            LsDoms = toChild.LsFixes.Where(ut => ut.Gvars == 36 && ut.Itb == 4 && ut.Gp1 == 3 && ut.Elea != 0).ToList();
-            LsGties = LsFixes.Where(ut => ut.Gvars == 36 && ut.Itb == 6 && ut.Elea != 0 && ut.Elea != 9).ToList();
-            //LsDoms = LsFixes.Where(ut => ut.Gvars == 36 && ut.Itb == 4 && ut.Gp1 == 3 && ut.Elea != 0).ToList();
-            //LsSites = toChild.LsSites;
-            _lgcdu = 3;
-            //var noslims = LsVars.Where(uv => uv.Idhie == 0 && uv.Gvars == 21 && uv.Itb == 1 && uv.Elea == 1);
-            //if (noslims.Any()) _lgcdu = noslims.FirstOrDefault().Ivala;
-            //ChargeParentData;
-            Console.WriteLine($"Child init: Gstabls={curOrga.Gstabls?.Count ?? 0}");
-
-            // 🔥 SAFE - Only initialize if Gstabls EXISTS
-            if (curOrga.Gstabls != null && curOrga.Gstabls.Any())
-            {
-                // Parent collection: Rubrics - otyp1tables - tenr1base
-                InitializeMyDaGtbs();
-                InitializeMyDaGt2s();
-                Console.WriteLine($"Rubrics loaded: {MyDaGtbs?.Count}");
-
-
-                // Child collection: linked to Rubrics - otyp1tables - tenr2base
-                // MyDaGt2s = new();
-                // foreach (var iru in MyDaGtbs)
-                // {
-                //     var children = curOrga.Gstabls
-                //         .Where(ln => (ln.Otyp == 1 || ln.Otyp == 2) && ln.Tenr == 2 && ln.Pid == iru.Id)
-                //         .ToList();
-
-                //     foreach (var child in children)
-                //     {
-                //         MyDaGt2s.Add(child);
-                //     }
-                // }
-                // Console.WriteLine($"Children loaded: {MyDaGt2s.Count}");
-            }
-            else
-            {
-                Console.WriteLine("Gstabls null/empty - initializing empty collections");
-                // MyDaGtbs = new();
-                // MyDaGt2s = new();
-            }
-            //Console.WriteLine($"elements tables{MyDaGt2s.Count()}");
-            atrTitle = "Saisie";
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Child crash: {ex.Message}");
-            Console.WriteLine($"Stack: {ex.StackTrace}");  // 🔥 More debug info
-            Imessage = $"Erreur chargement: {ex.Message}";
-        }
-        finally
-        {
-            isLoading = false;
-            StateHasChanged();
-        }
-        //.EnableOfflineMode();
-    }
-    // and call this in OnParametersSet
-    protected override void OnParametersSet()
-    {
-        SubscribeToGuard();
-    }
-    // Register guards and handlers ONCE when the component is initialized
-    protected override void OnAfterRender(bool firstRender)
-    {
-        base.OnAfterRender(firstRender);
-        if (firstRender)
-        {
-            _locationHandler = _navManager.RegisterLocationChangingHandler(OnLocationChangingAsync);
-        }
-    }
-    private async Task OuvreMGrid()
-    {
-        if (IMyGtbl != 0 && IMyBas != 0)
-        {
-            await UpdateMyDaGtbs();
-            //PlnRenderKey = Guid.NewGuid();
-            CanOpenMGrid = true;
-        }
-        else
-        {
-            CanOpenMGrid = false;
-        }
-    }
-
-    private async Task OnGtbRowClick(GridRowEventArgs<GstablDto> args)
-    {
-        Console.WriteLine($"OnGtbRowClick Triggered : {args.Item.Id}");
-        curGtb = args.Item;
-
-        if (curGtb == null)
-        {
-            return;
-        }
-
-        await UpdateMyDaGtbs();   // now properly awaited
-        //RubRenderKey = Guid.NewGuid();
-
-        Console.WriteLine($"Id {curGtb.Id}");
-        StateHasChanged();
-    }
-    // set up subscription locally
-    // private void SubscribeToGuard()
-    // {
-    //     _guard.OnChanges += async () =>
-    //     {
-    //         NbChanges = _guard.GetPendingChangesCount();
-    //         await NbChangesChanged.InvokeAsync(NbChanges);
-    //         StateHasChanged();
-    //     };
-    // }
-    private async Task StartGtbNew()
-    {
-        Console.WriteLine("🚨 StartGtbNew");
-        var lsnb = NextSeq(MyDaGtbs, p => p.Iui);
-        var newGtb = new GstablDto
-        {
-            Rowguid = Guid.NewGuid(),
-            Idorg = curOrga.Idorg, //pere Id
-            Otyp = IMyDom, //1tiers2Matiere tables
-            Gtyp = IMyGtbl, //2optionnel1integre3groupe
-            Ktyp = IMyBas, //1tiers2matiere
-            Tgpe = 0,
-            Tenr = 1, //1base2elemt
-            Iui = lsnb,
-            Pid = 0,
-            Iele = 0,
-            Xdpd = 0,
-            Ydpd = 0,
-            Jacc = 0,
-            Jenr = 0,
-            Liba = string.Empty, // string.Empty, placeholder
-            Abg = string.Empty, // string.Empty, placeholder
-            Eta = 1,
-            Xadd1 = -1, //newly added
-            Xedt1 = 0,
-            Xdel1 = 0
-        }; //session pas creation
-
-        //prise order
-        curOrga.Gstabls?.Add(newGtb);
-        draftGtb = DeepClone(newGtb);
-        SetRowState(EntityLevel.Gtb, newGtb.Rowguid, RowState.AddPending);
-        BeginAdd(EntityLevel.Gtb, newGtb.Rowguid, draftGtb);
-
-        await UpdateMyDaGtbs();     // now state is already correct when this renders
-        //PlnRenderKey = newPln.Rowguid;
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task StartGt2New(GstablDto mytabl)
-    {
-        if (mytabl.Id <= 0)
-        {
-            Imessage = "🚫 Cannot add Rubrique: Plan must be saved first.";
-            return;
-        }
-        Console.WriteLine("🚨 StartGt2New");
-        var lsnb = NextSeq(MyDaGt2s.Where(uv => uv.Pref == mytabl.Tref), p => p.Iui);
-        var newRub = new GstablDto
-        { /* init */
-            Rowguid = Guid.NewGuid(),
-            //Prowguid = mytabl.Rowguid,
-            Idorg = curOrga.Idorg, //pere Id
-            Otyp = IMyDom, //1tables
-            Gtyp = IMyGtbl, //2optionnel1integre3groupe
-            Ktyp = IMyBas, //1tiers2matiere
-            Tgpe = IMyGtie, //1cibl2oper4clie5fourn
-            Tenr = 2, //1base2elemt
-            Iui = lsnb,
-            Pid = mytabl.Id,
-            Iele = 0,
-            Xdpd = 0,
-            Ydpd = 0,
-            Jacc = 0,
-            Jenr = 0,
-            Liba = string.Empty, // string.Empty, placeholder
-            Abg = string.Empty, // string.Empty, placeholder
-            Eta = 1,
-            Xadd1 = -1, //newly added
-            Xedt1 = 0,
-            Xdel1 = 0
-        };
-        curOrga.Gstabls.Add(newRub);
-        draftGt2 = (GstablDto)DeepClone(newRub);
-        SetRowState(EntityLevel.Gt2, newRub.Rowguid, RowState.AddPending);
-        BeginAdd(EntityLevel.Gt2, newRub.Rowguid, draftGt2);
-
-        await UpdateMyDaGt2s();     // now state is already correct when this renders
-        //PlnRenderKey = newPln.Rowguid;
-        await InvokeAsync(StateHasChanged);
-
-    }
-
-    public async Task StartGtbEdit(GstablDto item)
-    {
-        var rowguid = item.Rowguid;
-        if (item.Id == default) return;
-        if (rowguid == Guid.Empty) return;
-        if (IsAnyRowEditing && !IsRowEditing(rowguid)) return;
-
-        SetRowState(EntityLevel.Gtb, item.Rowguid, RowState.EditPending);
-        _edGtbOriginals[rowguid] = DeepClone(item);
-        draftGtb = DeepClone(item);
-        //isEdtGtb = true;
-        BeginEdit(EntityLevel.Gtb, rowguid, draftGtb);
-        _rowPendingOpTypeByRow[rowguid] = PendingOpType.Update;
-
-        StateHasChanged();
-    }
-    private async Task StartGt2Edit(GstablDto item)
-    {
-        var rowguid = item.Rowguid;
-        //var client = (ODataClient)_InODaClient;
-        //bool isNew = await client.IsNewAsync<GstablDto>("Gstabls", item.Id);
-        bool isNew = item.Id == default; // for int, default == 0
-        if (isNew)
-        { //not saved yet
-            Imessage = "🚫 Cannot edit new Rubrique: Please save it first.";
-            return;
-        }
-        if (rowguid == Guid.Empty) return;
-
-        item.Xedt1 = -1;
-        if (item.Iele != 0) item.Iui = (int)item.Iele;
-        SetRowState(EntityLevel.Gt2, item.Rowguid, RowState.EditPending);
-        //SetRowState(rowguid, RowState.EditPending);  // Shows Confirm/Cancel buttons
-        _edGt2Originals[rowguid] = (GstablDto)DeepClone(item);
-        //EdGt2Rowguid = AllowMultipleEdits ? null : rowguid;
-        draftGt2 = (GstablDto)DeepClone(item);
-        //isEdtGt2 = true;
-        BeginEdit(EntityLevel.Gt2, rowguid, draftGt2);
-        _rowPendingOpTypeByRow[rowguid] = PendingOpType.Update;
-        StateHasChanged();
-
-        // var rowguid = item.Rowguid;
-        // if (item.Id == default)
-        // {
-        //     Imessage = "🚫 Cannot edit new Rubrique: Please save it first.";
-        //     return;
-        // }
-
-        // if (rowguid == Guid.Empty) return;
-        // if (IsAnyRowEditing && !IsRowEditing(rowguid)) return;
-
-        // item.Xedt1 = -1;
-        // if (item.Iele != 0) item.Iui = (int)item.Iele;
-
-        // _edGt2Originals[rowguid] = DeepClone(item);
-        // draftGt2 = DeepClone(item);
-
-        // //RubRenderKey = rowguid;
-        // BeginEdit(EntityLevel.Gt2, rowguid, draftGt2);
-
-        // StateHasChanged();
-    }
-
-    private async Task StartCancelAdd(EntityLevel level, object entity)
-    {
-        var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
-        switch (level)
-        {
-            case EntityLevel.Gtb:
-                await CancelAdd(level, entity);
-                curOrga.Gstabls.RemoveAll(x => x.Rowguid == rowguid);
-                //PlnRenderKey = Guid.Empty;
-                break;
-            case EntityLevel.Gt2:
-                await CancelAdd(level, entity);
-                curOrga.Gstabls.RemoveAll(x => x.Rowguid == rowguid);
-                //RubRenderKey = Guid.Empty;
-                break;
-        }
-    }
-
-    private async Task PreConfirmAdd(EntityLevel level, object draft, bool isConfirm)
-    {
-        if (draft is not GstablDto dobjt)
-        {
-            Imessage = "Type de données invalide.";
-            return;
-        }
-        if (IMyGtbl == 3)
-        { //de groupe
-            if (!decimal.TryParse(dobjt.Aval, out _))
-            {
-                Imessage = "Les valeurs de groupe doivent être numériques.";
-                return;
-            }
-        }
-        await ConfirmAdd(level, draft, isConfirm);
-    }
-    private async Task PreConfirmEdit(EntityLevel level, object draft, bool isConfirm)
-    {
-        if (draft is not GstablDto dobjt)
-        {
-            Imessage = "Type de données invalide.";
-            return;
-        }
-        if (IMyGtbl == 3)
-        { //de groupe
-            if (!decimal.TryParse(dobjt.Aval, out _))
-            {
-                Imessage = "Les valeurs de groupe doivent être numériques.";
-                return;
-            }
-        }
-        await ConfirmEdit(level, draft, isConfirm);
-    }
-
-    private async Task OuvreTbGroup()
-    {
-        if (IMyGtbl != 0 && IMyBas != 0 && IMyGtie != 0)
-        {
-            await UpdateMyDaGt2s();
-            //GpeRenderKey = Guid.NewGuid();
-            CanOpenMGrid = true;
-        }
-        else
-        {
-            CanOpenMGrid = false;
-        }
-    }
-    // Update method -call this when source data changes
-    private void InitializeMyDaGtbs()
-    {
-        curGtb = new();
-        if (curOrga != null)
-        {
-            GtbItems = curOrga.Gstabls
-                .Where(uv => uv.Otyp == IMyDom && uv.Tenr == 1)
-                .ToList() ?? new List<GstablDto>();
-            curGtb = GtbItems.FirstOrDefault();
-        }
-        else
-        {
-            GtbItems = new List<GstablDto>();
-        }
-    }
-    private void InitializeMyDaGt2s()
-    {
-        curGt2 = new();
-        if (curGtb != null)
-        {
-            if (IMyGtbl == 3 && IMyGtie != 0)
-            {
-                Gt2Items = curOrga.Gstabls
-                    .Where(ln => ln.Otyp == IMyDom && ln.Tenr == 2 && ln.Tgpe == IMyGtie)
-                    .ToList() ?? new List<GstablDto>();
-                curGt2 = Gt2Items.FirstOrDefault();
-            }
-            else
-            { //pour tous
-                Gt2Items = curOrga.Gstabls
-                    .Where(ln => ln.Otyp == IMyDom && ln.Tenr == 2 && ln.Tgpe == 0)
-                    .ToList() ?? new List<GstablDto>();
-                curGt2 = Gt2Items.FirstOrDefault();
-            }
-        }
-        else
-        {
-            Gt2Items = new List<GstablDto>();
-        }
-    }
-    private Task UpdateMyDaGtbs()
-    {
-        GtbItems = curOrga.Gstabls
-            .Where(uv => uv.Otyp == IMyDom && uv.Tenr == 1 && uv.Gtyp == IMyGtbl && uv.Ktyp == IMyBas)
-            .ToList() ?? new List<GstablDto>();
-        return Task.CompletedTask;
-    }
-    private Task UpdateMyDaGt2s()
-    {
-        if (IMyGtbl == 3)
-        {
-            Gt2Items = new();
-            if (IMyGtie != 0)
-            {
-                Gt2Items = curOrga.Gstabls
-                    .Where(uv => uv.Otyp == IMyDom && uv.Tenr == 2 && uv.Pid == curGtb.Id && uv.Tgpe == IMyGtie)
-                    .ToList() ?? new List<GstablDto>();
-            }
-        }
-        else
-        {
-            Gt2Items = curOrga.Gstabls
-                        .Where(uv => uv.Otyp == IMyDom && uv.Tenr == 2 && uv.Pid == curGtb.Id)
-                        .ToList() ?? new List<GstablDto>();
-        }
-        return Task.CompletedTask;
-    }
-     private void SelDomTabl(int orig)
-    {
-        Console.WriteLine("Dernier Feterdah");
-        try
-        {
-            // int uTbc = 0; //Gp2
-            // if (IMyBas == 6) //tiers
-            // {
-            //     uTbc = 1;
-            // }
-            // if (IMyBas == 7) //produit
-            // {
-            //     uTbc = 2;
-            // }
-            // //tables DATA pour liste
-            // //@if (IMyGtbl != 0 && IMyBas != 0)
-            // if (IMyBas != 0 && IMyGtbl != 0)
-            // {
-            //     MyDaRubrs = new ObservableCollection<GstablDto>(curOrga.Gstabls.Where(tb => tb.Tenr == 1 && tb.Gtyp == IMyBas).ToList());
-            //     //MyDaRubrs = list;
-            //     Console.WriteLine($"ICIICI: {MyDaRubrs.Count} et {uTbc} et {curOrga.Gstabls.Count}");
-            // }
-            // else
-            // {
-            //     Console.WriteLine("Rubriques tables vide");
-            //     MyDaRubrs = new ObservableCollection<GstablDto>();
-            // }
-            StateHasChanged();
-            //Console.WriteLine($"Rubriques attendues nb : {curOrga.Gsglnes.Count}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Posts exception {ex.Message} et trace {ex.StackTrace}");
-        }
-    }
-     private async ValueTask OnLocationChangingAsync(LocationChangingContext context)
-    {
-        Console.WriteLine($"🌐 Intercepted: {context.TargetLocation}");
-
-        if (!_guard.HasPendingChanges())
-        {
-            Console.WriteLine("✅ Clean - allowing navigation");
-            return;
-        }
-
-        context.PreventNavigation();  // BLOCK navigation
-        Console.WriteLine($"🚫 Showing confirm dialog {context.TargetLocation}");
-
-        try
-        {
-            var save = await _JsRUN.InvokeAsync<bool>("confirm", "Save changes before leaving?");
-
-            if (save)
-            {
-                // 🔥 YES: SaveAllChanges() → Navigate away
-                await SaveAllChanges();
-                Console.WriteLine("💾 Saved - navigating away");
-                _messageService.Show("✅ Saved successfully", ToastType.Success);
-                _navManager.NavigateTo(context.TargetLocation, forceLoad: false);
-            }
-            else
-            {
-                // 🔥 NO: STAY on page - NO CancelAllChanges()
-                Console.WriteLine("❌ User chose NO - staying on page");
-                // User stays - sees SaveAllChanges() / CancelAllChanges() buttons ENABLED
-                // They can now manually: SaveAllChanges() OR CancelAllChanges()
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"❌ Error: {ex.Message}");
-            // Safety: stay on page
-        }
-    }
-    protected override void OnLocalCollectionMutated(EntityLevel level, CollectionMutation mutation, object entity)
-    {
-        switch (level)
-        {
-            case EntityLevel.Gtb when entity is GstablDto gtb:
-                SyncList(curOrga.Gstabls, gtb, mutation);
-                break;
-            case EntityLevel.Gt2 when entity is GstablDto gt2 && curGtb is not null:
-                SyncList(curOrga.Gstabls, gt2, mutation);
-                break;
-        }
-    }
-
-    private static void SyncList<T>(List<T> list, T entity, CollectionMutation mutation) where T : class
-    {
-        var rowguid = MLEntityKeyHelper.GetRowguidAsGuid(entity);
-        switch (mutation)
-        {
-            case CollectionMutation.Added:
-            case CollectionMutation.Replaced:
-                var idx = list.FindIndex(x => MLEntityKeyHelper.GetRowguidAsGuid(x) == rowguid);
-                if (idx >= 0) list[idx] = entity; else list.Add(entity);
-                break;
-            case CollectionMutation.Removed:
-                list.RemoveAll(x => MLEntityKeyHelper.GetRowguidAsGuid(x) == rowguid);
-                break;
-        }
-    }
-    bool AreRowsEqual(GstablDto row1, GstablDto row2) =>
-        row1.Liba == row2.Liba && row1.Abg == row2.Abg;
-    private int NextSeq<T>(IEnumerable<T> source, Func<T, int?> selector)
-    {
-        int maxSeq = source.Any() ? source.Max(selector) ?? 0 : 0;
-        return maxSeq + 1;
-    }
-    //FILTRES
-    private Grid<GstablDto> grid = default!;
-    private async void ToggleGtbFiltering()
-    {
-        isGtbFilteringEnabled = !isGtbFilteringEnabled;
-        await grid.RefreshDataAsync(); // Refresh the grid to apply the change
-    }
-    private void showPgLink()
-    {
-        yaPgLink = !yaPgLink;
-    }
-    private string GetCodeStyle()
-    {
-        return "width:50%;";
-    }
-    private string GetStyle(int? itemId)
-    {
-        int oId = Convert.ToInt32(itemId);
-        Console.WriteLine($" style state : {oId}");
-        return EdState.TryGetValue(oId, out bool onEditing) && onEditing
-        ? "background-color:yellow;"
-        : "";
-    }
-    private string GetButton(int itemId)
-    {
-        int oId = Convert.ToInt32(itemId);
-        return EdState.TryGetValue(oId, out bool onEditing) && onEditing ? "Confirm" : "Edit";
-    }
-    public void SeReConnecter()
-    {
-        _navManager.NavigateTo("/login");
-    }
-}

@@ -1,0 +1,57 @@
+﻿@namespace GxTie.Components.Pfinas
+
+@using GxShared.GxDtos
+
+@* FactPrint.razor *@
+<div class="print-only">
+    <div class="d-flex justify-content-between mb-3">
+        <div>
+            <h5>@Title</h5>
+            <div>Facture N° : @Header.Scdrub</div>
+            <div>Date : @Header.Dtent?.ToString("dd/MM/yyyy")</div>
+        </div>
+        <div class="text-end">
+            <div>Client :</div>
+            <div class="fw-bold">@Client</div>
+        </div>
+    </div>
+
+    <table class="table table-sm">
+        <thead>
+            <tr><th>Désignation</th><th>Qté</th><th>Prix</th><th>Remise</th><th>TVA %</th><th class="text-end">HT</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Header.Actdets)
+            {
+                <tr>
+                    <td>@d.Liba</td>
+                    <td>@d.Kcqte?.ToString("0.##")</td>
+                    <td>@d.Kcprix?.ToString("N2")</td>
+                    <td>@d.Vred?.ToString("N2")</td>
+                    <td>@d.Rvala</td>
+                    <td class="text-end">@d.Vhtx?.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="fw-bold">
+                <td colspan="5" class="text-end">Total HT</td>
+                <td class="text-end">@Header.Vhtx?.ToString("N2")</td>
+            </tr>
+            <tr>
+                <td colspan="5" class="text-end">TVA</td>
+                <td class="text-end">@Header.Vtva?.ToString("N2")</td>
+            </tr>
+            <tr class="fw-bold">
+                <td colspan="5" class="text-end">Total TTC</td>
+                <td class="text-end">@Header.Vttc?.ToString("N2")</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ActsaieDto Header { get; set; } = default!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Client { get; set; } = "";
+}

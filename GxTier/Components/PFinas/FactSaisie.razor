@@ -1,0 +1,139 @@
+﻿@page "/factsaisie"
+@layout SaieMenu
+@namespace GxTie.Components.Pfinas
+
+@inherits CompUICrudBase
+
+@using GxTie.Components;
+@using GxShared.GxDtos
+@using GxShared.Finas
+@using GxShared.Helpers
+@using GxShared.Sess
+@using GxOdShared.GxGuards
+@using GxTie.Components.PfrmHelper
+@using GxTie.Components.Uifrags
+@using GxOdShared.GxCrudBase
+@using BlazorBootstrap
+
+@if (isLoading)
+{
+    <Spinner Color="SpinnerColor.Primary" Size="SpinnerSize.Medium" />
+}
+else
+{
+    <div class="d-flex gap-2 mb-2 no-print">
+        <select class="form-select form-select-sm w-auto" @onchange="LoadTemplate" disabled="@AnyOpen">
+            <option value="">?modèle</option>
+            @foreach (var p in templates)
+            {
+                <option value="@p.Id">@p.Liba</option>
+            }
+        </select>
+        <select class="form-select form-select-sm w-auto" @bind="client" disabled="@saved">
+            <option value="0">?client</option>
+            @foreach (var t in Clients)
+            {
+                <option value="@t.Id">@t.Nom @t.Pnom</option>
+            }
+        </select>
+        <input type="date" class="form-control form-control-sm w-auto" @bind="date" disabled="@saved" />
+    </div>
+
+    @if (!string.IsNullOrEmpty(Imessage))
+    {
+        <div class="alert alert-warning py-1 no-print">@Imessage</div>
+    }
+
+    @if (plan is not null)
+    {
+        @* ===== Header summary ===== *@
+        <div class="d-flex gap-3 mb-2 no-print small text-muted">
+            <span>N° : @(string.IsNullOrEmpty(Zscdrub) ? "—" : Zscdrub)</span>
+            <span>Client : @ClientName</span>
+            <span>Date : @date.ToString("dd/MM/yyyy")</span>
+            @if (saved)
+            {
+                <span class="text-success">Enregistrée</span>
+            }
+        </div>
+
+        @* ===== Flat lines table ===== *@
+        <table class="table table-sm no-print">
+            <thead>
+                <tr><th>Désignation</th><th>Qté</th><th>Prix</th><th>Remise</th><th>TVA %</th><th class="text-end">HT</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in header.Actdets)
+                {
+                    var editing = GetRowState(EntityLevel.Adt, item.Rowguid) is RowState.AddPending or RowState.EditPending;
+                    var d = editing ? draftAdt : item;
+                    <tr @key="item.Rowguid" class="@GetRowCssFor(EntityLevel.Adt, item.Rowguid)">
+                        <td>
+                            @if (editing && d.Irub is null)
+                            {
+                                <input class="form-control form-control-sm" placeholder="Ligne libre" @bind="d.Obsv" />
+                            }
+                            else
+                            {
+                                @item.Liba
+                            }
+                        </td>
+                        @if (editing)
+                        {
+                            <td><input type="number" step="any" class="form-control form-control-sm" @bind="d.Kcqte" @bind:after="() => { FactMap.Compute(d); FactMap.ComputeHeaderTotals(header); }" /></td>
+                            <td><input type="number" step="any" class="form-control form-control-sm" @bind="d.Kcprix" @bind:after="() => { FactMap.Compute(d); FactMap.ComputeHeaderTotals(header); }" /></td>
+                            <td><input type="number" step="any" class="form-control form-control-sm" @bind="d.Vred" @bind:after="() => { FactMap.Compute(d); FactMap.ComputeHeaderTotals(header); }" /></td>
+                            <td><input type="number" step="any" class="form-control form-control-sm" @bind="d.Rvala" @bind:after="() => { FactMap.Compute(d); FactMap.ComputeHeaderTotals(header); }" disabled="@(d.Irub is not null)" /></td>
+                        }
+                        else
+                        {
+                            <td>@d.Kcqte?.ToString("0.##")</td>
+                            <td>@d.Kcprix?.ToString("N2")</td>
+                            <td>@d.Vred?.ToString("N2")</td>
+                            <td>@d.Rvala</td>
+                        }
+                        <td class="text-end">@d.Vhtx?.ToString("N2")</td>
+                        <td class="text-nowrap">
+                            @if (!saved)
+                            {
+                                <RowActions Mode="@ModeOf(item.Rowguid)"
+                                            Locked="@(AnyOpen && ModeOf(item.Rowguid) == RowMode.Idle)"
+                                            OnEdit="() => EditLine(item)"
+                                            OnDelete="() => DeleteLine(item)"
+                                            OnConfirm="ConfirmLine"
+                                            OnCancel="() => CancelLine(item)"
+                                            OnConfirmDelete="() => ConfirmDeleteLine(item)"
+                                            OnCancelDelete="() => CancelDelete(EntityLevel.Adt, item)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @* ===== Footer totals, from header, not re-derived in markup ===== *@
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="5" class="text-end">Total HT</td>
+                    <td class="text-end">@header.Vhtx?.ToString("N2")</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-end">TVA</td>
+                    <td class="text-end">@header.Vtva?.ToString("N2")</td>
+                    <td></td>
+                </tr>
+                <tr class="fw-bold">
+                    <td colspan="5" class="text-end">Total TTC</td>
+                    <td class="text-end">@header.Vttc?.ToString("N2")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="d-flex gap-2 mb-3 no-print">
+            <button class="btn btn-sm btn-outline-secondary" disabled="@(saved || AnyOpen)" @onclick="AddCustom">➕ Ligne libre</button>
+            <button class="btn btn-sm btn-success" disabled="@(saving || saved || AnyOpen)" @onclick="SaveAsync">Enregistrer</button>
+            <button class="btn btn-sm btn-primary" disabled="@(!saved)" @onclick="PrintAsync">Imprimer</button>
+        </div>
+        <FactPrint Header="@header" Title="@plan.Liba" Client="@ClientName" />
+    }
+}

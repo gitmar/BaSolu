@@ -22,6 +22,7 @@
 @using Simple.OData.Client
 @using GxShared.GxDtos
 @using GxOdShared.GxGuards
+@using GxOdShared.GxCrudBase
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.WebUtilities
 @using Newtonsoft.Json
@@ -175,6 +176,23 @@ else
                                                     else
                                                     { // show item as read-only
                                                       @item?.Abg
+                                                    }
+                                                </ChildContent>
+                                            </GridColumn>
+                                            <GridColumn TItem="GsgfixDto" HeaderText="Obligat.?" Class="xcol1">
+                                                <ChildContent Context="item">
+                                                    @if (IsRowPending(item))
+                                                    {
+                                                        <input type="checkbox"
+                                                           checked="@(draftGfx.Ktyp == 1)"
+                                                           @onchange="@(e => OnKtypChanged(draftGfx, e))" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <input type="checkbox"
+                                                           checked="@(item.Ktyp == 1)"
+                                                           @onchange="@(e => OnKtypChanged(item, e))"
+                                                           disabled />
                                                     }
                                                 </ChildContent>
                                             </GridColumn>
@@ -590,7 +608,14 @@ else
             CanDownload = isChecked;
         }
     }
-
+    private void OnKtypChanged(GsgfixDto mydoc, ChangeEventArgs e)
+    {
+        if (e.Value is bool isChecked)
+        {
+            mydoc.Ktyp = isChecked ? 1 : 0;
+            WillBeRequired = isChecked;
+        }
+    }
     private string atrTitle = "";
 
     //data
@@ -617,7 +642,7 @@ else
     private bool CanAddRule =>
         IGpDoc != 0 && IMyDest != 0
         && (!IsAffiliateDestination || selStyp != 0);
-    private bool CanDownload = false;
+    private bool CanDownload = false, WillBeRequired = false;
     //private Dictionary<Guid, GsgfixDto> _edFixOriginals = new();
     private string Imessage = "";
     private GsgfixDto? draftGfx = null;
@@ -950,23 +975,27 @@ else
     //     await InvokeAsync(StateHasChanged);
 
     // }
+    public Task StartGfxEdit(GsgfixDto item) =>
+        item.Xseq == default
+            ? Task.CompletedTask
+            : StartRowEdit(EntityLevel.Gfx, item, _edGfxOriginals, d => SetDraft(EntityLevel.Gfx, d));
 
-    public async Task StartGfxEdit(GsgfixDto item)
-    {
-        var rowguid = item.Rowguid;
-        if (item.Xseq == default) return;
-        if (rowguid == Guid.Empty) return;
-        if (IsAnyRowEditing && !IsRowEditing(rowguid)) return;
+    // public async Task StartGfxEdit(GsgfixDto item)
+    // {
+    //     var rowguid = item.Rowguid;
+    //     if (item.Xseq == default) return;
+    //     if (rowguid == Guid.Empty) return;
+    //     if (IsAnyRowEditing && !IsRowEditing(rowguid)) return;
 
-        SetRowState(EntityLevel.Gfx, item.Rowguid, RowState.EditPending);
-        _edGfxOriginals[rowguid] = DeepClone(item);
-        draftGfx = DeepClone(item);
-        //isEdtGtb = true;
-        BeginEdit(EntityLevel.Gfx, rowguid, draftGfx);
-        _rowPendingOpTypeByRow[rowguid] = PendingOpType.Update;
+    //     SetRowState(EntityLevel.Gfx, item.Rowguid, RowState.EditPending);
+    //     _edGfxOriginals[rowguid] = DeepClone(item);
+    //     draftGfx = DeepClone(item);
+    //     //isEdtGtb = true;
+    //     BeginEdit(EntityLevel.Gfx, rowguid, draftGfx);
+    //     _rowPendingOpTypeByRow[rowguid] = PendingOpType.Update;
 
-        StateHasChanged();
-    }
+    //     StateHasChanged();
+    // }
     // private async Task StartGt2Edit(GsgfixDto item)
     // {
     //     var rowguid = item.Rowguid;

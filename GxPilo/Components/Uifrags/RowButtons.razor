@@ -1,0 +1,43 @@
+﻿@using GxOdShared.GxCrudBase
+@using GxShared.Helpers
+@using BlazorBootstrap
+
+@switch (State)
+{
+    case RowState.Locked:
+        <span class="text-muted">—</span>
+        break;
+
+    case RowState.AddPending:
+    case RowState.EditPending:
+        <Button Color="ButtonColor.Success" Size="ButtonSize.Small" @onclick="OnConfirm">✅ Confirm</Button>
+        <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small" @onclick="OnCancel">❌ Cancel</Button>
+        break;
+
+    case RowState.DeletePending:
+        <Button Color="ButtonColor.Danger" Size="ButtonSize.Small" @onclick="OnConfirmDelete">⚠️ Confirm</Button>
+        <Button Color="ButtonColor.Secondary" Size="ButtonSize.Small" @onclick="OnCancelDelete">❎ Cancel</Button>
+        break;
+
+    default:
+        <Button Color="ButtonColor.Warning" Size="ButtonSize.Small" Disabled="@Busy" @onclick="OnEdit">✏️ Edit</Button>
+        @if (CanDelete)
+        {
+            <Button Color="ButtonColor.Danger" Size="ButtonSize.Small" Disabled="@Busy" @onclick="OnDelete">🗑 Delete</Button>
+        }
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public RowState State { get; set; }
+    [Parameter] public bool Busy { get; set; }              // another row of this level is open
+    [Parameter] public bool CanDelete { get; set; } = true; // false for built-in rows
+    [Parameter] public EventCallback OnEdit { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnConfirmDelete { get; set; }
+    [Parameter] public EventCallback OnCancelDelete { get; set; }
+    [Parameter] public RenderFragment Extra { get; set; } = default;
+    [Parameter] public RenderFragment PendingExtra { get; set; } = default;
+}

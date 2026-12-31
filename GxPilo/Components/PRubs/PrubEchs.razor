@@ -1,0 +1,310 @@
+﻿@page "/prubech"
+@inherits PrubCrudBase
+@namespace GxPilo.Components.PRubs
+
+@layout PrubMenu
+
+@using System
+@using GxShared.Helpers
+@using GxShared.Helpers.CrudHelpers
+@using GxShared.Sess
+@using Simple.OData.Client
+@using GxShared.GxDtos
+@using GxOdShared.GxGuards
+@using GxOdShared.GxCrudBase
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Text.RegularExpressions
+@using System.Security.Claims
+@using GxPilo.Components.Atabls
+@using GxPilo.Services
+@using BlazorBootstrap
+@using GxPilo.Components.Uifrags
+@using Blazored.LocalStorage
+@using AutoMapper
+@using Newtonsoft.Json
+
+
+@if (isLoading)
+{
+    <div class="text-center">
+        <Spinner Color="SpinnerColor.Primary" Size="SpinnerSize.Medium" />
+        <p>Echeancier Loading...</p>
+    </div>
+}
+else
+{
+    <div class="my-container">@ChildContent</div>
+
+    <AuthorizeView>
+        <Authorized Context="AuthContext">
+            @if (!string.IsNullOrEmpty(Imessage))
+            {
+                <div class="bg-info bg-opacity-10" style="font-style:italic;color:red">--> @Imessage</div>
+            }
+
+            @* Keep your toolbar: InputSelects on IMyDom / IMyVue with @bind-Value:after="OuvreMGrid" disabled="@AnyOpen" *@
+            <div class="btn-toolbar" role="toolbar">
+                <label class="me-2">Domaine :</label>
+                <InputSelect @bind-Value="IMyDom" @bind-Value:after="OuvreMGrid" disabled="@AnyOpen" class="me-3" style="width:auto">
+                    <option value="0">?domaine</option>
+                    <option value="1">personne</option>
+                    <option value="2">matiere</option>
+                    @* @foreach (var d in LsDoms)
+                    {
+                        <option value="@d.Elea">@d.Liba</option>
+                    } *@
+                </InputSelect>
+            </div>
+
+            @if (CanOpenMGrid)
+            {
+                <EditForm Context="invform" Model="@curOrga">
+                    <Grid TItem="PlngenDto" Data="@PlanItems" @key="@GetRenderKey(EntityLevel.Plan)"
+                          AllowRowClick="true" OnRowClick="OnPlnRowClick" AllowDetailView="true" Responsive="true"
+                          RowClass="@((x) => GetRowCssFor(EntityLevel.Plan, x.Rowguid))">
+                        <GridColumns>
+                            <GridColumn TItem="PlngenDto" HeaderText="No" Class="xcol1">
+                                <ChildContent Context="item">
+                                    @if (item.Xadd1 == -1) { <span>?@item.Iui</span> }
+                                    else { <span>@(item.Xedt1 == -1 || item.Iui != 0 ? item.Iui : item.Iele)</span> }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="PlngenDto" HeaderText="Designation" Class="xcol3">
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Plan, item.Rowguid)) { <InputText @bind-Value="draftPln.Liba" /> }
+                                    else { @item.Liba }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="PlngenDto" HeaderText="abrege" Class="xcol2">
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Plan, item.Rowguid)) { <InputText @bind-Value="draftPln.Abg" /> }
+                                    else { @item.Abg }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="PlngenDto" HeaderText="Formule" Class="xcol1">
+                                <ChildContent Context="item">
+                                    <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => ShowPlanFormula(item)">
+                                        <i class="bi bi-pencil-square"></i>
+                                        @(IsRowPending(EntityLevel.Plan, item.Rowguid) ? draftPln.Fpsrc : item.Fpsrc)
+                                    </Button>
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="PlngenDto" HeaderText="Eta" Class="xcol1">
+                                <HeaderContent>
+                                    <button type="button" class="btn btn-primary btn-sm"
+                                            disabled="@IsLevelBusy(EntityLevel.Plan)" @onclick="StartPlnNew">➕ Add</button>
+                                </HeaderContent>
+                                <ChildContent Context="item">
+                                    @if (IsRowPending(EntityLevel.Plan, item.Rowguid))
+                                    {
+                                        <InputSelect @bind-Value="draftPln.Eta">
+                                            <option value="0">?choisir</option>
+                                            @foreach (var e in Etats) { <option value="@e.Elea">@e.Liba</option> }
+                                        </InputSelect>
+                                    }
+                                    else { @EtatLabel(item.Eta) }
+                                </ChildContent>
+                            </GridColumn>
+                            <GridColumn TItem="PlngenDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                <ChildContent Context="item">
+                                    <RowButtons State="@GetRowState(EntityLevel.Plan, item.Rowguid)"
+                                                Busy="@IsLevelBusy(EntityLevel.Plan)"
+                                                OnEdit="() => StartPlnEdit(item)"
+                                                OnDelete="() => StartDelete(EntityLevel.Plan, item)"
+                                                OnConfirm="() => ConfirmRowAsync(EntityLevel.Plan)"
+                                                OnCancel="() => CancelRowAsync(EntityLevel.Plan, item)"
+                                                OnConfirmDelete="() => ConfirmRowDelete(EntityLevel.Plan, item)"
+                                                OnCancelDelete="() => CancelDelete(EntityLevel.Plan, item)" />
+                                </ChildContent>
+                            </GridColumn>
+                        </GridColumns>
+
+                        <GridDetailView TItem="PlngenDto" Context="pln">
+                            <div class="mt-2 border-start border-primary border-3 bg-light bg-opacity-25 rounded-end">
+                                <small class="text-muted fw-semibold">Plan ← @pln.Liba (No: @pln.Iele)</small>
+
+                                <Grid TItem="RubvarDto" Data="pln.Rubvars.ToList()" @key="@GetRenderKey(EntityLevel.Rub)"
+                                      AllowRowClick="true" OnRowClick="OnRubRowClick" Responsive="true"
+                                      RowClass="@((x) => GetRowCssFor(EntityLevel.Rub, x.Rowguid))">
+                                    <GridColumns>
+                                        <GridColumn TItem="RubvarDto" HeaderText="No" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (item.Xadd1 == -1) { <span>?@item.Iui</span> }
+                                                else { <span>@(item.Xedt1 == -1 || item.Iui != 0 ? item.Iui : item.Iele)</span> }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="">
+                                            <HeaderContent>Code <span style="font-style:italic;color:red">@Jmessage</span></HeaderContent>
+                                            <ChildContent Context="item">
+                                                <div style="width:90px" class="rubpoint">
+                                                    @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                    {
+                                                        <InputText @bind-Value="draftRub.Scdrub" class="w-100" placeholder="code"
+                                                                   maxlength="@_lgcdu" @onblur="() => CheckCode(pln, draftRub)" />
+                                                    }
+                                                    else { @item.Scdrub }
+                                                </div>
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Designation" Class="xcol3">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid)) { <InputText @bind-Value="draftRub.Liba" /> }
+                                                else { @item.Liba }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Abrege" Class="xcol2">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid)) { <InputText @bind-Value="draftRub.Abg" /> }
+                                                else { @item.Abg }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Ajustmt" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                {
+                                                    <InputSelect @bind-Value="draftRub.Ajstyp">
+                                                        @foreach (var t in Fixes(2)) { <option value="@t.Elea">@t.Liba</option> }
+                                                    </InputSelect>
+                                                }
+                                                else { @FixLabel(2, item.Ajstyp) }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Type" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                {
+                                                    <InputSelect @bind-Value="draftRub.Ectype">
+                                                        @foreach (var t in Fixes(1)) { <option value="@t.Elea">@t.Liba</option> }
+                                                    </InputSelect>
+                                                }
+                                                else { @FixLabel(1, item.Ectype) }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Mode" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                {
+                                                    <InputSelect @bind-Value="draftRub.Ecmode">
+                                                        @foreach (var t in Fixes(4)) { <option value="@t.Elea">@t.Liba</option> }
+                                                    </InputSelect>
+                                                }
+                                                else { @FixLabel(4, item.Ecmode) }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Max Amount" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid)) { <InputNumber @bind-Value="draftRub.Ecmount" TValue="decimal?" /> }
+                                                else { @item.Ecmount }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Freq" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                {
+                                                    <InputSelect @bind-Value="draftRub.Ecfreq">
+                                                        @foreach (var f in Enum.GetValues<Frequency>())
+                                                        {
+                                                            <option value="@((int)f)">@f</option>
+                                                        }
+                                                    </InputSelect>
+                                                }
+                                                else
+                                                {
+
+                                                    @((Frequency)(item.Ecfreq ?? 1))
+                                                }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Début" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                {
+                                                    <InputDate @bind-Value="draftRub.Ddate" />
+                                                }
+                                                else
+                                                {
+
+                                                    @item.Ddate?.ToString("yyyy-MM-dd")
+                                                }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Montt/Nbre" IsVisible="@inModM" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid)) { <InputNumber @bind-Value="draftRub.Ecannu" TValue="decimal?" /> }
+                                                else { @item.Ecannu }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Nb.Ech." IsVisible="@outModM" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid)) { <InputNumber @bind-Value="draftRub.Nbech" /> }
+                                                else { @item.Nbech }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Formule" Class="xcol1">
+                                            <ChildContent Context="item">
+                                                <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => ShowRubFormula(item)">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                    @(IsRowPending(EntityLevel.Rub, item.Rowguid) ? draftRub.Frsrc : item.Frsrc)
+                                                </Button>
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Eta">
+                                            <HeaderContent>
+                                                <button type="button" class="btn btn-primary btn-sm"
+                                                        disabled="@IsLevelBusy(EntityLevel.Rub)" @onclick="() => StartRubNew(pln)">➕ Add</button>
+                                            </HeaderContent>
+                                            <ChildContent Context="item">
+                                                @if (IsRowPending(EntityLevel.Rub, item.Rowguid))
+                                                {
+                                                    <InputSelect @bind-Value="draftRub.Eta" style="width:auto">
+                                                        <option value="0">?etat</option>
+                                                        @foreach (var e in Etats) { <option value="@e.Elea">@e.Liba</option> }
+                                                    </InputSelect>
+                                                }
+                                                else { @EtatLabel(item.Eta) }
+                                            </ChildContent>
+                                        </GridColumn>
+                                        <GridColumn TItem="RubvarDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                            <ChildContent Context="item">
+                                                <RowButtons State="@GetRowState(EntityLevel.Rub, item.Rowguid)"
+                                                            Busy="@IsLevelBusy(EntityLevel.Rub)"
+                                                            OnEdit="() => On(item, () => StartRubEdit(item))"
+                                                            OnDelete="() => On(item, () => StartDelete(EntityLevel.Rub, item))"
+                                                            OnConfirm="() => ConfirmRowAsync(EntityLevel.Rub)"
+                                                            OnCancel="() => On(item, () => CancelRowAsync(EntityLevel.Rub, item))"
+                                                            OnConfirmDelete="() => On(item, () => ConfirmRowDelete(EntityLevel.Rub, item))"
+                                                            OnCancelDelete="() => On(item, () => CancelDelete(EntityLevel.Rub, item))" />
+                                            </ChildContent>
+                                        </GridColumn>
+                                    </GridColumns>
+                                </Grid>
+                            </div>
+                        </GridDetailView>
+                    </Grid>
+                </EditForm>
+            }
+
+            <Modal @ref="pForuModal" Size="ModalSize.Large" Title="Formule plan">
+                <BodyTemplate>
+                    @if (curPlan is not null && IsRowPending(EntityLevel.Plan, curPlan.Rowguid))
+                    { <InputTextArea class="form-control" rows="8" @bind-Value="draftPln.Fpsrc" /> }
+                    else { @curPlan?.Fpsrc }
+                </BodyTemplate>
+                <FooterTemplate>
+                    <Button Color="ButtonColor.Secondary" @onclick="() => pForuModal.HideAsync()">Fermer</Button>
+                </FooterTemplate>
+            </Modal>
+
+            <Modal @ref="rForuModal" Size="ModalSize.Large" Title="Formule rubrique">
+                <BodyTemplate>
+                    @if (curRubr is not null && IsRowPending(EntityLevel.Rub, curRubr.Rowguid))
+                    { <InputTextArea class="form-control" rows="6" @bind-Value="draftRub.Frsrc" /> }
+                    else { @curRubr?.Frsrc }
+                </BodyTemplate>
+                <FooterTemplate>
+                    <Button Color="ButtonColor.Secondary" @onclick="() => rForuModal.HideAsync()">Fermer</Button>
+                </FooterTemplate>
+            </Modal>
+        </Authorized>
+    </AuthorizeView>
+}

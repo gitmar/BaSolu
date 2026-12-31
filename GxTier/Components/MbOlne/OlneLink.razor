@@ -75,6 +75,9 @@
 @if (_isDiv)
 {
     <div class="d-flex align-items-center gap-1 mt-2">
+        <label class="fw-bold">Niveau? :</label>
+        <input type="checkbox" checked="@_isLvl"
+               @onchange="@(e => { _isLvl = (bool)e.Value!; })" />
         <InputSelect @bind-Value="_chxPln">
             <option value="0">?choisir</option>
             @foreach (var pl in LsPlans.ToList())
@@ -151,6 +154,7 @@
     private int _isStat = 0;
     private int _chxNiv = 0, _chxPln = 0;
     private bool _isDiv = false;
+    private bool _isLvl = false;
     private bool _isAdr = false;
 
     private HttpClient _apiClient = default!;
@@ -211,6 +215,7 @@
             Expires = _expDate,
             Istat = _isStat, //statut
             SiDiv = _isDiv == true ? 1 : 0, //affects
+            SiLvl = _isLvl == true ? 1 : 0, //with niveau
             Ihie = _chxNiv, //affectation noeud
             Ipln = _chxPln, //plan affection
             SiAdr = _isAdr == true ? 1 : 0

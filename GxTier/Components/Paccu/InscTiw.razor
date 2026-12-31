@@ -1,6 +1,6 @@
 ﻿@page "/insctiw"
 @layout EnrolMenu
-@inherits EnrolCrudBase
+@inherits EnrolCrudBase<TiewelDto, TiwaflDto>
 
 @using System.Linq.Expressions
 @using GxShared.GxDtos
@@ -48,7 +48,7 @@
         <Authorized Context="authtiwcontext">
             <!-- Statut -->
             <div class="d-flex align-items-center gap-2 mb-2">
-                <label>statut</label>
+                <label>statut** :</label>
                 <select class="form-select form-select-sm w-auto"
                         value="@IMyStat" @onchange="OnStatChanged">
                     <option value="0">?statut</option>
@@ -57,9 +57,9 @@
                         <option value="@sta.Tref">@sta.Liba</option>
                     }
                 </select>
-                <label>affectation</label>
+                <label>affectation** :</label>
                 <select class="form-select form-select-sm w-auto"
-                        value="@IMyDiv" @onchange="OnStatChanged">
+                        value="@IMyDiv" @onchange="OnDivChanged">
                     <option value="0">?affect</option>
                     @foreach (var sta in divItems ?? Enumerable.Empty<Gpdivh>())
                     {
@@ -68,7 +68,7 @@
                 </select>
             </div>
 
-            @if (IMyStat != 0)
+            @if (IMyStat != 0 && IMyDiv != 0)
             {
                 <div class="container">
                     <Tabs @ref="tiwTbRef">
@@ -93,39 +93,50 @@
                                             @curTiw.Zmatri
                                         }
                                     </div>
-                                    <PTiwGdHelper @key="@($"{Ugpe}-{IMyStat}")"
-                                                  Idorg="@curOrga.Idorg"
+                                    @* In InscTiw.razor, replace the whole <PTiwGdHelper ... /> element with this.
+   CTiwGdHelper does not appear in the page: PTiwGdHelper renders it. *@
+                                    <PTiwGdHelper TPer="TiewelDto" TAff="TiwaflDto"
+                                                  @key="@($"{Ugpe}-{IMyStat}")"
+                                                  Idorg="@curOrga.Idorg" 
+                                                  Ugpe="@Ugpe" 
+                                                  CurStat="@IMyStat" 
+                                                  Efrm="@Ctx.Efrm"
                                                   Entity="@curTiw"
                                                   Draft="@(GetDraft(EntityLevel.Tiw) as TiewelDto)"
-                                                  PrefReader="@_prefReader" EnsTbls="@EnsTbls" EnsAtrs="@EnsAtrs" EnsVars="@EnsVars"
-                                                  LsEtas="@LsEtas" DocStyps="@DocStyps"
-                                                  Ugpe="@Ugpe" CurStat="@IMyStat" Efrm="@Ctx.Efrm"
-                                                  WflItems="@WflShown(IMyGAfl).ToList()"
-                                                  IsEditing="@IsTiwEditing(curTiw)" ChildBusy="@ChildBusy"
-                                                  ConfState="@ConfState"
+                                                  PrefReader="@_prefReader" EnsTbls="@EnsTbls" EnsAtrs="@EnsAtrs"
+                                                  IsEditing="@IsPersonEditing(curTiw)"
+                                                  ChildBusy="@ChildBusy"
                                                   PersonMode="@ModeOf(EntityLevel.Tiw, curTiw.Rowguid)"
                                                   PersonLocked="@LockedFor(EntityLevel.Tiw, curTiw.Rowguid)"
                                                   OnConfirm="@ConfirmPerson"
                                                   OnCancel="@CancelPerson"
                                                   OnEditPerson="@StartEditTiw"
                                                   OnDeletePerson="@(p => StartRowDelete(EntityLevel.Tiw, p.Rowguid))"
-                                                  IsEditingFn="@IsWflEditing"
+                                                  OnConfirmDeletePerson="@ConfirmPersonDeleteAsync"
+                                                  OnCancelDeletePerson="@(p => CancelDelete(EntityLevel.Tiw, p))"
+                                                  WflItems="@WflShown(IMyGAfl).ToList()"
+                                                  IsEditingFn="@IsAffiliateEditing"
                                                   GetDraftFn="@(() => GetDraft(EntityLevel.Wfl) as TiwaflDto)"
+                                                  IsDeletingFn="@(w => GetRowState(EntityLevel.Wfl, w.Rowguid) == RowState.DeletePending)"
                                                   OnStartEditWfl="@StartEditWfl"
                                                   OnConfirmWfl="@ConfirmWfl"
                                                   OnCancelWfl="@CancelWfl"
-                                                  IsDeletingFn="@(w => GetRowState(EntityLevel.Wfl, w.Rowguid) == RowState.DeletePending)"
                                                   OnDeleteWfl="@(w => StartRowDelete(EntityLevel.Wfl, w.Rowguid))"
-                                                  OnConfirmDeleteWfl="@(w => ConfirmDelete(EntityLevel.Wfl, w, true))"
-                                                  OnCancelDeleteWfl="@(w => CancelDelete(EntityLevel.Wfl, w))"
+                                                  OnConfirmDeleteWfl="@ConfirmRowDelete"
+                                                  OnCancelDeleteWfl="@CancelRowDelete"
                                                   AfilOptions="@AfilOptions"
                                                   @bind-SelectedAfil="IMyGAfl"
                                                   OnAddChild="@AddChild"
                                                   CanAddChild="@CanAddAffiliate(IMyGAfl)"
                                                   CanSelectGroup="@PersonConfirmed"
                                                   AddCountLabel="@(IMyGAfl > 0 ? $"({AffiliateCount(IMyGAfl)}/{AffiliateLimit(IMyGAfl)})" : "")"
-                                                  curWfl="@curWfl" ChldMatri="@ChldMatri"
-                                                  Docs="@Docs" />
+                                                  ChldMatri="@ChldMatri"
+                                                  Docs="@Docs"
+                                                  PersonDocCtxFn="@PersonDocCtx"
+                                                  CanAddPersonDocFn="@(_ => DocCanAdd(null))"
+                                                  DocReadyFn="@DocReady"
+                                                  DocOwnerFor="@AffiliateDocCtx"
+                                                  CanAddDocFor="@DocCanAdd" />
                                 </EditForm>
                             </Content>
                         </Tab>
@@ -152,9 +163,19 @@
                                             </ul>
                                         }
                                     </div>
-                                    <Grid TItem="TiewelDto" Data="@WaitingTiewels" AllowSelection="true"
-                                          SelectionMode="GridSelectionMode.Multiple" Responsive="true">
+                                    <Grid TItem="TiewelDto" 
+                                        Data="@WaitingTiewels" 
+                                        AllowSelection="true"
+                                          SelectionMode="GridSelectionMode.Multiple" 
+                                          Responsive="true">
                                         <GridColumns>
+                                            <GridColumn TItem="TiewelDto" HeaderText="✔" Filterable="false">
+                                                <ChildContent Context="item">
+                                                    <input type="checkbox" class="form-check-input"
+                                                           checked="@selected.Contains(item.Id)"
+                                                           @onchange="e => Toggle(item.Id, e.Value is true)" />
+                                                </ChildContent>
+                                            </GridColumn>
                                             <GridColumn TItem="TiewelDto" HeaderText="No">
                                                 <ChildContent Context="item">@DisplayNo(item)</ChildContent>
                                             </GridColumn>
@@ -235,7 +256,6 @@
     private List<Gpvar> ChldAfls = new();
     public List<Gpatr> EnsAtrs = new();
     public List<Gpvar> EnsVars = new();
-
     protected override List<GsgfixDto> DocGroupsAndRules => DocStyps;
     protected override List<Gpfixe> DocStatuses => LsEtas;
 
@@ -250,16 +270,39 @@
         return mtyp > 0 ? mtyp : int.MaxValue;     // 0 or null = no limit
     }
     private IEnumerable<TiewelDto> WaitingTiewels =>
-    TiwItems.Where(t => t.Id > 0 && t.Atyp < 0);
+        TiwItems.Where(t => t.Id > 0 && (t.Istep == -3 || t.Istep == -2));
+    private List<TiewelDto> _waiting = new();
+    private List<TiewelDto> Waiting
+    {
+        get
+        {
+            var now = WaitingTiewels.ToList();
+            if (!now.SequenceEqual(_waiting)) _waiting = now;   // new list only when content changes
+            return _waiting;
+        }
+    }
     private bool CanBeVerified => WaitingTiewels.Any();
     private bool CanValidate => !HasStaged && !RowOpen;
 
-    private HashSet<TiewelDto> selected = new();
+    //private HashSet<TiewelDto> selected = new();
     private bool validating;
     private List<(string Dossier, string Message)> failures = new();
+    private void OnDivChanged(ChangeEventArgs e) =>
+       IMyDiv = int.TryParse(e.Value?.ToString(), out var v) ? v : 0;
 
-    private Task OnSelectedChanged(HashSet<TiewelDto> items) { selected = items; return Task.CompletedTask; }
-    private Task ValidateSelectedAsync() => ValidateAsync(selected.Select(t => t.Id));
+    private HashSet<int> selected = new();   // Ids of the ticked people
+    // private Task OnSelectedChanged(HashSet<TiewelDto> items) 
+    // { 
+    //     selected = items; 
+    //     return Task.CompletedTask; 
+    // }
+    // private Task OnSelectedChanged(HashSet<TiewelDto> items)
+    // {
+    //     selected = items.Select(x => x.Id).ToHashSet();
+    //     return Task.CompletedTask;
+    // }
+    //private Task ValidateSelectedAsync() => ValidateAsync(selected.Select(t => t.Id));
+    private Task ValidateSelectedAsync() => ValidateAsync(selected);
     private Task ValidateAllAsync() => ValidateAsync(WaitingTiewels.Select(t => t.Id));
 
     // ---- Lifecycle ----
@@ -308,7 +351,8 @@
             isLoading = false;
         }
     }
-    private void InitDocs()
+
+    protected override void InitDocs()
     {
         if (curOrga is null) return;
         DocStyps = curOrga?.Gsgfixes.Where(f => (f.Gvars == 3 || f.Gvars == 8)).ToList() ?? new();
@@ -346,10 +390,10 @@
         curTiw.Zmatri = isValid ? Zmatri : "";
 
     // ---- Person ----
-    // protected override void BeforePersonConfirm(TiewelDto p)
-    // {
-    //     if (SiDiv == 1) p.Ihie = IMyDiv;
-    // }
+    protected override void BeforePersonConfirm(TiewelDto p)
+    {
+        p.Istep = -2; //cree au bureau
+    }
     private async Task StartTiwNew(string? matricule)
     {
         var newTiw = new TiewelDto
@@ -379,7 +423,7 @@
 
         curTiw = tiw;
         curTiw.Xedt1 = -1;
-        curTiw.Iui = curTiw.Iele;
+        curTiw.Iui = curTiw.Iele ?? 0;
         await StartEditTiw(curTiw);
         await tiwTbRef.ShowTabByNameAsync("CandTab");
     }
@@ -395,6 +439,7 @@
         ResetRowState(level, rowguid);
         await tiwTbRef.ShowTabByNameAsync("CandTab");
     }
+
     private async Task ValidateAsync(IEnumerable<int> ids)
     {
         var list = ids.Distinct().ToList();
@@ -404,7 +449,7 @@
         failures.Clear();
         try
         {
-            var resp = await _dftClient.PostAsJsonAsync("tiersp/validate", new ValidateRequest(list));
+            var resp = await _dftClient.PostAsJsonAsync("tiersps/validate", new ValidateRequest(list));
             if (!resp.IsSuccessStatusCode)
             {
                 MessageService.Show("Échec de la validation", ToastType.Danger);
@@ -437,16 +482,16 @@
         }
         finally { validating = false; }
     }
-    protected async Task ConfirmPersonDeleteAsync(TiewelDto p)
-    {
-        // Affiliates first, then the person
-        foreach (var w in WflItems.Where(w => w.Prowguid == p.Rowguid).ToList())
-            await ConfirmDelete(EntityLevel.Wfl, w, true);
-        await ConfirmDelete(EntityLevel.Tiw, p, true);
+    // protected async Task ConfirmPersonDeleteAsync(TiewelDto p)
+    // {
+    //     // Affiliates first, then the person
+    //     foreach (var w in WflItems.Where(w => w.Prowguid == p.Rowguid).ToList())
+    //         await ConfirmDelete(EntityLevel.Wfl, w, true);
+    //     await ConfirmDelete(EntityLevel.Tiw, p, true);
 
-        if (curTiw.Rowguid == p.Rowguid)
-            curTiw = TiwItems.FirstOrDefault() ?? new();
-    }
+    //     if (curTiw.Rowguid == p.Rowguid)
+    //         curTiw = TiwItems.FirstOrDefault() ?? new();
+    // }
     private async Task ConfirmDeleteWfl(TiwaflDto a)
     {
         if (a.Id == 0)   // never saved: nothing to delete on the server
@@ -456,5 +501,10 @@
             return;
         }
         await ConfirmDelete(EntityLevel.Wfl, a, true);
+    }
+    private void Toggle(int id, bool isChecked)
+    {
+        if (isChecked) selected.Add(id);
+        else selected.Remove(id);
     }
 }

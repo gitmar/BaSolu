@@ -16,6 +16,7 @@
 @using GxShared.GxDtos
 @using GxShared.InDtos
 @using GxOdShared.GxGuards
+@using GxOdShared.GxCrudBase
 @using AutoMapper
 @using Microsoft.AspNetCore.Components.Forms
 @using GxTie.Components.PDocs
@@ -763,6 +764,14 @@ Console.WriteLine($"B: after LoadAsync, items={DocItems.Count}");
 
     private async Task ConfirmDocDelete(GadocDto item)
     {
+        if (item.Id == 0)
+        {
+            RemoveByRowguid(EntityLevel.Doc, item.Rowguid);
+            await Guard.CancelTrackAsync(item.Rowguid, PendingOpType.Insert);
+            ResetRowState(EntityLevel.Doc, item.Rowguid);
+            await OnDocsChanged.InvokeAsync();
+            return;
+        }
         await ConfirmDelete(EntityLevel.Doc, item, true);
         origGaDocs.RemoveAll(x => x.Rowguid == item.Rowguid);
         await OnDocsChanged.InvokeAsync();
@@ -772,9 +781,14 @@ Console.WriteLine($"B: after LoadAsync, items={DocItems.Count}");
 
     private async Task CancelDocDelete(Guid rowguid)
     {
-        await CancelDelete(EntityLevel.Doc, rowguid);
-        await InvokeAsync(StateHasChanged);
+        var item = DocItems.FirstOrDefault(d => d.Rowguid == rowguid);
+        if (item is not null) await CancelDelete(EntityLevel.Doc, item);
     }
+    // private async Task CancelDocDelete(Guid rowguid)
+    // {
+    //     await CancelDelete(EntityLevel.Doc, rowguid);
+    //     await InvokeAsync(StateHasChanged);
+    // }
 
     private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
     {

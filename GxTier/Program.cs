@@ -8,6 +8,7 @@ using GxFormula.Forasource;
 
 using GxOdShared.GxGuards;
 using GxOdShared.GxMapping;
+using GxOdShared.Facture;
 using GxShared.Cols;
 
 using GxShared.Helpers;
@@ -162,6 +163,7 @@ builder.Services.AddScoped<OrgDocService>();
 builder.Services.AddScoped<IGadocLoader, DocHostService>();
 builder.Services.AddScoped<DocHost>();
 builder.Services.AddScoped<IClientMatriculeOrdreService, ClientMatriculeOrdreService>();
+builder.Services.AddScoped<IClientFactureNumeroService, ClientFactureNumeroService>();
 //builder.Services.AddScoped<PouchDbService>();
 builder.Services.AddSingleton<IMessageService, MessageService>();
 builder.Services.AddSingleton<LoadingService>();

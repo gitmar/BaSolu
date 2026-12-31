@@ -1,0 +1,91 @@
+﻿@page "/subscriptpanel"
+
+@using GxShared.GxDtos
+@using GxOdShared.Echeancier
+@using GxShared.Sess
+
+<div class="d-flex align-items-center border rounded p-2 mb-2">
+    <select class="form-select w-auto d-inline me-2" value="@planId" @onchange="OnPlan">
+        <option value="0">?plan</option>
+        @foreach (var p in Plans)
+        {
+            <option value="@p.Id">@p.Abg-@p.Liba</option>
+        }
+    </select>
+    @if (plan != null)
+    {
+        <select class="form-select w-auto d-inline me-2" value="@(rub?.Id ?? 0)" @onchange="OnRub">
+            <option value="0">?rubrique</option>
+            @foreach (var r in plan.Rubvars)
+            {
+                <option value="@r.Id">@r.Abg-@r.Liba</option>
+            }
+        </select>
+    }
+</div>
+<div class="d-flex align-items-center border rounded p-2 mb-2">
+    <InputDate @bind-Value="Start" /> <InputDate @bind-Value="End" />
+    <InputNumber @bind-Value="Total" TValue="decimal?" /> <InputNumber @bind-Value="Count" TValue="int?" />
+    <InputSelect @bind-Value="Freq">
+        <option value="">(modèle)</option>
+        @foreach (var f in Enum.GetValues<Frequency>())
+        {
+            <option value="@f">@f</option>
+        }
+    </InputSelect>
+    <button class="btn btn-primary btn-sm" disabled="@(rub is null || Persons.Count == 0)" @onclick="Generate">Générer</button>
+    <button class="btn btn-success btn-sm" disabled="@(Drafts.Items.Count == 0)" @onclick="Drafts.Stage">Valider (@Drafts.Items.Count)</button>
+    <button class="btn btn-secondary btn-sm" disabled="@(Drafts.Items.Count == 0)" @onclick="Drafts.Cancel">Annuler</button>
+
+    @foreach (var d in Drafts.Items)
+    {
+        <details>
+            <summary>@d.Fullname : @d.Ecmount en @d.Nbech éch., solde final @d.Ecsolde</summary>
+            <table class="table table-sm">
+                @foreach (var l in d.Actdets)
+                {
+                    <tr><td>@l.Liba</td><td>@l.Eddate?.ToString("yyyy-MM-dd")</td><td>@l.Edmount</td><td>@l.Edsolde</td></tr>
+                }
+            </table>
+        </details>
+    }
+</div>
+
+@code {
+    //[Parameter] public List<PlngenDto> Templates { get; set; } = new();
+    [Parameter] public List<TierspDto> Persons { get; set; } = new();    // one item = individual, many = mass
+    [Parameter] public SubscriptionDrafts Drafts { get; set; } = default!;
+    [Parameter] public int Idorg { get; set; }
+    [Parameter] public EventCallback<string> OnMessage { get; set; }
+    [Parameter] public List<Gplan> Plans { get; set; } = new();
+    [Parameter] public Func<int, Task<PlngenDto?>> LoadPlan { get; set; } = default!;
+
+    private int planId;
+    private PlngenDto? plan;
+    private RubvarDto? rub;
+
+    private async Task OnPlan(ChangeEventArgs e)
+    {
+        planId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+        rub = null;
+        plan = planId == 0 ? null : await LoadPlan(planId);
+    }
+
+    //private PlngenDto? plan; private RubvarDto? rub;
+    private DateTime? Start, End; private decimal? Total; private int? Count; private Frequency? Freq;
+
+    private static IEnumerable<RubvarDto> RubsOf(PlngenDto? p) =>
+        p?.Rubvars.Where(r => r.Id > 0 && r.Vgpe == 2) ?? Enumerable.Empty<RubvarDto>();
+    //private void OnPlan(ChangeEventArgs e) { plan = Templates.FirstOrDefault(p => p.Id.ToString() == (string?)e.Value); rub = null; }
+    private void OnRub(ChangeEventArgs e) => rub = RubsOf(plan).FirstOrDefault(r => r.Id.ToString() == (string?)e.Value);
+
+    private async Task Generate()
+    {
+        try
+        {
+            var skipped = await Drafts.GenerateAsync(Persons, rub!, Idorg, new EchOverrides(Start, End, Total, Count, Freq));
+            await OnMessage.InvokeAsync(skipped.Count > 0 ? $"Ignorés : {string.Join(", ", skipped)}" : "");
+        }
+        catch (InvalidOperationException ex) { await OnMessage.InvokeAsync(ex.Message); }
+    }
+}

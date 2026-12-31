@@ -1,0 +1,47 @@
+﻿@namespace GxTie.Components.Psubsc
+@inherits SaieCrudBase
+
+@if (Loading)
+{
+    <div class="text-center"><Spinner Color="SpinnerColor.Primary" Size="SpinnerSize.Medium" /><p>Souscriptions Loading...</p></div>
+}
+else
+{
+    <AuthorizeView>
+        <Authorized Context="auth">
+
+            @if (!string.IsNullOrEmpty(Msg)) { <div class="bg-info bg-opacity-10" style="font-style:italic;color:red">--> @Msg</div> }
+
+            @* <p>nb.pln : @Plans.Count et pln no @SelPlan</p> *@
+
+            @* <select class="form-select w-auto" value="@SelPlan" @onchange="OnPlanChanged">
+                <option value="0">-- Plan --</option>
+                @foreach (var p in Plans)
+                {
+                    <option value="@p.Id">@p.Liba</option>
+                }
+            </select> *@
+            <SubscriptPanel Plans="Plans" LoadPlan="LoadPlanAsync" Persons="Selected" Drafts="Drafts" Idorg="Idorg" OnMessage="SetMsg" />
+           
+            <div class="mb-2">
+                <input class="form-control d-inline w-auto" placeholder="recherche" @bind="Search" @bind:event="oninput" />
+                <button class="btn btn-sm btn-secondary" @onclick="SelectFiltered">Tout sélectionner</button>
+                <button class="btn btn-sm btn-secondary" @onclick="ClearSel">Vider</button>
+                <span class="ms-2">@SelIds.Count sélectionné(s)</span>
+            </div>
+
+            <table class="table table-sm">
+                <thead><tr><th></th><th>Nom</th></tr></thead>
+                <tbody>
+                @foreach (var t in Filtered)
+                {
+                    <tr>
+                        <td><input type="checkbox" checked="@SelIds.Contains(t.Id)" @onchange="e => Toggle(t.Id, e.Value is true)" /></td>
+                        <td>@t.Nom @t.Pnom</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </Authorized>
+    </AuthorizeView>
+}

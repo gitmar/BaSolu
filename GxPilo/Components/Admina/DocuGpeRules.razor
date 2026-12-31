@@ -198,7 +198,20 @@
                                 }
                             </ChildContent>
                         </GridColumn>
-
+                        <GridColumn TItem="GsgfixDto" HeaderText="Obligat.?" Class="xcol1">
+                            <ChildContent Context="item">
+                                @if (IsRulePending(item))
+                                {
+                                    <input type="checkbox"
+                                           checked="@(draftRule.Ktyp == 1)"
+                                           @onchange="e => OnKtypChanged(e)" />
+                                }
+                                else
+                                {
+                                    <input type="checkbox" checked="@(item.Ktyp == 1)" disabled />
+                                }
+                            </ChildContent>
+                        </GridColumn>
                         <GridColumn TItem="GsgfixDto" HeaderText="Téléchg.?" Class="xcol1">
                             <ChildContent Context="item">
                                 @if (IsRulePending(item))
@@ -313,7 +326,7 @@
 @code {
     [Parameter] public IODataClient _InODaClient { get; set; }
     [Parameter] public GxorgaDto curOrga { get; set; }
-    [Parameter] public List<GsgfixDto> orgFixes { get; set; }
+    //[Parameter] public List<GsgfixDto> orgFixes { get; set; }
     [Parameter] public List<Gpfixe> LsEtas { get; set; }
     [Parameter] public int toMenu { get; set; }
     [Parameter] public RenderFragment ChildContent { get; set; }
@@ -341,6 +354,7 @@
     private Guid? pendingRuleGuid;
 
     private readonly Dictionary<Guid, Guid> _insertOps = new(); // Rowguid -> opId
+    private List<GsgfixDto> orgFixes = new();
 
     private IEnumerable<Gpfixe> StatusOptions =>
         LsFixes.Where(x => x.Gvars == 32 && x.Itb == 1 && x.Elea != 0);
@@ -376,6 +390,7 @@
             _guard.OnChanges += OnGuardChanges;
             _subscribedGuard = _guard;
         }
+        orgFixes = curOrga.Gsgfixes.ToList();
     }
 
     private void OnGuardChanges()
@@ -508,7 +523,13 @@
     private void OnJtypChanged(ChangeEventArgs e)
     {
         draftRule.Jtyp = (e.Value is bool b && b) ? 1 : 0;
-        if (draftRule.Jtyp != 1) draftRule.Ivala = 0;
+        if (draftRule.Jtyp != 1) draftRule.Jtyp = 0;
+    }
+    // --------- document required
+    private void OnKtypChanged(ChangeEventArgs e)
+    {
+        draftRule.Ktyp = (e.Value is bool b && b) ? 1 : 0;
+        if (draftRule.Ktyp != 1) draftRule.Ktyp = 0;
     }
 
     private void StartRuleAdd(GsgfixDto grp)

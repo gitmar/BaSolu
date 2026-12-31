@@ -120,7 +120,7 @@ namespace GxTie.Services.Calculation
                 Resdets = ctx.Resdets,
                 EnsGrls = ctx.EnsGrls,
                 EnsTbls = ctx.EnsTbls,
-                Csess = ctx.Csess,
+                Isess = ctx.Isess,
                 Iord = ctx.Iord,
                 PreviousLines = previousLines
             };

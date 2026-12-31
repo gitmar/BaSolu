@@ -1,4 +1,5 @@
 ﻿using GxOdShared.GxGuards;
+using GxOdShared.GxCrudBase;
 
 using GxTie.Components.Uifrags;
 
@@ -66,9 +67,6 @@ namespace GxTie.Components.PDocs
                     //    break;
             }
         }
-        protected override void ReloadAsync()
-        {
-            throw new NotImplementedException();
-        }
+        protected override Task ReloadAsync() => Task.CompletedTask;   // anonymous: nothing to re-read
     }
 }

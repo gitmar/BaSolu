@@ -1,0 +1,28 @@
+﻿@namespace GxPilo.Components.Organ
+@using GxShared.InDtos
+
+<div class="org-node">
+    @if (Node.Children.Count > 0)
+    {
+        <button type="button" class="btn btn-sm btn-link p-0 me-2" @onclick="Toggle">
+            @(Node.IsExpanded ? "−" : "+")
+        </button>
+    }
+    @Node.Liba
+
+    @if (Node.IsExpanded && Node.Children.Count > 0)
+    {
+        <div class="org-children">
+            @foreach (var child in Node.Children)
+            {
+                <OrgNode @key="child.Id" Node="child" />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public OrgnDto Node { get; set; } = default!;
+
+    private void Toggle() => Node.IsExpanded = !Node.IsExpanded;
+}

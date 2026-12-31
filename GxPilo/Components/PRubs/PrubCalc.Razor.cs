@@ -1,119 +1,113 @@
-﻿using GxShared.GxDtos;
-using GxShared.Helpers;
+﻿using BlazorBootstrap;
+
+using global::GxPilo.Components.Uifrags;
+
 using GxOdShared.GxGuards;
 
-using GxPilo.Components.Uifrags;
+using GxShared.GxDtos;
+using GxShared.Helpers;
+using GxShared.Utilities;
+using GxShared.Sess;
 
-namespace GxPilo.Components.PRubs
+namespace GxPilo.Components.PRubs;
+
+public partial class PrubCalc : PrubCrudBase
 {
-    public partial class PrubCalc : CompUICrudBase
+    public PrubCalc(IPendingChangesGuard guard) : base(guard)
     {
-        public PrubCalc(IPendingChangesGuard guard) : base(guard)
-        {
-        }
-
-        protected override void SubscribeToGuard()
-        {
-        }
-
-        protected override string GetEntitySetName(EntityLevel level)
-        {
-            return base.GetEntitySetName(level);
-        }
-        protected override void RemoveFromLocalCollection(EntityLevel level, object entity)
-        { }
-        protected override void OnEntitySaved(EntityLevel level, object entity)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    {
-                        var src = (PlngenDto)entity;
-                        var target = MyDaPlans.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitPlnDraft(target, src);
-                        break;
-                    }
-                case EntityLevel.Rub:
-                    {
-                        var src = (RubvarDto)entity;
-                        var target = MyDaRubs.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitRubDraft(target, src);
-                        break;
-                    }
-                case EntityLevel.Fmt:
-                    {
-                        var src = (RubfmtDto)entity;
-                        var target = MyDaFmts.FirstOrDefault(x => x.Rowguid == src.Rowguid);
-                        if (target != null) CommitFmtDraft(target, src);
-                        break;
-                    }
-            }
-        }
-        protected override void ClearAddRow(EntityLevel level, Guid rowguid)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    draftPln = null;
-                    PlnRenderKey = Guid.Empty;
-                    break;
-
-                case EntityLevel.Rub:
-                    draftRub = null;
-                    RubRenderKey = Guid.Empty;
-                    break;
-
-                case EntityLevel.Fmt:
-                    draftFmt = null;
-                    FmtRenderKey = Guid.Empty;
-                    break;
-            }
-
-            //await InvokeAsync(StateHasChanged);
-        }
-        protected override void ClearEditRow(EntityLevel level, Guid rowguid)
-        {
-            switch (level)
-            {
-                case EntityLevel.Plan:
-                    var idxp = PlanItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxp >= 0)
-                        PlanItems[idxp] = DeepClone(_edPlnOriginals[rowguid]);
-                    draftPln = null;
-                    PlnRenderKey = Guid.Empty;
-                    Console.WriteLine($"Cancel row {rowguid}: draftPln={(draftPln == null ? "null" : "set")}, PlnRenderKey={PlnRenderKey}");
-
-                    break;
-                case EntityLevel.Rub:
-                    var idxr = RubItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxr >= 0)
-                        RubItems[idxr] = DeepClone(_edRubOriginals[rowguid]);
-                    draftRub = null;
-                    RubRenderKey = Guid.Empty;
-                    break;
-                case EntityLevel.Fmt:
-                    var idxf = FmtItems.FindIndex(x => x.Rowguid == rowguid);
-                    if (idxf >= 0)
-                        FmtItems[idxf] = DeepClone(_edFmtOriginals[rowguid]);
-                    draftFmt = null;
-                    FmtRenderKey = Guid.Empty;
-                    break;
-            }
-        }
-        private void curPlanVue(int xvue)
-        {
-
-        }
-        private void curPlanFor(int xvue)
-        {
-
-        }
-        //private void curPlanTier(int xtie)
-        //{
-        //    if (IMyDom != 0 && IMyAtr != 0 && IMyVue != 0)
-        //        InvokeAsync(StateHasChanged);
-        //}
+        IMyDom = 5;             // calculs
     }
+
+    protected override int IMyGpln => 5;
+
+    private List<Gpvar> LsGties = new();
+    //private Modal pForuModal = default!;
+    // --- modal management
+    private string _fpsrcOriginal ="", _fpsrcEditor = "", _fpsrcEditorInitial = "";
+    private Modal _modal = default!;
+    private string _title = "Formula";
+    private string _editorText = string.Empty;
+    private string _originalFormula = string.Empty;
+    private bool _canEdit;
+
+    private Func<string, Task>? _onAccept;
+    protected override void OnParentData() =>
+        LsGties = toChild.LsVars.Where(v => v.Gvars == 5 && v.Itb == 5 && v.Ityp == 1 && v.Elea != 0).ToList();
+
+    protected override void InitRub(RubvarDto rub) => rub.Vgpe = 5;
+
+    private static string RubLabel(PlngenDto plan, int? id) =>
+        plan.Rubvars.FirstOrDefault(r => r.Id > 0 && r.Id == id) is { } r ? $"{r.Abg}-{r.Liba}" : "";
+
+    private async Task OpenFormulaModal(PlngenDto plan)
+    {
+        curPlan = plan;
+
+        // Determine whether this row is being edited.
+        if (IsRowPending(EntityLevel.Plan, plan.Rowguid))
+        {
+            _fpsrcOriginal = plan.Fpsrc ?? string.Empty;
+            _fpsrcEditor = FormulaTextConverter.ToEditor(_fpsrcOriginal);
+            _fpsrcEditorInitial = _fpsrcEditor;
+        }
+
+        await _modal.ShowAsync();
+    }
+    private void UpdateFormulaBeforeSave()
+    {
+        // No changes: preserve the exact original string.
+        if (_fpsrcEditor == _fpsrcEditorInitial)
+        {
+            draftPln.Fpsrc = _fpsrcOriginal;
+            return;
+        }
+
+        // Changes detected: convert presentation back to canonical format.
+        draftPln.Fpsrc =
+            FormulaTextConverter.ToCanonical(_fpsrcEditor);
+    }
+    public async Task ShowAsync(
+        string? formula,
+        bool canEdit,
+        string title,
+        Func<string, Task>? onAccept = null)
+    {
+        _originalFormula = formula ?? string.Empty;
+
+        _editorText =
+            FormulaTextConverter.ToEditor(_originalFormula);
+
+        _canEdit = canEdit;
+        _title = title;
+        _onAccept = onAccept;
+
+        await _modal.ShowAsync();
+    }
+
+    private async Task Accept()
+    {
+        string result;
+
+        // Preserve the exact original if nothing changed.
+        if (_editorText == FormulaTextConverter.ToEditor(_originalFormula))
+        {
+            result = _originalFormula;
+        }
+        else
+        {
+            result = FormulaTextConverter.ToCanonical(_editorText);
+        }
+
+        if (_onAccept is not null)
+            await _onAccept(result);
+
+        await _modal.HideAsync();
+    }
+
+    private async Task Dismiss()
+    {
+        // No callback: nothing is modified.
+        await _modal.HideAsync();
+    }
+    //private Task ShowPlanFormula(PlngenDto plan) { curPlan = plan; return pForuModal.ShowAsync(); }
 }
-
-

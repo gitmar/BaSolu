@@ -1,0 +1,115 @@
+﻿@namespace GxPilo.Components.Organ
+
+@using GxShared.InDtos
+@using GxShared.GxDtos
+
+<div class="row">
+    <div class="col-md-12 input-group align-middle">
+        @if (!string.IsNullOrEmpty(Imessage))
+        {
+            <span class="bg-info bg-opacity-10" style="font-style:italic;color:red">&nbsp;--> @Imessage</span>
+        }
+    </div>
+</div>
+
+@if (_lsRuborgs.Count > 0)
+{
+    <div class="org-children">
+        @foreach (var root in _lsRuborgs.Where(r => r.Ydpd == null))
+        {
+            <OrgNode @key="root.Id" Node="root" />
+        }
+    </div>
+}
+
+<style>
+    .org-node {
+        border: 1px solid #ccc;
+        padding: 6px 12px;
+        margin: 8px;
+        background-color: #f9f9f9;
+        border-radius: 4px;
+        text-align: center;
+        position: relative;
+    }
+
+    .org-children {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        margin-top: 20px;
+        position: relative;
+    }
+
+    .org-children::before {
+        content: "";
+        position: absolute;
+        top: -20px;
+        left: 50%;
+        width: 2px;
+        height: 20px;
+        background: #ccc;
+    }
+
+    .org-children > .org-node::before,
+    .org-children > .org-node::after {
+        content: "";
+        position: absolute;
+        top: -20px;
+        width: 50%;
+        height: 2px;
+        background: #ccc;
+    }
+
+    .org-children > .org-node::before { left: 0; }
+    .org-children > .org-node::after { right: 0; }
+</style>
+
+@code {
+    [Parameter] public PlngenDto? CurSchm { get; set; }
+    [Parameter] public GxorgaDto? CurOrga { get; set; }
+
+    private string Imessage = "";
+    private List<OrgnDto> _lsRuborgs = new();
+
+    protected override void OnParametersSet()
+    {
+        BuildOrganigram();
+    }
+
+    private void BuildOrganigram()
+    {
+        Imessage = "";
+        _lsRuborgs = new();
+
+        if (CurSchm == null)
+        {
+            Imessage = "organigramme absent";
+            return;
+        }
+
+        var rubhies = CurSchm.Rubhies?.ToList() ?? new();
+        if (rubhies.Count == 0)
+        {
+            Imessage = "pas de fils";
+            return;
+        }
+
+        _lsRuborgs = rubhies.Select(ru => new OrgnDto
+        {
+            Id = ru.Id,
+            Liba = ru.Liba,
+            Ydpd = ru.Ydpd
+        }).ToList();
+
+        var lookup = _lsRuborgs.ToDictionary(r => r.Id);
+        foreach (var node in _lsRuborgs)
+        {
+            if (node.Ydpd != null && lookup.TryGetValue(node.Ydpd.Value, out var parent))
+            {
+                node.Parent = parent;
+                parent.Children.Add(node);
+            }
+        }
+    }
+}

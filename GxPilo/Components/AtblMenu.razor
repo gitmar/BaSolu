@@ -7,6 +7,7 @@
 @using BlazorBootstrap
 @using Blazored.LocalStorage
 @using GxPilo.Components.Atabls
+@using GxPilo.Components.Admina
 @using GxPilo.Services
 @using GxPilo.StaticHelpers
 @using GxShared.Helpers
@@ -70,38 +71,34 @@ else
                         <Gtables @ref="mygtbl"
                                  curOrga="@curOrga"
                                  @bind-NbChanges="_nbChanges"
-                                 _guard="@_guard"
                                  toChild="@toChild"
                                  _InODaClient="@_MyODaClient">
                             <ChildContent>
                             </ChildContent>
                         </Gtables>
                     }
-                    @*else if (_chxMenu == 2)
-                    {
-                         <GadocSelector @ref="mygdocsel"
-                                       curOrga="@curOrga"
-                                       EnsVars="@LsVars"
-                                       @bind-NbChanges="_nbChanges"
-                                       _guard="_guard"
-                                       toChild="@toChild"
-                                       _InODaClient="@_MyODaClient"
-                                       OnSelectionChanged="OnGdocSelectionChanged">
+                    else if (_chxMenu == 2)
+                    { // documents
+                        <DocuGpeRules @ref="mygdocr"
+                                      curOrga="@curOrga"
+                                      @bind-NbChanges="_nbChanges"
+                                      _guard="_guard"
+                                      LsEtas="@LsEtas"
+                                      _InODaClient="@_MyODaClient">
                             <ChildContent>
                             </ChildContent>
-                        </GadocSelector> 
-                    }*@
-
-                    else if (_chxMenu == 2)
-                    { // colonnes
-                      <ColumnSelector 
-                          Idorg="@curOrga.Idorg" 
-                          EnsTbls="@EnsTbls" 
-                          EnsVars="@LsVars" />
+                        </DocuGpeRules>
+                      
                     }
                     else if (_chxMenu == 3)
+                    { // colonnes
+                      <ColumnSelector Idorg="@curOrga.Idorg"
+                                      EnsTbls="@EnsTbls"
+                                      EnsVars="@LsVars" />
+                    }
+                    else if (_chxMenu == 4)
                     { // impression/Editions
-                             
+                    
                     }
                 }
             </div>
@@ -127,20 +124,21 @@ else
     </ErrorContent>
 </ErrorBoundary>
 
-    @code {
+@code {
 
     private int selectedMenu = 1;
 
     private bool isLoading = true;
     public GxorgaDto curOrga = new GxorgaDto();
-    public List<GsgfixDto> orgFixes = new();
+    //public List<GsgfixDto> orgFixes = new();
     public ChildVars toChild = new ChildVars();
     public RenderFragment ChildContent { get; set; }
     private string Jmessage = "";
 
     private Gtables mygtbl;
+    private DocuGpeRules mygdocr;
     //private Z4Gdocus mygdoc;
-    private GadocSelector mygdocsel;
+    //private GadocSelector mygdocsel;
     //private Gexos mygexo = new();
 
     //[CascadingParameter]
@@ -163,6 +161,7 @@ else
     public List<Gpvar> LsVars = new();
     public List<Gplan> LsPlans = new();
     public List<Gtabl> EnsTbls = new();
+    public List<Gpfixe> LsEtas = new();
     //public List<Gpvar> LtTabls = new();
     //public List<Gpvar> LsTabls = new();
     //Navigation
@@ -195,9 +194,9 @@ else
     public List<GxMenuItem> MenuItems = new()
     {
         new GxMenuItem { Id = 1, Text = "Tables", Icon = "bi bi-box-arrow-in-down" },
-        // new GxMenuItem { Id = 2, Text = "Documents", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 2, Text = "Colonnes", Icon = "bi bi-house-door" },
-        new GxMenuItem { Id = 3, Text = "Editions", Icon = "bi bi-arrow-repeat" },
+        new GxMenuItem { Id = 2, Text = "Documents", Icon = "bi bi-house-door" },
+        new GxMenuItem { Id = 3, Text = "Colonnes", Icon = "bi bi-arrow-repeat" },
+        new GxMenuItem { Id = 4, Text = "Editions", Icon = "bi bi-arrow-repeat" },
         //new GxMenuItem { Id = 5, Text = "Exercice", Icon = "bi bi-arrow-repeat" }
     };
     public List<GxGroupe> Groupes = new();
@@ -244,6 +243,7 @@ else
             LsFixes = _usrBag.Ufixes.ToList();
             LsVars = _usrBag.Usorga.Uvars.ToList();
             LsPlans = _usrBag.Usorga.Uplns.ToList();
+            LsEtas = LsFixes.Where(f => f.Gvars == 32 && f.Itb == 1 && f.Elea != 0).ToList();
             //LtTabls = _usrBag.Usorga.Uvars.Where(tb => tb.Gvars == 4).ToList();
             //LsTabls = _usrBag.Usorga.Uvars.Where(tb => tb.Gvars == 5).ToList();
 
@@ -252,7 +252,6 @@ else
             var allDivs = await allDivsTask;
             LsDivs = allDivs.Where(ud => ud.Rpdom == 6 && ud.Rpatr == 1).ToList();
 
-            await LoadOrgaAsync(_usrBag.Idorg);
             // 4. NOW pass to child (all data ready)
             toChild.authUser = authUser;
             toChild.isAuthenticated = true;
@@ -260,9 +259,10 @@ else
             toChild.LsVars = LsVars;
             toChild.LsFixes = LsFixes;
             toChild.LsPlans = LsPlans;
-            //toChild.LsTabls = LsTabls;
-            toChild.curOrga = curOrga;  // ADD THIS!
             EnsTbls = await _rendAgres.LoadGxOrgaTables();
+            //toChild.LsTabls = LsTabls;
+            //toChild.curOrga = curOrga;  // ADD THIS!
+            await LoadOrgaAsync(_usrBag.Idorg);
             _nbChanges = _guard.GetPendingChangesCount();  // Initial value
         }
         catch (Exception ex)
@@ -279,12 +279,55 @@ else
     {
         try
         {
-            curOrga = await _MyODaClient
-                .For<GxorgaDto>("Gxorgas")
-                .Key(key)
-                .Expand(o => o.Gstabls)
-                .Expand(f => f.Gsgfixes)
-                .FindEntryAsync();
+            try
+            {
+                var orgTask = _MyODaClient
+                    .For<GxorgaDto>("Gxorgas")
+                    .Key(key)
+                    .FindEntryAsync();
+
+                var stabTask = _MyODaClient
+                    .For<GstablDto>("Gstabls")
+                    .Filter(x => x.Idorg == key)
+                    .FindEntriesAsync();
+
+                var fixTask = _MyODaClient
+                    .For<GsgfixDto>("Gsgfixes")
+                    .Filter(x => x.Idorg == key &&
+                        ((x.Gvars >= 3 && x.Gvars <= 9) || x.Gvars == 21))
+                    .FindEntriesAsync();
+
+                // Execute requests concurrently
+                await Task.WhenAll(orgTask, stabTask, fixTask);
+
+                // Get organization
+                curOrga = await orgTask;
+
+                if (curOrga != null)
+                {
+                    // Attach collections to organization
+                    curOrga.Gstabls = (await stabTask).ToList();
+                    curOrga.Gsgfixes = (await fixTask).ToList();
+                }
+
+                Console.WriteLine(
+                    $"Orga: {curOrga?.Raison}, " +
+                    $"Gstabls: {curOrga?.Gstabls?.Count}, " +
+                    $"Gsgfixes: {curOrga?.Gsgfixes?.Count}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Load error: {ex.Message}");
+            }
+
+
+
+            // curOrga = await _MyODaClient
+            //     .For<GxorgaDto>("Gxorgas")
+            //     .Key(key)
+            //     .Expand(o => o.Gstabls)
+            //     .Expand("Gsgfixes($filter=(Gvars ge 3 and Gvars le 9) or Gvars eq 21)")
+            //     .FindEntryAsync();
             // Second query: load fixes only when needed
             //3-1(documents) 3-2(pieces) 3-4_6(Ugpe) 3-11(langues) 9-1(immatriculation) 41???
             Console.WriteLine($"loadOrgaAsync completed :{curOrga?.Raison}");
@@ -346,9 +389,9 @@ else
     {
         _chxMenu = noM;
         if (_chxMenu == 1) strComp = $"Tables";
-        // if (_chxMenu == 2) strComp = $"Documents";
-        if (_chxMenu == 2) strComp = $"Colonnes";
-        if (_chxMenu == 3) strComp = $"Editions";
+        if (_chxMenu == 2) strComp = $"Documents";
+        if (_chxMenu == 3) strComp = $"Colonnes";
+        if (_chxMenu == 4) strComp = $"Editions";
 
         StateHasChanged();
         await Task.Delay(1);
