@@ -93,10 +93,6 @@ else
                                 </ChildContent>
                             </GridColumn>
                             <GridColumn TItem="PlngenDto" HeaderText="Eta" Class="xcol1">
-                                <HeaderContent>
-                                    <button type="button" class="btn btn-primary btn-sm"
-                                            disabled="@IsLevelBusy(EntityLevel.Plan)" @onclick="StartPlnNew">➕ Add</button>
-                                </HeaderContent>
                                 <ChildContent Context="item">
                                     @if (IsRowPending(EntityLevel.Plan, item.Rowguid))
                                     {
@@ -115,6 +111,12 @@ else
                                 </ChildContent>
                             </GridColumn>
                             <GridColumn TItem="PlngenDto" HeaderText="Actions" Filterable="false" Class="xcol2 actions-col">
+                                <HeaderContent>
+                                    <button type="button" class="btn btn-primary btn-sm"
+                                            disabled="@IsLevelBusy(EntityLevel.Plan)" @onclick="StartPlnNew">
+                                        ➕ Ajt
+                                    </button>
+                                </HeaderContent>
                                 <ChildContent Context="item">
                                     <RowButtons State="@GetRowState(EntityLevel.Plan, item.Rowguid)"
                                                 Busy="@IsLevelBusy(EntityLevel.Plan)"
@@ -136,7 +138,10 @@ else
                         <GridDetailView TItem="PlngenDto" Context="pln">
                             <div class="mt-2 border-start border-primary border-3 bg-light bg-opacity-25 rounded-end">
                                 <small class="text-muted fw-semibold">Plan ← @pln.Liba (No: @pln.Iele)</small>
-
+                                <Button Color="ButtonColor.Primary" Size="ButtonSize.Small"
+                                        @onclick="() => StartGpeSetup(pln)">
+                                    ✏️ Groupe
+                                </Button>
                                 <div class="row">
                                     <div class="col-2">
                                         <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => yaPgLink = !yaPgLink">Dpdce</Button>
@@ -195,6 +200,7 @@ else
                                                 <div>@PlanLabel(pln.Plsech)</div>
                                             }
                                         </div>
+
                                     }
                                 </div>
 
@@ -509,10 +515,11 @@ else
 
             <Modal @ref="gVariaModal" Size="ModalSize.Large" Title="Variables Groups">
                 <BodyTemplate>
-                    <PrubGpe @ref="myrgpe" gIdorg="@gIdorg" curPlan="@(curPlan ?? new())" ensRubs="@ensRubs"
-                             _guard="@Guard" toChild="@toChild" _InODaClient="@_InODaClient">
+                    <PrubGpe @ref="myrgpe" curPlan="@(curPlan ?? new())" 
+                             toChild="@toChild" _InODaClient="@_InODaClient">
                         <ChildContent></ChildContent>
                     </PrubGpe>
+                    @* gIdorg="@gIdorg" ensRubs="@ensRubs" _guard="@Guard" *@
                 </BodyTemplate>
                 <FooterTemplate>
                     <Button Color="ButtonColor.Secondary" @onclick="() => gVariaModal.HideAsync()">Fermer</Button>

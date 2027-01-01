@@ -30,6 +30,9 @@
 @inject IHttpClientFactory _httpClientFactory
 @inject LinkSerialiser _linkSerialiser
 @inject PublicColumnPreferencesClient _prefReader
+@inject NavigationManager _navManager
+@inject IJSRuntime _jsRun
+
 
 <PageTitle>Online.Candidature</PageTitle>
 <h3>Appel Candidature</h3>
@@ -231,10 +234,10 @@ else
 @code {
     [Parameter, SupplyParameterFromQuery(Name = "cdlink")]
     public string? cdLink { get; set; }
-
     private const int FormEfrm = 3; // online
 
     private bool isLoading = true;
+    private bool isCleared = false;
     private bool _denied, _linkProcessed, _saving, _submitted;
     private string? _loadedLink;
 
@@ -283,8 +286,11 @@ else
     }
 
     // ---- Lifecycle ----
-    protected override void OnInitialized()
-        => _dftClient = _httpClientFactory.CreateClient("LOCALClient");
+    protected override async Task OnInitializedAsync()
+    {
+        //await ClearApplicationData();
+        _dftClient = _httpClientFactory.CreateClient("LOCALClient");
+    }
 
     protected override void InitDocs()
     {
@@ -431,7 +437,38 @@ else
         }
         finally { _saving = false; }
     }
+    //vide le cache
+    private async Task ClearApplicationData()
+    {
+        isCleared = false;
+        Console.WriteLine("In Clearing");
+        var result = await _jsRun.InvokeAsync<CacheResult>(
+            "checkAndClearGxTieCache");
+        Console.WriteLine("Finished Clearing");
+        if (result.Success)
+        {
+            isCleared = true;
+            _navManager.NavigateTo("/");
+        }
+        else
+        {
+            // Display the error using your notification system.
+            Console.WriteLine(result.Message);
+        }
+    }
+    public class CacheResult
+    {
+        public bool Success { get; set; }
+        public bool Changed { get; set; }
+        public bool AppChanged { get; set; }
+        public bool SchemaChanged { get; set; }
+        public bool ForceLogout { get; set; }
+        public bool ClearApplicationData { get; set; }
 
+        public string? AppVersion { get; set; }
+        public string? SchemaVersion { get; set; }
+        public string? Message { get; set; }
+    }
     // Cancel everything, then give the visitor a fresh form
     private async Task RestartAsync()
     {

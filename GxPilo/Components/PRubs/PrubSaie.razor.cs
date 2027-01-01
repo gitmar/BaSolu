@@ -21,9 +21,9 @@ public partial class PrubSaie : PrubCrudBase
     protected override int IMyGpln => 5;
 
     private List<Gpfixe> LsDoms = new();
-    private List<RubvarDto> ensRubs = new();
+    //private List<RubvarDto> ensRubs = new();
     private PrubGpe? myrgpe;
-    private int gIdorg;
+    //private int gIdorg;
     private Modal rForuModal = default!, gVariaModal = default!;
 
     protected override void OnParentData() =>
@@ -40,8 +40,8 @@ public partial class PrubSaie : PrubCrudBase
     private Task StartGpeSetup(PlngenDto plan)
     {
         curPlan = plan;
-        gIdorg = plan.Idorg;
-        ensRubs = plan.Rubvars;
+        //gIdorg = plan.Idorg;
+        //ensRubs = plan.Rubvars;
         return gVariaModal.ShowAsync();
     }
 }

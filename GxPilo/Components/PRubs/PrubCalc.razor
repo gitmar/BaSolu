@@ -101,7 +101,7 @@ else
                             </GridColumn>
                             <GridColumn TItem="PlngenDto" HeaderText="Formule" Class="xcol1">
                                 <ChildContent Context="item">
-                                    <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => OpenFormulaModal(item)">
+                                    <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => OpenPlanFormula(item)">
                                         <i class="bi bi-pencil-square"></i>
                                         @(IsRowPending(EntityLevel.Plan, item.Rowguid) ? draftPln.Fpsrc : item.Fpsrc)
                                     </Button>
@@ -463,7 +463,7 @@ else
                                                     </GridColumn>
                                                     <GridColumn TItem="RubfmtDto" HeaderText="Formule">
                                                         <ChildContent Context="rf">
-                                                            <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => ShowFmtFormula(rf)">
+                                                            <Button Color="ButtonColor.Secondary" Class="btn-sm" @onclick="() => OpenFmtFormula(rf)">
                                                                 <i class="bi bi-pencil-square"></i>
                                                                 @(IsRowPending(EntityLevel.Fmt, rf.Rowguid) ? draftFmt.Ftsrc : rf.Ftsrc)
                                                             </Button>
@@ -516,7 +516,19 @@ else
                 </EditForm>
             }
 
-            <Modal @ref="_modal"
+            <Modal @ref="_modal" Title="@_title" Size="ModalSize.Large" ShowCloseButton="false">
+                <BodyTemplate>
+                    <InputTextArea class="form-control" @bind-Value="_editorText" rows="8" readonly="@(!_canEdit)" />
+                </BodyTemplate>
+                <FooterTemplate>
+                    @if (_canEdit)
+                    {
+                        <Button Color="ButtonColor.Success" @onclick="Accept">OK</Button>
+                    }
+                    <Button Color="ButtonColor.Secondary" @onclick="Dismiss">@(_canEdit ? "Annuler" : "Fermer")</Button>
+                </FooterTemplate>
+            </Modal>
+            @* <Modal @ref="_modal"
                    Size="ModalSize.Large"
                    Title="@_title">
 
@@ -563,7 +575,7 @@ else
 
                 </FooterTemplate>
 
-            </Modal>
+            </Modal> *@
 
             @* <Modal @ref="pForuModal" Size="ModalSize.Large" Title="Formule plan">
                 <BodyTemplate>

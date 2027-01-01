@@ -116,7 +116,23 @@
             <input class="form-control" value="@_cdlink" readonly />
         }
     </div>
-    @if (!string.IsNullOrEmpty(_cdlink))
+    @if (!string.IsNullOrWhiteSpace(_cdlink))
+    {
+        <div class="d-flex gap-2 mt-2">
+            <Button Color="ButtonColor.Success"
+                    @onclick="CopyInviteLink">
+                <i class="bi bi-clipboard me-1"></i>
+                Copy invitation link
+            </Button>
+
+            <Button Color="ButtonColor.Primary"
+                    @onclick="TestInviteLink">
+                <i class="bi bi-box-arrow-up-right me-1"></i>
+                Test invitation
+            </Button>
+        </div>
+    }
+    @* @if (!string.IsNullOrEmpty(_cdlink))
     {
         <div class="d-flex align-items-center gap-2 mt-3">
             <button class="btn btn-primary" @onclick="TestInviteLink" disabled="@(_inUgpe == 0)">
@@ -127,7 +143,7 @@
                 Copy invitation link
             </button>
         </div>
-    }
+    } *@
 }
 @code {
     [CascadingParameter]
@@ -240,12 +256,95 @@
     {
         await _jsRun.InvokeVoidAsync("navigator.clipboard.writeText", _cdlink);
     }
-    private async Task TestInviteLink()
-    {
-        _navManager.NavigateTo(_cdlink);
-    }
-    void NavigateBack()
-    {
-        _navManager.NavigateTo("/");
-    }
+
+    // private async Task CopyInviteLink()
+    // {
+    //     try
+    //     {
+    //         string html = CreateLnkMessage();
+
+    //         await _jsRun.InvokeVoidAsync("gxCopyHtml", html);
+
+    //         Imessage = "Message d'invitation copié.";
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Imessage = ex.Message;
+    //     }
+    // }
+
+    private string EmbeddedLnkMessage()
+{ //for email
+    return $@"<!DOCTYPE html>
+<html lang='fr'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Invitation GxPilo</title>
+</head>
+<body style='font-family:Arial,sans-serif; font-size:14px; color:#333;'>
+
+    <p>Bonjour,</p>
+
+    <p>
+        Vous êtes invités à souscrire à l'une de nos mutuelles.
+        Veuillez cliquer sur le bouton ci-dessous pour effectuer
+        votre inscription.
+    </p>
+
+    <p style='margin:25px 0;'>
+        <a href='{_cdlink}'
+           style='background-color:#198754;
+                  color:white;
+                  padding:12px 24px;
+                  text-decoration:none;
+                  border-radius:5px;
+                  font-weight:bold;
+                  display:inline-block;'>
+            Complétez votre souscription
+        </a>
+    </p>
+
+    <p>
+        Si le bouton ne fonctionne pas, cliquez sur le lien ci-dessous :
+    </p>
+
+    <p><a href='{_cdlink}'>{_cdlink}</a></p>
+
+    <p>
+        Merci de votre confiance,<br/>
+        Votre administrateur
+    </p>
+
+</body>
+</html>";
+}
+
+
+private void TestInviteLink()
+{
+    _navManager.NavigateTo(_cdlink, true);
+}
+
+private void NavigateBack()
+{
+    _navManager.NavigateTo("/");
+}
+    // private async Task CopyInviteLink()
+    // {
+    //     string lkmess = await CreateLnkMessage();
+    //     await _jsRun.InvokeVoidAsync("navigator.clipboard.writeText", lkmess);
+    // }
+    // private async Task TestInviteLink()
+    // {
+    //     //copy first
+    //     //await CopyInviteLink();
+    //     //navigate after
+    //     _navManager.NavigateTo(_cdlink, true, true);
+    // }
+    
+    // void NavigateBack()
+    // {
+    //     _navManager.NavigateTo("/");
+    // }
 }

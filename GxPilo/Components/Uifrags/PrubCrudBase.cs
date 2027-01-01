@@ -391,5 +391,9 @@ public abstract class PrubCrudBase : AdminCrudBase
         }
     }
 
-    protected Task ShowFmtFormula(RubfmtDto fmt) { curFmat = fmt; return gForuModal.ShowAsync(); }
+    protected Task ShowFmtFormula(RubfmtDto fmt) 
+    { 
+        curFmat = fmt; 
+        return gForuModal.ShowAsync(); 
+    }
 }
